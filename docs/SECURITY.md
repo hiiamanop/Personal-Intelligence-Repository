@@ -106,7 +106,9 @@ Do not log secrets or full sensitive record bodies.
 
 ## Current implementation
 
-Phase 2 binds the API to localhost, stores the database directory with permissions 0700 and the database file with permissions 0600, and does not expose an MCP endpoint. Retrieval excludes restricted and secret records by default and requires an explicit `include_restricted` request for restricted records. Phase 3 adds MCP authentication and scoped access.
+Phase 3 binds the API and MCP endpoint to localhost, stores the data directory with permissions 0700, stores the database and API token with permissions 0600, and requires a bearer token for retrieval, record, reindex, and MCP requests. The MCP tool surface is read-only. Retrieval excludes restricted and secret records by default and requires an explicit `include_restricted` request for restricted records. Every MCP tool call is written to the audit log.
+
+Phase 4 adds memory proposal and feedback tools. Those tools will require a write scope, and admin operations will require a separate admin scope.
 
 ## Operating policy versus enforcement
 

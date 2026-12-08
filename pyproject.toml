@@ -1,10 +1,11 @@
 [project]
 name = "personal-intelligence"
-version = "0.2.0"
+version = "0.3.0"
 description = "Personal Intelligence Repository"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.2",
+    "mcp>=2.3.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pyyaml>=6.0",
@@ -14,6 +15,7 @@ dependencies = [
 
 [project.scripts]
 pir = "server.cli:main"
+pir-mcp = "server.mcp_bridge:main"
 
 [build-system]
 requires = ["hatchling"]

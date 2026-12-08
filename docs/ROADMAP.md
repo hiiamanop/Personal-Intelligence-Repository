@@ -104,6 +104,8 @@ Acceptance criteria
 - The context package is compact and includes provenance.
 - No unrestricted file access is exposed.
 
+Status: complete. The HTTP MCP endpoint is authenticated, the stdio bridge is connected to OpenCode, the read-only tool set is exposed, and audit events are recorded.
+
 ## Phase 4. Memory intelligence
 
 Deliverables
@@ -162,9 +164,10 @@ Acceptance criteria
 
 ## Current status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 starts after approval.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 starts after approval.
 
 ## Phase reports
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
+- `reports/PHASE-3.md` covers the MCP adapter.

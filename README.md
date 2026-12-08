@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 2 complete. The vault, index, retrieval API, health endpoint, watcher, and LaunchAgent are running locally. Phase 3, the MCP adapter, starts after approval.
+Status: Phase 3 complete. The vault, index, retrieval API, MCP tools, health endpoint, watcher, and LaunchAgent are running locally. Phase 4, memory intelligence, starts after approval.
 
 ## What it is
 
@@ -56,11 +56,15 @@ personal-intelligence/
 │   └── validate_vault.py
 ├── server/
 │   ├── api.py
+│   ├── auth.py
 │   ├── cli.py
 │   ├── config.py
 │   ├── db.py
 │   ├── indexer.py
 │   ├── main.py
+│   ├── mcp_bridge.py
+│   ├── mcp_local.py
+│   ├── mcp_tools.py
 │   ├── migrations/
 │   ├── models.py
 │   ├── retrieval.py
@@ -89,6 +93,7 @@ Every completed phase has a review document in `reports/`.
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
+- `reports/PHASE-3.md` covers the MCP adapter.
 
 ## Run the service
 
@@ -101,6 +106,14 @@ curl http://127.0.0.1:8765/health
 ```
 
 The API exposes health, retrieval, record lookup, and reindex endpoints. See `docs/OPERATIONS.md` for start, stop, logs, and troubleshooting.
+
+## MCP
+
+The core service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/`. The endpoint requires the local bearer token at `~/Library/Application Support/PIR/api_token`.
+
+OpenCode uses the `pir` local MCP server, which runs the stdio bridge `.venv/bin/pir-mcp`. The bridge reads the token and calls the local API. It does not access the vault or database directly.
+
+The Phase 3 tools are read-only. They cover knowledge search, record lookup, context packages, the personal profile, project context, communication preferences, cognitive preferences, and intellectual standards.
 
 ## Validate the vault
 

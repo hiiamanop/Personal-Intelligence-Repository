@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     port: int = 8765
     watcher_enabled: bool = True
     log_level: str = "INFO"
+    api_token: str | None = None
 
     def ensure_directories(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)

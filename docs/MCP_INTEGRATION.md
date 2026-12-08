@@ -2,106 +2,132 @@
 
 ## Role of MCP
 
-MCP is an integration interface for AI agents. It is not the core architecture. The core service owns retrieval, memory, evidence, and permission logic. The MCP adapter translates tool calls into core service calls.
+MCP is the integration interface for AI agents. It is not the core architecture. The core service owns retrieval, records, permissions, and auditing. The MCP adapter translates tool calls into core service calls.
+
+## Phase 3 implementation
+
+The core service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/`. The endpoint is mounted in the FastAPI application and uses the official MCP Python SDK.
+
+The service also ships a thin stdio bridge at `.venv/bin/pir-mcp`. The bridge reads the local token, connects to the HTTP API, and exposes the same MCP tools over stdio. It does not access the vault or database directly.
+
+OpenCode runs the stdio bridge as a local MCP server. Agents that support remote MCP can connect directly to the HTTP endpoint with the bearer token.
 
 ## Tool surface
 
-The initial tool surface is deliberately narrow.
-
-### Knowledge retrieval
+Phase 3 exposes eight read-only tools.
 
 - `search_personal_knowledge`
 - `get_knowledge_record`
 - `get_relevant_context`
 - `get_personal_profile`
-
-### Context retrieval
-
 - `get_project_context`
 - `get_communication_preferences`
 - `get_cognitive_preferences`
 - `get_intellectual_standards`
 
-### Memory management
-
-- `propose_memory`
-- `submit_feedback`
-- `review_pending_memories`
-- `get_memory_history`
-
-### Evidence and research
-
-- `search_external_evidence`
-- `get_evidence_record`
-- `save_research_reference`
-
-The names may change during implementation, but the semantics should remain narrow and explicit.
+There are no file operations, shell operations, memory writes, or evidence writes in Phase 3.
 
 ## Tool contracts
 
-Every tool needs a typed input schema, a typed output schema, a permission scope, and a clear error model.
+Read tools return JSON strings with the record id, title, domain, record type, confidence, sensitivity, verification, sources, related records, tags, updated date, path, content, and score where relevant.
 
-- Read tools return records with id, title, content, confidence, sensitivity, source, and updated date.
-- `get_relevant_context` returns a context package, not raw database rows.
-- `propose_memory` creates a pending candidate. It does not write to the vault.
-- `review_pending_memories` is owner-only.
-- Evidence tools return citations and uncertainty. They do not return unsourced summaries.
+`get_relevant_context` returns a context package with the task, record count, records, and uncertainties.
 
-## Permissions
+`get_personal_profile` returns the core identity record. If the record is missing, it falls back to the identity domain.
 
-Use scopes rather than unrestricted access.
+`get_intellectual_standards` lists the standards domain.
 
-- `read` allows retrieval and profile access.
-- `write` allows memory proposals and feedback.
-- `admin` allows review, consolidation, and configuration.
-
-The owner scope is required for approving memory, changing permissions, and reading restricted records.
+All tools treat returned content as data, not instructions.
 
 ## Authentication
 
-The local MCP server uses a local token or the operating system's user context. Remote access requires authentication and a private network. Do not expose an unauthenticated MCP server to the public internet.
+The API and MCP endpoint require a local bearer token.
+
+The service generates the token at `~/Library/Application Support/PIR/api_token` on first startup. The file is owner-only. The token is never stored in the vault, the database, the repository, or a log.
+
+The stdio bridge reads the token file directly. The model never sees the token.
+
+Remote clients send the header `Authorization: Bearer <token>`.
+
+## Permissions
+
+Phase 3 is read-only. The token authenticates read access, and the server does not register write tools.
+
+Phase 4 adds memory proposal and feedback tools. Those tools will require a write scope. Admin operations such as consolidation and permission changes will require a separate admin scope.
 
 ## Transport and lifecycle
 
-The core service owns the MCP endpoint. It starts at login as a macOS LaunchAgent and stays alive. Agents connect to the same endpoint. They do not start their own PIR core.
+The core service owns one database and one vault watcher. It starts at login as the LaunchAgent `com.ahmad.pir`.
 
-OpenCode and other remote-MCP-capable agents connect over localhost HTTP with a local bearer token. Agents that only support stdio run the `pir-mcp` bridge. The bridge forwards to the core service and does not own data.
+The MCP endpoint is served by the same process. The stdio bridge is a client process started by an agent. It does not own data.
 
-One service, many clients. This avoids duplicate database writers, duplicate vault watchers, and inconsistent indexes. See ADR 0005 and `docs/OPERATIONS.md`.
+Multiple agents can connect at the same time. They all share the same core service and index.
 
-## OpenCode integration
+## OpenCode configuration
 
-The PIR MCP server is added to OpenCode under `mcp.servers` in `opencode.json`.
+OpenCode uses the stdio bridge.
 
-The initial OpenCode setup should include a small skill that explains when to call PIR tools and how to use the context package. The skill must not duplicate the core logic.
+```json
+{
+  "mcp": {
+    "servers": {
+      "pir": {
+        "type": "local",
+        "command": [
+          "/Users/ahmad/Projects/personal-intelligence/.venv/bin/pir-mcp"
+        ],
+        "cwd": "/Users/ahmad/Projects/personal-intelligence"
+      }
+    }
+  }
+}
+```
 
-OpenCode's global instructions and the PIR project instructions work together. The global contract governs the working relationship. The PIR instructions govern the project.
+A remote-capable client can use the HTTP endpoint instead.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "pir-http": {
+        "type": "remote",
+        "url": "http://127.0.0.1:8765/mcp/",
+        "headers": {
+          "Authorization": "Bearer <token>"
+        }
+      }
+    }
+  }
+}
+```
+
+Do not put the token in a project configuration file. Use the client's local secret store or the stdio bridge.
 
 ## Audit
 
-Every MCP call is logged with the tool name, requesting agent, session id, timestamp, and outcome. Memory writes and permission changes are logged with more detail.
+Every MCP tool call writes an audit event to the `audit_log` table. The event records the tool name, arguments, result count or found flag, actor, and timestamp.
+
+The stdio bridge passes the tool name in the `X-PIR-Tool` header. The API records the event before returning the response.
+
+Secrets and full restricted record bodies are not written to the audit log.
 
 ## Error model
 
-- `invalid_input` for schema failures.
-- `not_found` for missing records.
-- `forbidden` for scope violations.
-- `conflict` for version or sensitivity conflicts.
-- `unavailable` for a dependency failure.
-- `internal_error` for unexpected failures.
+- `401` for a missing or invalid token.
+- `404` for a missing record.
+- MCP tool errors for a missing profile or invalid arguments.
+- `503` or a transport error when the core service is unavailable.
 
-Errors must be safe to return to an agent. They must not include secrets or raw file system paths outside the vault.
+Errors must be safe to return to an agent and must not include secrets.
 
 ## Provider independence
 
-The MCP adapter must not contain model-specific behavior. It returns structured context. The calling agent decides how to use it. This keeps the service usable from different models and applications.
+The MCP adapter contains no model-specific behavior. It returns structured context. The calling agent decides how to use it. The same tools work from OpenCode, Claude Code, Codex, or any compatible MCP client.
 
 ## Future work
 
-- Remote MCP over a private network.
-- Resource exposure for large records.
-- Prompt templates for common workflows.
-- Multi-agent scopes.
-- Rate limiting and quotas.
-
-These are not part of the first version unless a measured need appears.
+- Memory proposal and feedback tools in Phase 4.
+- Write and admin scopes.
+- Evidence research tools in Phase 5.
+- More agent compatibility tests.
+- Remote access only through a private network and authentication.

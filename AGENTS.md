@@ -4,7 +4,7 @@ This file applies to every session working inside this repository. It adds proje
 
 ## Current phase
 
-Phase 2 is complete. Phase 3 is the MCP adapter. Do not start Phase 3 until Ahmad approves it.
+Phase 3 is complete. Phase 4 is memory intelligence. Do not start Phase 4 until Ahmad approves it.
 
 ## Read before changing anything
 
@@ -16,6 +16,7 @@ Read the relevant documents before proposing or implementing work.
 - `docs/MEMORY_LIFECYCLE.md` for candidate extraction and validation.
 - `docs/RETRIEVAL_DESIGN.md` for task-aware retrieval.
 - `docs/SECURITY.md` for data classification and threat boundaries.
+- `docs/MCP_INTEGRATION.md` for the agent interface, tools, and permissions.
 - `docs/OPERATIONS.md` for service lifecycle, logs, and health checks.
 - `docs/ROADMAP.md` for phase gates.
 
@@ -98,4 +99,4 @@ At the end of every phase, before declaring it complete, write `reports/PHASE-N.
 - `scripts/` contains vault validation and LaunchAgent installation.
 - `tests/` contains tests for validation, indexing, retrieval, the API, and the watcher.
 - `evaluations/` contains evaluation design and, later, datasets.
-- `server/` contains the core service, database, indexer, retrieval, watcher, API, and CLI.
+- `server/` contains the core service, database, indexer, retrieval, watcher, API, CLI, MCP adapter, and stdio bridge.

@@ -21,6 +21,8 @@ PIR is not available while the user is logged out. This is intentional.
 - Program is `.venv/bin/python -m server.cli serve`.
 - Working directory is `/Users/ahmad/Projects/personal-intelligence`.
 - Health endpoint is `http://127.0.0.1:8765/health`.
+- MCP endpoint is `http://127.0.0.1:8765/mcp/`.
+- API token is `~/Library/Application Support/PIR/api_token`.
 - Database is `~/Library/Application Support/PIR/pir.sqlite3`.
 - Logs are in `~/Library/Logs/PIR`.
 - Install with `./scripts/install_launch_agent.sh`.
@@ -48,19 +50,29 @@ Logs live in `~/Library/Logs/PIR`. The service logs startup, shutdown, index err
 
 Logs must not contain secrets or full restricted record bodies.
 
-## Port and authentication
+## Port, token, and MCP
 
 The service binds to `127.0.0.1:8765`. It is not reachable from another machine.
 
-Phase 2 does not expose an MCP endpoint and does not use a bearer token. The API is localhost-only. Phase 3 adds the MCP endpoint and a local bearer token stored in the OpenCode service environment or Keychain.
+The API and MCP endpoint require a local bearer token. The service generates the token at `~/Library/Application Support/PIR/api_token` on first startup. The file is owner-only.
+
+The MCP endpoint is `http://127.0.0.1:8765/mcp/`. It exposes read-only retrieval tools.
+
+The stdio bridge at `.venv/bin/pir-mcp` reads the token file and calls the local API. It does not access the vault or database directly.
 
 ## Agent connections
 
-Phase 3 will connect OpenCode to the PIR MCP endpoint through `mcp.servers` using remote HTTP and the local token.
+OpenCode uses the `pir` local MCP server. The configuration runs the `pir-mcp` bridge from the repository. The bridge connects to the running core service.
 
-Claude Code and Codex will connect through their remote MCP support when available. If an agent only supports stdio, it will run the `pir-mcp` bridge. The bridge connects to the core service and does not own data.
+Claude Code and Codex can use the same bridge if they support stdio MCP servers, or the HTTP endpoint if they support remote MCP with a bearer header.
 
-A new agent must not start a second PIR core.
+Multiple agents share one core service and one index. A new agent must not start a second PIR core.
+
+## Audit
+
+MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp. Use the database or a future admin view to inspect the log.
+
+Secrets and full restricted record bodies are not written to the audit log.
 
 ## Start and stop
 
@@ -98,6 +110,8 @@ Do not start a second PIR process while the LaunchAgent is running.
 ## Troubleshooting
 
 If the service is not reachable, check `launchctl print`, the health endpoint, and the error log in `~/Library/Logs/PIR`. Do not start a second PIR process as a workaround.
+
+If an MCP client cannot connect, verify that the token file exists and that the client is sending `Authorization: Bearer <token>`. For the stdio bridge, check the OpenCode MCP status and the bridge stderr.
 
 If the index is stale, run `uv run pir index`. If the database is corrupted, move it aside and rebuild from the vault.
 

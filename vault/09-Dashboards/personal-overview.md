@@ -57,6 +57,7 @@ Ahmad is building a 6–12 month learning portfolio for Principal Software Engin
 - MCP is a thin adapter.
 - One PIR service starts at login and serves every agent.
 - The Phase 2 service is running locally with retrieval, indexing, and a watcher.
+- Phase 3 exposes authenticated, read-only MCP tools to OpenCode and other agents.
 
 ## How to use this vault
 

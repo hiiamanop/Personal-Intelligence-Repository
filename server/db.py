@@ -79,3 +79,18 @@ class Database:
                 (key, value),
             )
             connection.commit()
+
+    def log_event(
+        self,
+        event_type: str,
+        record_id: str | None,
+        actor: str,
+        details: str,
+    ) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                "INSERT INTO audit_log(event_type, record_id, actor, timestamp, details) "
+                "VALUES (?, ?, ?, datetime('now'), ?)",
+                (event_type, record_id, actor, details),
+            )
+            connection.commit()

@@ -68,12 +68,18 @@ class RetrievalResponse(BaseModel):
     generated_at: datetime
 
 
+class RecordsResponse(BaseModel):
+    count: int
+    records: list[RetrievalHit]
+
+
 class HealthResponse(BaseModel):
     status: str
     vault_path: str
     db_path: str
     record_count: int
     watcher_running: bool
+    mcp_ready: bool
     last_indexed_at: str | None
     version: str
 
