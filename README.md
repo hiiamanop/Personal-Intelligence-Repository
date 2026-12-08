@@ -152,11 +152,11 @@ Source assessment is heuristic. The agent must read the source and judge the cla
 Use the project command for every new project that should live inside PIR.
 
 ```sh
-uv run pir project new "Kawal" --description "Trust-aware report orchestration."
-uv run pir project new "Kawal" --subfolder
+uv run pir project new "Alpha" --description "A short project description."
+uv run pir project new "Alpha" --subfolder
 ```
 
-The first form writes `04-Projects/project-kawal.md`. The second form writes `04-Projects/kawal/project.md` and leaves room for more notes in the same project folder.
+The name in the examples is illustrative. The first form writes `04-Projects/project-alpha.md`. The second form writes `04-Projects/alpha/project.md` and leaves room for more notes in the same project folder.
 
 The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
 

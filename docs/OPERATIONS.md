@@ -73,11 +73,11 @@ Multiple agents share one core service and one index. A new agent must not start
 Create a project record for every new project that should stay inside PIR.
 
 ```sh
-uv run pir project new "Kawal" --description "Trust-aware report orchestration."
-uv run pir project new "Kawal" --subfolder
+uv run pir project new "Alpha" --description "A short project description."
+uv run pir project new "Alpha" --subfolder
 ```
 
-The flat form writes `04-Projects/project-kawal.md`. The subfolder form writes `04-Projects/kawal/project.md` and leaves room for additional notes in the same folder.
+The name in the examples is illustrative. The flat form writes `04-Projects/project-alpha.md`. The subfolder form writes `04-Projects/alpha/project.md` and leaves room for additional notes in the same folder.
 
 The command writes the frontmatter, indexes the record, records a `project_created` audit event, and refuses to overwrite an existing project. The code repository remains separate. The command does not create a new Obsidian vault.
 
