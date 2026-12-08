@@ -42,6 +42,12 @@ Ahmad is building a 6–12 month learning portfolio for Principal Software Engin
 
 - [[personal-intelligence-repository]]
 
+## Dashboards
+
+- [[active-projects]]
+- [[research-log]]
+- [[evaluation-lab]]
+
 ## Intellectual standards
 
 - [[intellectual-integrity]]
@@ -60,6 +66,7 @@ Ahmad is building a 6–12 month learning portfolio for Principal Software Engin
 - Phase 3 exposes authenticated MCP tools to OpenCode and other agents.
 - Phase 4 adds memory proposals and owner validation through the local CLI.
 - Phase 5 adds evidence search, public source fetching, and saved research references.
+- Phase 6 adds measured reranking, the evaluation lab, and specialist agents.
 
 ## How to use this vault
 

@@ -4,6 +4,26 @@
 
 PIR must be measurably useful. API correctness and retrieval of some text are not enough. Evaluation must show whether PIR improves the quality of reasoning, decisions, writing, and research compared with a model-only baseline.
 
+## Implementation status
+
+Phase 6 built the evaluation lab.
+
+- The golden set has 20 retrieval tasks in `evaluations/datasets/golden_tasks.jsonl`.
+- The runner is `evaluations/runner.py`.
+- The baseline and reranked reports are in `evaluations/results/`.
+- The writing and reasoning rubrics are in `evaluations/writing/rubric.md` and `evaluations/reasoning/rubric.md`.
+- The model comparison protocol is in `evaluations/model-comparison/README.md`.
+- The agent compatibility checklist is in `evaluations/agent-compatibility/README.md`.
+
+Current retrieval results
+
+- FTS5 baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
+- Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
+- Baseline average context 7798.5 characters.
+- Reranked average context 7589.55 characters.
+
+The stable reranker is enabled because it improved recall, precision, and context size without losing MRR. It preserves the top BM25 hit and reranks the remaining candidates. Neural semantic retrieval is deferred because the golden set does not show a semantic gap that justifies the added model, latency, dependency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+
 ## Principles
 
 - Evaluate outcomes, not just components.
@@ -104,9 +124,14 @@ This separates the value of personal context from the value of the retrieval sys
 
 ## Harness
 
-The evaluation harness lives under `evaluations/`. It stores task definitions, expected records, prompts, model identifiers, and results.
+The retrieval harness is `evaluations/runner.py`. It reads the golden task set, queries the local index, and reports hit rate, recall, precision, MRR, and context size.
 
-The harness must be repeatable. A result without the model, prompt, date, and context package is not a valid result.
+```sh
+uv run python evaluations/runner.py --output evaluations/results/retrieval_baseline.json
+uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
+```
+
+The harness is repeatable. A result without the model, prompt, date, and context package is not a valid result.
 
 Use pytest for automated checks and a rubric for qualitative judgments. Human review is required for writing and reasoning quality.
 

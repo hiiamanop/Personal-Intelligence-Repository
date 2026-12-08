@@ -1,0 +1,20 @@
+{"id": "ret-001", "query": "What is Ahmad's current career focus and long-term goal?", "expected": ["identity-ahmad-core"], "intent": "identity"}
+{"id": "ret-002", "query": "Where is Ahmad based and what is his GitHub handle?", "expected": ["identity-ahmad-core", "evidence-github-profile-2026-12-08"], "intent": "identity"}
+{"id": "ret-003", "query": "How does Ahmad prefer to make decisions?", "expected": ["cognition-decision-and-learning-style"], "intent": "cognition"}
+{"id": "ret-004", "query": "What is Ahmad's learning style and preference for fundamentals?", "expected": ["cognition-decision-and-learning-style"], "intent": "cognition"}
+{"id": "ret-005", "query": "What punctuation does Ahmad dislike in explanations?", "expected": ["communication-preferences", "feedback-initial-2026-12-08"], "intent": "communication"}
+{"id": "ret-006", "query": "What are Ahmad's preferences for code comments and documentation?", "expected": ["communication-preferences", "feedback-initial-2026-12-08"], "intent": "communication"}
+{"id": "ret-007", "query": "How does Ahmad want progress and unfinished work reported?", "expected": ["cognition-decision-and-learning-style", "feedback-initial-2026-12-08"], "intent": "cognition"}
+{"id": "ret-008", "query": "What is the PIR architecture and service lifecycle?", "expected": ["project-pir"], "intent": "projects"}
+{"id": "ret-009", "query": "What did Phase 4 implement for memory validation?", "expected": ["project-pir"], "intent": "projects"}
+{"id": "ret-010", "query": "What does the intellectual integrity standard require?", "expected": ["standard-intellectual-integrity"], "intent": "standards"}
+{"id": "ret-011", "query": "What does the engineering philosophy say about root causes?", "expected": ["standard-engineering-philosophy"], "intent": "standards"}
+{"id": "ret-012", "query": "How should a technical decision be evaluated?", "expected": ["standard-decision-quality"], "intent": "standards"}
+{"id": "ret-013", "query": "What behaviors are prohibited anti-patterns?", "expected": ["standard-anti-patterns"], "intent": "standards"}
+{"id": "ret-014", "query": "What are Ahmad's tooling and integration preferences?", "expected": ["preferences-work-and-tooling"], "intent": "preferences"}
+{"id": "ret-015", "query": "What has Ahmad said about ADHD and open loops?", "expected": ["cognition-decision-and-learning-style", "feedback-initial-2026-12-08"], "intent": "cognition"}
+{"id": "ret-016", "query": "What evidence do we have about FastAPI lifespan events?", "expected": ["evidence-fastapi-lifespan-events-4ffd9c"], "intent": "evidence"}
+{"id": "ret-017", "query": "What is the GitHub profile evidence for Ahmad?", "expected": ["evidence-github-profile-2026-12-08"], "intent": "evidence"}
+{"id": "ret-018", "query": "What is Ahmad's communication language preference?", "expected": ["communication-preferences"], "intent": "communication"}
+{"id": "ret-019", "query": "What does the PIR project say about the current phase?", "expected": ["project-pir", "dashboard-personal-overview"], "intent": "projects"}
+{"id": "ret-020", "query": "What is the standard for evidence and source quality?", "expected": ["standard-intellectual-integrity", "standard-anti-patterns"], "intent": "standards"}

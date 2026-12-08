@@ -166,9 +166,13 @@ Acceptance criteria
 - The added complexity is justified by evidence.
 - The system remains maintainable and provider-agnostic.
 
+Status: complete with evidence-based scope. The evaluation lab and deterministic reranker were adopted because the reranker improved MRR from 0.875 to 0.90 and reduced context size. Neural semantic retrieval was deferred because the golden set does not justify the added model, latency, dependency, and privacy surface. Specialist agents, writing and reasoning rubrics, model comparison, agent compatibility, and advanced dashboards are in place.
+
+The system is now in evaluation-driven maintenance.
+
 ## Current status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is complete. Phase 6 starts after approval.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Phase reports
 
@@ -177,3 +181,4 @@ Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is comple
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
 - `reports/PHASE-5.md` covers evidence and research.
+- `reports/PHASE-6.md` covers advanced intelligence and evaluation.

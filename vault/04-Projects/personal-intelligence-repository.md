@@ -35,7 +35,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is complete. Phase 6 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. The repository is at `~/Projects/personal-intelligence`.
 
 ## Architecture decisions
 
@@ -73,6 +73,10 @@ Phase 4 added the memory candidate lifecycle, duplicate and conflict detection, 
 
 Phase 5 added external search, source assessment, safe public fetching, local evidence retrieval, evidence records, citations, and shared MCP research tools. Saved evidence is separated from personal memory and starts as unverified.
 
+## Phase 6
+
+Phase 6 added the evaluation lab, a deterministic reranker, five specialist subagents, writing and reasoning rubrics, a model comparison protocol, an agent compatibility checklist, and advanced dashboards. The reranker improved MRR from 0.875 to 0.90 and reduced context size. Neural semantic retrieval was deferred with the evidence recorded in ADR 0006.
+
 ## Phase reports
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
@@ -80,7 +84,8 @@ Phase 5 added external search, source assessment, safe public fetching, local ev
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
 - `reports/PHASE-5.md` covers evidence and research.
+- `reports/PHASE-6.md` covers advanced intelligence and evaluation.
 
-## Next phase
+## Next
 
-Phase 6 builds advanced intelligence evaluation, including semantic retrieval, reranking, specialist agents, writing-style evaluation, and the Personal Intelligence Evaluation Lab. It begins after approval.
+No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.

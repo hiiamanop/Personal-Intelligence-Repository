@@ -1,0 +1,488 @@
+{
+  "label": "retrieval",
+  "config": {
+    "limit": 5,
+    "rerank": false,
+    "dataset": "golden_tasks.jsonl"
+  },
+  "metrics": {
+    "tasks": 20,
+    "hit_rate": 0.9,
+    "recall_at_k": 0.875,
+    "precision_at_k": 0.24,
+    "mrr": 0.9,
+    "avg_context_chars": 7798.5
+  },
+  "tasks": [
+    {
+      "id": "ret-001",
+      "intent": "identity",
+      "query": "What is Ahmad's current career focus and long-term goal?",
+      "expected": [
+        "identity-ahmad-core"
+      ],
+      "returned": [
+        "identity-ahmad-core",
+        "standard-intellectual-integrity",
+        "cognition-decision-and-learning-style",
+        "standard-engineering-philosophy",
+        "preferences-work-and-tooling"
+      ],
+      "relevant": [
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7355
+    },
+    {
+      "id": "ret-002",
+      "intent": "identity",
+      "query": "Where is Ahmad based and what is his GitHub handle?",
+      "expected": [
+        "evidence-github-profile-2026-12-08",
+        "identity-ahmad-core"
+      ],
+      "returned": [
+        "identity-ahmad-core",
+        "evidence-github-profile-2026-12-08",
+        "cognition-decision-and-learning-style",
+        "feedback-initial-2026-12-08",
+        "preferences-work-and-tooling"
+      ],
+      "relevant": [
+        "identity-ahmad-core",
+        "evidence-github-profile-2026-12-08"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7645
+    },
+    {
+      "id": "ret-003",
+      "intent": "cognition",
+      "query": "How does Ahmad prefer to make decisions?",
+      "expected": [
+        "cognition-decision-and-learning-style"
+      ],
+      "returned": [
+        "standard-decision-quality",
+        "feedback-initial-2026-12-08",
+        "standard-engineering-philosophy",
+        "dashboard-personal-overview",
+        "communication-preferences"
+      ],
+      "relevant": [],
+      "hit": false,
+      "recall": 0.0,
+      "precision": 0.0,
+      "reciprocal_rank": 0.0,
+      "context_chars": 7510
+    },
+    {
+      "id": "ret-004",
+      "intent": "cognition",
+      "query": "What is Ahmad's learning style and preference for fundamentals?",
+      "expected": [
+        "cognition-decision-and-learning-style"
+      ],
+      "returned": [
+        "cognition-decision-and-learning-style",
+        "standard-decision-quality",
+        "dashboard-personal-overview",
+        "identity-ahmad-core",
+        "feedback-initial-2026-12-08"
+      ],
+      "relevant": [
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7775
+    },
+    {
+      "id": "ret-005",
+      "intent": "communication",
+      "query": "What punctuation does Ahmad dislike in explanations?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "returned": [
+        "communication-preferences",
+        "cognition-decision-and-learning-style",
+        "feedback-initial-2026-12-08",
+        "standard-decision-quality",
+        "standard-anti-patterns"
+      ],
+      "relevant": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7697
+    },
+    {
+      "id": "ret-006",
+      "intent": "communication",
+      "query": "What are Ahmad's preferences for code comments and documentation?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "returned": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08",
+        "preferences-work-and-tooling",
+        "standard-anti-patterns",
+        "standard-engineering-philosophy"
+      ],
+      "relevant": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7903
+    },
+    {
+      "id": "ret-007",
+      "intent": "cognition",
+      "query": "How does Ahmad want progress and unfinished work reported?",
+      "expected": [
+        "cognition-decision-and-learning-style",
+        "feedback-initial-2026-12-08"
+      ],
+      "returned": [
+        "feedback-initial-2026-12-08",
+        "cognition-decision-and-learning-style",
+        "identity-ahmad-core",
+        "dashboard-personal-overview",
+        "standard-anti-patterns"
+      ],
+      "relevant": [
+        "feedback-initial-2026-12-08",
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 8261
+    },
+    {
+      "id": "ret-008",
+      "intent": "projects",
+      "query": "What is the PIR architecture and service lifecycle?",
+      "expected": [
+        "project-pir"
+      ],
+      "returned": [
+        "project-pir",
+        "evidence-fastapi-lifespan-events-4ffd9c",
+        "standard-decision-quality",
+        "cognition-decision-and-learning-style",
+        "standard-engineering-philosophy"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 8126
+    },
+    {
+      "id": "ret-009",
+      "intent": "projects",
+      "query": "What did Phase 4 implement for memory validation?",
+      "expected": [
+        "project-pir"
+      ],
+      "returned": [
+        "project-pir",
+        "dashboard-personal-overview",
+        "standard-anti-patterns",
+        "standard-engineering-philosophy",
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 9521
+    },
+    {
+      "id": "ret-010",
+      "intent": "standards",
+      "query": "What does the intellectual integrity standard require?",
+      "expected": [
+        "standard-intellectual-integrity"
+      ],
+      "returned": [
+        "standard-intellectual-integrity",
+        "dashboard-active-projects",
+        "dashboard-personal-overview",
+        "identity-ahmad-core",
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "standard-intellectual-integrity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 6789
+    },
+    {
+      "id": "ret-011",
+      "intent": "standards",
+      "query": "What does the engineering philosophy say about root causes?",
+      "expected": [
+        "standard-engineering-philosophy"
+      ],
+      "returned": [
+        "standard-engineering-philosophy",
+        "preferences-work-and-tooling",
+        "standard-intellectual-integrity",
+        "identity-ahmad-core",
+        "dashboard-active-projects"
+      ],
+      "relevant": [
+        "standard-engineering-philosophy"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 6795
+    },
+    {
+      "id": "ret-012",
+      "intent": "standards",
+      "query": "How should a technical decision be evaluated?",
+      "expected": [
+        "standard-decision-quality"
+      ],
+      "returned": [
+        "communication-preferences",
+        "standard-intellectual-integrity",
+        "feedback-initial-2026-12-08",
+        "dashboard-personal-overview",
+        "identity-ahmad-core"
+      ],
+      "relevant": [],
+      "hit": false,
+      "recall": 0.0,
+      "precision": 0.0,
+      "reciprocal_rank": 0.0,
+      "context_chars": 7889
+    },
+    {
+      "id": "ret-013",
+      "intent": "standards",
+      "query": "What behaviors are prohibited anti-patterns?",
+      "expected": [
+        "standard-anti-patterns"
+      ],
+      "returned": [
+        "standard-anti-patterns",
+        "dashboard-active-projects",
+        "dashboard-personal-overview",
+        "standard-intellectual-integrity",
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "standard-anti-patterns"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 6686
+    },
+    {
+      "id": "ret-014",
+      "intent": "preferences",
+      "query": "What are Ahmad's tooling and integration preferences?",
+      "expected": [
+        "preferences-work-and-tooling"
+      ],
+      "returned": [
+        "preferences-work-and-tooling",
+        "dashboard-personal-overview",
+        "project-pir",
+        "communication-preferences",
+        "standard-intellectual-integrity"
+      ],
+      "relevant": [
+        "preferences-work-and-tooling"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 9070
+    },
+    {
+      "id": "ret-015",
+      "intent": "cognition",
+      "query": "What has Ahmad said about ADHD and open loops?",
+      "expected": [
+        "cognition-decision-and-learning-style",
+        "feedback-initial-2026-12-08"
+      ],
+      "returned": [
+        "feedback-initial-2026-12-08",
+        "cognition-decision-and-learning-style",
+        "identity-ahmad-core",
+        "communication-preferences",
+        "preferences-work-and-tooling"
+      ],
+      "relevant": [
+        "feedback-initial-2026-12-08",
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7907
+    },
+    {
+      "id": "ret-016",
+      "intent": "evidence",
+      "query": "What evidence do we have about FastAPI lifespan events?",
+      "expected": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "returned": [
+        "evidence-fastapi-lifespan-events-4ffd9c",
+        "dashboard-research-log",
+        "communication-preferences",
+        "feedback-initial-2026-12-08",
+        "project-pir"
+      ],
+      "relevant": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 8248
+    },
+    {
+      "id": "ret-017",
+      "intent": "evidence",
+      "query": "What is the GitHub profile evidence for Ahmad?",
+      "expected": [
+        "evidence-github-profile-2026-12-08"
+      ],
+      "returned": [
+        "evidence-github-profile-2026-12-08",
+        "dashboard-research-log",
+        "identity-ahmad-core",
+        "preferences-work-and-tooling",
+        "feedback-initial-2026-12-08"
+      ],
+      "relevant": [
+        "evidence-github-profile-2026-12-08"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7239
+    },
+    {
+      "id": "ret-018",
+      "intent": "communication",
+      "query": "What is Ahmad's communication language preference?",
+      "expected": [
+        "communication-preferences"
+      ],
+      "returned": [
+        "communication-preferences",
+        "standard-decision-quality",
+        "standard-intellectual-integrity",
+        "dashboard-personal-overview",
+        "standard-anti-patterns"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7297
+    },
+    {
+      "id": "ret-019",
+      "intent": "projects",
+      "query": "What does the PIR project say about the current phase?",
+      "expected": [
+        "dashboard-personal-overview",
+        "project-pir"
+      ],
+      "returned": [
+        "dashboard-personal-overview",
+        "project-pir",
+        "standard-intellectual-integrity",
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "relevant": [
+        "dashboard-personal-overview",
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 1.0,
+      "context_chars": 9452
+    },
+    {
+      "id": "ret-020",
+      "intent": "standards",
+      "query": "What is the standard for evidence and source quality?",
+      "expected": [
+        "standard-anti-patterns",
+        "standard-intellectual-integrity"
+      ],
+      "returned": [
+        "standard-intellectual-integrity",
+        "cognition-decision-and-learning-style",
+        "standard-decision-quality",
+        "preferences-work-and-tooling",
+        "communication-preferences"
+      ],
+      "relevant": [
+        "standard-intellectual-integrity"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 6805
+    }
+  ],
+  "generated_at": "2026-12-08T16:30:04.650841+00:00"
+}

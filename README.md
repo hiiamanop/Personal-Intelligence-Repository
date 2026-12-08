@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 5 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, health endpoint, watcher, and LaunchAgent are running locally. Phase 6, advanced intelligence, starts after approval.
+Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
 
 ## What it is
 
@@ -43,7 +43,21 @@ personal-intelligence/
 │   ├── ROADMAP.md
 │   ├── PHASE-0.md
 │   └── ADR/
+├── .opencode/
+│   └── agents/
+│       ├── intelligence-curator.md
+│       ├── knowledge-researcher.md
+│       ├── quality-evaluator.md
+│       ├── reasoning-analyst.md
+│       └── writing-editor.md
 ├── evaluations/
+│   ├── datasets/
+│   ├── results/
+│   ├── reasoning/
+│   ├── writing/
+│   ├── model-comparison/
+│   ├── agent-compatibility/
+│   ├── runner.py
 │   └── README.md
 ├── reports/
 │   ├── README.md
@@ -69,6 +83,7 @@ personal-intelligence/
 │   ├── memory.py
 │   ├── migrations/
 │   ├── models.py
+│   ├── ranking.py
 │   ├── retrieval.py
 │   ├── vault.py
 │   └── watcher.py
@@ -98,6 +113,7 @@ Every completed phase has a review document in `reports/`.
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
 - `reports/PHASE-5.md` covers evidence and research.
+- `reports/PHASE-6.md` covers advanced intelligence and evaluation.
 
 ## Run the service
 
@@ -130,6 +146,38 @@ The evidence service uses Bing RSS as a best-effort default provider and require
 `search_external_evidence` combines local evidence records with external results. `fetch_external_source` extracts readable text from a public page. `save_research_reference` writes a Markdown evidence record under `08-Evidence` with the source, finding, interpretation, and uncertainty.
 
 Source assessment is heuristic. The agent must read the source and judge the claim. Private and loopback URLs are rejected.
+
+## Evaluation lab
+
+The evaluation lab measures retrieval, reasoning, writing, memory behavior, research quality, and agent compatibility.
+
+```sh
+uv run python evaluations/runner.py --output evaluations/results/retrieval_baseline.json
+uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
+```
+
+Current retrieval results on 20 tasks
+
+- Baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
+- Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
+- Baseline average context 7798.5 characters.
+- Reranked average context 7589.55 characters.
+
+The stable reranker is enabled. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
+
+The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
+
+## Specialist agents
+
+The project includes five read-only specialist subagents in `.opencode/agents/`.
+
+- `reasoning-analyst`
+- `writing-editor`
+- `knowledge-researcher`
+- `quality-evaluator`
+- `intelligence-curator`
+
+Use a specialist when its capability is actually needed. Do not run every specialist for every task.
 
 ## Memory review
 

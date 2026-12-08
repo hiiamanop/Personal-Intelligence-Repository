@@ -4,7 +4,7 @@ This file applies to every session working inside this repository. It adds proje
 
 ## Current phase
 
-Phase 5 is complete. Phase 6 is advanced intelligence. Do not start Phase 6 until Ahmad approves it.
+Phase 6 is complete. The system is in evaluation-driven maintenance. Do not start a new phase or a substantial new capability without a measured need and an approved plan.
 
 ## Read before changing anything
 

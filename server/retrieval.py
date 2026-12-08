@@ -9,6 +9,7 @@ from typing import Iterable
 
 from .db import Database
 from .models import RetrievalHit
+from .ranking import Reranker
 
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_]+")
 
@@ -32,6 +33,7 @@ class Retriever:
         limit: int = 10,
         include_restricted: bool = False,
         fallback: bool = True,
+        rerank: bool = True,
     ) -> list[RetrievalHit]:
         tokens = tokenize(query)
         if not tokens:
@@ -54,9 +56,10 @@ class Retriever:
             sql.append(f"AND r.domain IN ({placeholders})")
             params.extend(domains)
 
+        candidate_limit = min(limit * 3, 50) if rerank else limit
         sql.append("ORDER BY rank ASC, r.updated DESC")
         sql.append("LIMIT ?")
-        params.append(limit)
+        params.append(candidate_limit)
 
         with self.db.connect() as connection:
             rows = connection.execute(" ".join(sql), params).fetchall()
@@ -69,7 +72,10 @@ class Retriever:
                     limit=limit,
                     include_restricted=include_restricted,
                 )
-            return [self._row_to_hit(connection, row) for row in rows]
+            hits = [self._row_to_hit(connection, row) for row in rows]
+            if rerank:
+                return Reranker().rerank(query, hits)[:limit]
+            return hits
 
     def recent(
         self,

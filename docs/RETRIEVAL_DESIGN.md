@@ -4,6 +4,16 @@
 
 Retrieval should give an agent the smallest useful set of personal context for the current task. It must not inject the whole vault, and it must not hide uncertainty or provenance.
 
+## Implementation status
+
+Phase 6 added a deterministic reranker and an evaluation lab.
+
+The stable reranker considers BM25, title overlap, tag overlap, inferred task domains, and confidence. It preserves the top BM25 hit and reranks the remaining candidates. It is enabled because it improved recall from 0.875 to 0.90, precision from 0.24 to 0.25, and reduced average context from 7798.5 to 7589.55 characters on the twenty-task golden set, with MRR unchanged at 0.90.
+
+Neural semantic retrieval and embeddings remain deferred. The golden set does not show a semantic gap that justifies a model download, new runtime dependency, latency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+
+The evaluation runner is `evaluations/runner.py`. The reports are in `evaluations/results/`.
+
 ## Task classification
 
 The first step is to classify the task intent. The classification does not need a model. A rules-based classifier with explicit signals is enough for the baseline.
