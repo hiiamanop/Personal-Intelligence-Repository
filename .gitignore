@@ -13,6 +13,6 @@ __pycache__/
 .ruff_cache/
 dist/
 build/
-.obsidian/workspace*.json
-.obsidian/cache
-.trash/
+**/.obsidian/workspace*.json
+**/.obsidian/cache
+**/.trash/
