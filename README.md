@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 1 complete. The vault, initial records, templates, YAML validation, and Git history exist. Phase 2, the core backend, starts after approval.
+Status: Phase 2 complete. The vault, index, retrieval API, health endpoint, watcher, and LaunchAgent are running locally. Phase 3, the MCP adapter, starts after approval.
 
 ## What it is
 
@@ -46,9 +46,22 @@ personal-intelligence/
 ├── evaluations/
 │   └── README.md
 ├── scripts/
+│   ├── install_launch_agent.sh
+│   ├── uninstall_launch_agent.sh
 │   └── validate_vault.py
+├── server/
+│   ├── api.py
+│   ├── cli.py
+│   ├── config.py
+│   ├── db.py
+│   ├── indexer.py
+│   ├── main.py
+│   ├── migrations/
+│   ├── models.py
+│   ├── retrieval.py
+│   ├── vault.py
+│   └── watcher.py
 ├── tests/
-│   └── test_validate_vault.py
 ├── vault/
 │   ├── README.md
 │   └── Templates/
@@ -59,11 +72,23 @@ personal-intelligence/
 └── .gitignore
 ```
 
-The `server/` tree is created in Phase 2 after the architecture is approved. There are no empty modules in Phase 0.
+The `server/` tree contains the Phase 2 core service. MCP is added in Phase 3.
 
 ## Start here
 
 Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Open `vault/` in Obsidian for the knowledge source.
+
+## Run the service
+
+The service runs as a macOS LaunchAgent on login and listens on `127.0.0.1:8765`.
+
+```sh
+./scripts/install_launch_agent.sh
+curl http://127.0.0.1:8765/health
+~/.local/bin/uv run pir doctor
+```
+
+The API exposes health, retrieval, record lookup, and reindex endpoints. See `docs/OPERATIONS.md` for start, stop, logs, and troubleshooting.
 
 ## Validate the vault
 

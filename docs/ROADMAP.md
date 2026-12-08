@@ -79,6 +79,8 @@ Acceptance criteria
 - Retrieval returns relevant records for the golden set.
 - The service works with Obsidian closed.
 
+Status: complete. The service runs as a LaunchAgent, the health endpoint reports twelve records, the watcher indexed a live create and delete, and the test suite passes.
+
 ## Phase 3. MCP integration
 
 Deliverables
@@ -160,4 +162,4 @@ Acceptance criteria
 
 ## Current status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 starts after approval.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 starts after approval.

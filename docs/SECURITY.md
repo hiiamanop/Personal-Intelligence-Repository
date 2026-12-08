@@ -104,6 +104,10 @@ Do not log secrets or full sensitive record bodies.
 6. Fix the root cause.
 7. Add a test or check that prevents recurrence.
 
+## Current implementation
+
+Phase 2 binds the API to localhost, stores the database directory with permissions 0700 and the database file with permissions 0600, and does not expose an MCP endpoint. Retrieval excludes restricted and secret records by default and requires an explicit `include_restricted` request for restricted records. Phase 3 adds MCP authentication and scoped access.
+
 ## Operating policy versus enforcement
 
-Some controls begin as operating policy before they are enforced in code. Do not claim a policy is a hard security boundary until the runtime enforces it. The Phase 2 implementation must turn the sensitivity rules into code-level filters and tests.
+Some controls begin as operating policy before they are enforced in code. Do not claim a policy is a hard security boundary until the runtime enforces it. Phase 2 implements the localhost, file-permission, and retrieval-sensitivity boundaries. Later phases must add tests for every new boundary.

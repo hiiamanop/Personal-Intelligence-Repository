@@ -35,7 +35,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
 
 ## Architecture decisions
 
@@ -57,6 +57,10 @@ Phase 0 produced the PRD, architecture, data model, memory lifecycle, retrieval 
 
 Phase 1 created the real vault, twelve initial records, templates, YAML validation, the restricted area, and Git history. The vault is the first source of truth for PIR knowledge. The validator reports twelve records with no errors, and the validation tests pass.
 
+## Phase 2
+
+Phase 2 built the FastAPI service, vault watcher, SQLite index, FTS5 retrieval, health endpoint, and LaunchAgent. The service runs on `127.0.0.1:8765`, reports twelve records, and the watcher indexed a live create and delete. The test suite passes.
+
 ## Next phase
 
-Phase 2 builds the FastAPI service, vault watcher, SQLite index, FTS5 retrieval, health endpoint, and LaunchAgent. It begins after approval.
+Phase 3 builds the MCP adapter, tool permissions, and OpenCode integration. It begins after approval.

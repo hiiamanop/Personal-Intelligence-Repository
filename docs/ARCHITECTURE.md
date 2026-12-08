@@ -129,7 +129,7 @@ The first version runs on Ahmad's Mac.
 - Git for versioning.
 - Obsidian for human editing.
 
-Exact package versions are pinned during Phase 2 after a compatibility check against current official documentation.
+The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.2, Pydantic 2.14.4, uvicorn 0.56.0, and watchdog 7.1.1. `uv.lock` is the source of truth for resolved versions. The minimum remains Python 3.12.
 
 ## Boundaries
 

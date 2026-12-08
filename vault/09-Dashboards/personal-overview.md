@@ -56,6 +56,7 @@ Ahmad is building a 6–12 month learning portfolio for Principal Software Engin
 - SQLite FTS5 is the first retrieval baseline.
 - MCP is a thin adapter.
 - One PIR service starts at login and serves every agent.
+- The Phase 2 service is running locally with retrieval, indexing, and a watcher.
 
 ## How to use this vault
 

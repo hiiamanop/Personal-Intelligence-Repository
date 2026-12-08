@@ -4,7 +4,7 @@ This file applies to every session working inside this repository. It adds proje
 
 ## Current phase
 
-Phase 1 is complete. Phase 2 is the core backend. Do not start Phase 2 until Ahmad approves it.
+Phase 2 is complete. Phase 3 is the MCP adapter. Do not start Phase 3 until Ahmad approves it.
 
 ## Read before changing anything
 
@@ -16,6 +16,7 @@ Read the relevant documents before proposing or implementing work.
 - `docs/MEMORY_LIFECYCLE.md` for candidate extraction and validation.
 - `docs/RETRIEVAL_DESIGN.md` for task-aware retrieval.
 - `docs/SECURITY.md` for data classification and threat boundaries.
+- `docs/OPERATIONS.md` for service lifecycle, logs, and health checks.
 - `docs/ROADMAP.md` for phase gates.
 
 ## Architecture rules
@@ -90,7 +91,7 @@ Ahmad has ADHD. Protect his focus. Finish the agreed plan instead of leaving vis
 
 - `docs/` contains the Phase 0 architecture pack and ADRs.
 - `vault/` contains the Markdown knowledge source, initial records, and templates.
-- `scripts/` contains vault validation.
-- `tests/` contains tests for validation.
+- `scripts/` contains vault validation and LaunchAgent installation.
+- `tests/` contains tests for validation, indexing, retrieval, the API, and the watcher.
 - `evaluations/` contains evaluation design and, later, datasets.
-- `server/` will be created in Phase 2 after approval.
+- `server/` contains the core service, database, indexer, retrieval, watcher, API, and CLI.
