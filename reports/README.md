@@ -1,0 +1,19 @@
+# Phase Reports
+
+Every completed phase gets a report in this directory. The report is a self-contained review document for Ahmad. It explains what was built, how it works, how to verify it, which decisions were made, and what the next phase adds.
+
+## Reports
+
+- `PHASE-1.md` documents the knowledge foundation.
+- `PHASE-2.md` documents the core backend.
+- `TEMPLATE.md` is the structure for future reports.
+
+## Rules
+
+- Write the report in English.
+- Write it for a reader who has not followed the implementation closely.
+- Include the commit reference.
+- Include the commands used for verification.
+- Explain trade-offs and consequences, not only file names.
+- Do not use the report as a list of open questions or unfinished work.
+- Link the report from `README.md` and `docs/ROADMAP.md`.

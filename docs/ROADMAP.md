@@ -163,3 +163,8 @@ Acceptance criteria
 ## Current status
 
 Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 starts after approval.
+
+## Phase reports
+
+- `reports/PHASE-1.md` covers the knowledge foundation.
+- `reports/PHASE-2.md` covers the core backend.

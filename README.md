@@ -45,6 +45,11 @@ personal-intelligence/
 │   └── ADR/
 ├── evaluations/
 │   └── README.md
+├── reports/
+│   ├── README.md
+│   ├── PHASE-1.md
+│   ├── PHASE-2.md
+│   └── TEMPLATE.md
 ├── scripts/
 │   ├── install_launch_agent.sh
 │   ├── uninstall_launch_agent.sh
@@ -77,6 +82,13 @@ The `server/` tree contains the Phase 2 core service. MCP is added in Phase 3.
 ## Start here
 
 Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Open `vault/` in Obsidian for the knowledge source.
+
+## Phase reports
+
+Every completed phase has a review document in `reports/`.
+
+- `reports/PHASE-1.md` covers the knowledge foundation.
+- `reports/PHASE-2.md` covers the core backend.
 
 ## Run the service
 

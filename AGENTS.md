@@ -59,6 +59,10 @@ If the planned work is complete, stop. Do not add a remaining-work section or an
 
 Ahmad has ADHD. Protect his focus. Finish the agreed plan instead of leaving visible open loops.
 
+## Phase completion reports
+
+At the end of every phase, before declaring it complete, write `reports/PHASE-N.md`. The report must explain the goal, what was built, how it works, how to use it, verification, decisions, and the next phase. Link it from `README.md` and `docs/ROADMAP.md`. Do not use the report as an open-questions list.
+
 ## Documentation and writing
 
 - Documentation is in English.

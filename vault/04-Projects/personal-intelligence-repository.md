@@ -61,6 +61,11 @@ Phase 1 created the real vault, twelve initial records, templates, YAML validati
 
 Phase 2 built the FastAPI service, vault watcher, SQLite index, FTS5 retrieval, health endpoint, and LaunchAgent. The service runs on `127.0.0.1:8765`, reports twelve records, and the watcher indexed a live create and delete. The test suite passes.
 
+## Phase reports
+
+- `reports/PHASE-1.md` covers the knowledge foundation.
+- `reports/PHASE-2.md` covers the core backend.
+
 ## Next phase
 
 Phase 3 builds the MCP adapter, tool permissions, and OpenCode integration. It begins after approval.
