@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 3 complete. The vault, index, retrieval API, MCP tools, health endpoint, watcher, and LaunchAgent are running locally. Phase 4, memory intelligence, starts after approval.
+Status: Phase 4 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, health endpoint, watcher, and LaunchAgent are running locally. Phase 5, evidence and research, starts after approval.
 
 ## What it is
 
@@ -65,6 +65,7 @@ personal-intelligence/
 │   ├── mcp_bridge.py
 │   ├── mcp_local.py
 │   ├── mcp_tools.py
+│   ├── memory.py
 │   ├── migrations/
 │   ├── models.py
 │   ├── retrieval.py
@@ -94,6 +95,7 @@ Every completed phase has a review document in `reports/`.
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
+- `reports/PHASE-4.md` covers memory intelligence.
 
 ## Run the service
 
@@ -113,7 +115,23 @@ The core service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/`. The en
 
 OpenCode uses the `pir` local MCP server, which runs the stdio bridge `.venv/bin/pir-mcp`. The bridge reads the token and calls the local API. It does not access the vault or database directly.
 
-The Phase 3 tools are read-only. They cover knowledge search, record lookup, context packages, the personal profile, project context, communication preferences, cognitive preferences, and intellectual standards.
+The MCP tools cover knowledge search, record lookup, context packages, the personal profile, project context, communication preferences, cognitive preferences, and intellectual standards.
+
+Phase 4 adds memory proposal and feedback tools. Agents can create pending candidates, review pending candidates, and read memory history. They cannot approve candidates. Owner approval stays in the local CLI.
+
+## Memory review
+
+Agents propose candidates. The owner resolves them locally.
+
+```sh
+uv run pir memory list --status pending
+uv run pir memory show <candidate-id>
+uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
+uv run pir memory reject <candidate-id> --note "..."
+uv run pir memory history --limit 20
+```
+
+Approval writes a Markdown record, indexes it, and records an audit event. A conflict with a confirmed record blocks approval until the owner resolves it manually.
 
 ## Validate the vault
 

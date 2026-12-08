@@ -35,7 +35,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
 
 ## Architecture decisions
 
@@ -65,12 +65,17 @@ Phase 2 built the FastAPI service, vault watcher, SQLite index, FTS5 retrieval, 
 
 Phase 3 added the MCP adapter, the authenticated HTTP endpoint, the stdio bridge, the read-only tool set, audit logging, and OpenCode integration. OpenCode connects through the `pir` local MCP server and can retrieve the profile, records, and context packages.
 
+## Phase 4
+
+Phase 4 added the memory candidate lifecycle, duplicate and conflict detection, confidence capping for agent proposals, local owner approval through the `pir memory` CLI, restricted record handling, memory history, and MCP proposal tools. Agents can propose but cannot approve. Confirmed records are never overwritten automatically.
+
 ## Phase reports
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
+- `reports/PHASE-4.md` covers memory intelligence.
 
 ## Next phase
 
-Phase 4 builds memory intelligence, including candidate extraction, conflict detection, owner validation, and write-scoped tools. It begins after approval.
+Phase 5 builds evidence retrieval and research, including source evaluation, evidence records, citations, and shared research tools. It begins after approval.

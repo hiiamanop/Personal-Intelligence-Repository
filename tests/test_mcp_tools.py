@@ -23,6 +23,8 @@ READ_TOOLS = {
     "get_communication_preferences",
     "get_cognitive_preferences",
     "get_intellectual_standards",
+    "review_pending_memories",
+    "get_memory_history",
 }
 
 

@@ -1,0 +1,488 @@
+"""Memory candidate lifecycle, duplicate detection, and owner validation."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import secrets
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .constants import CONFIDENCE_LEVELS, DOMAINS, RECORD_TYPES
+from .db import Database
+from .indexer import Indexer
+from .models import FeedbackRequest, MemoryCandidate, MemoryHistoryEvent, MemoryProposal
+
+ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
+STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "its",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "this",
+    "to",
+    "was",
+    "were",
+    "with",
+}
+
+
+class MemoryError(Exception):
+    """Base error for memory operations."""
+
+
+class MemoryValidationError(MemoryError):
+    """The proposal is invalid."""
+
+
+class MemoryNotFoundError(MemoryError):
+    """The candidate or record was not found."""
+
+
+class MemoryConflictError(MemoryError):
+    """The proposal conflicts with a confirmed record."""
+
+
+@dataclass(frozen=True)
+class ApprovalResult:
+    record_id: str
+    path: str
+    confidence: str
+
+
+class MemoryService:
+    def __init__(self, vault_path: Path, db: Database, indexer: Indexer) -> None:
+        self.vault_path = Path(vault_path)
+        self.db = db
+        self.indexer = indexer
+
+    def propose(self, proposal: MemoryProposal, actor: str = "agent") -> MemoryCandidate:
+        self._validate_proposal(proposal)
+
+        normalized_title = self._normalize(proposal.title)
+        normalized_content = self._normalize(proposal.content)
+        content_hash = hashlib.sha256(normalized_content.encode("utf-8")).hexdigest()
+        candidate_tokens = self._tokens(proposal.content)
+
+        with self.db.connect() as connection:
+            pending = connection.execute(
+                "SELECT * FROM memory_candidates WHERE status = 'pending'"
+            ).fetchall()
+            for row in pending:
+                if row["domain"] != proposal.domain:
+                    continue
+                if self._normalize(row["title"]) == normalized_title:
+                    return self._from_row(row, duplicate=True)
+                if self._content_hash(row["content"]) == content_hash:
+                    return self._from_row(row, duplicate=True)
+
+            records = connection.execute(
+                "SELECT id, title, domain, confidence, body FROM records"
+            ).fetchall()
+            conflict_with: str | None = None
+            duplicate_of: str | None = None
+            for row in records:
+                if row["domain"] != proposal.domain:
+                    continue
+                same_title = self._normalize(row["title"]) == normalized_title
+                same_content = self._normalize(row["body"]) == normalized_content
+                similarity = self._jaccard(candidate_tokens, self._tokens(row["body"]))
+                if same_title and same_content:
+                    duplicate_of = row["id"]
+                    break
+                if (same_title or similarity >= 0.5) and row["confidence"] in {
+                    "confirmed",
+                    "observed",
+                }:
+                    conflict_with = row["id"]
+                    break
+
+        confidence = proposal.confidence
+        note = None
+        if confidence == "confirmed":
+            confidence = "observed"
+            note = "Agent proposal downgraded from confirmed."
+
+        if duplicate_of:
+            status = "duplicate"
+            conflict_with = duplicate_of
+            note = f"Duplicate of existing record {duplicate_of}."
+        elif conflict_with:
+            status = "pending"
+            note = note or f"Potential conflict with {conflict_with}."
+        else:
+            status = "pending"
+
+        candidate_id = f"cand-{self._slug(proposal.title)}-{secrets.token_hex(3)}"
+        proposed_at = datetime.now(timezone.utc).isoformat()
+
+        with self.db.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO memory_candidates (
+                    id, title, domain, record_type, content, confidence,
+                    sensitivity, source, status, conflict_with, proposed_at,
+                    reviewed_at, reviewer_note, related_json, tags_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
+                """,
+                (
+                    candidate_id,
+                    proposal.title,
+                    proposal.domain,
+                    proposal.record_type,
+                    proposal.content,
+                    confidence,
+                    proposal.sensitivity,
+                    proposal.source,
+                    status,
+                    conflict_with,
+                    proposed_at,
+                    note,
+                    json.dumps(proposal.related),
+                    json.dumps(proposal.tags),
+                ),
+            )
+            connection.commit()
+
+        event = "memory_duplicate_detected" if duplicate_of else "memory_candidate_proposed"
+        self._audit(
+            event,
+            candidate_id,
+            actor,
+            {
+                "title": proposal.title,
+                "domain": proposal.domain,
+                "confidence": confidence,
+                "sensitivity": proposal.sensitivity,
+                "duplicate_of": duplicate_of,
+                "conflict_with": conflict_with,
+            },
+        )
+        return self.get_candidate(candidate_id)
+
+    def submit_feedback(
+        self,
+        request: FeedbackRequest,
+        actor: str = "agent",
+    ) -> MemoryCandidate:
+        title = request.text.strip().splitlines()[0][:80]
+        proposal = MemoryProposal(
+            title=title,
+            domain="06-Feedback",
+            record_type="feedback",
+            content=request.text,
+            confidence="observed",
+            sensitivity=request.sensitivity,
+            source=request.source,
+        )
+        return self.propose(proposal, actor=actor)
+
+    def list_candidates(
+        self,
+        status: str | None = None,
+        limit: int = 50,
+    ) -> list[MemoryCandidate]:
+        sql = "SELECT * FROM memory_candidates"
+        params: list[Any] = []
+        if status:
+            sql += " WHERE status = ?"
+            params.append(status)
+        sql += " ORDER BY proposed_at DESC LIMIT ?"
+        params.append(max(1, min(limit, 200)))
+        with self.db.connect() as connection:
+            rows = connection.execute(sql, params).fetchall()
+        return [self._from_row(row) for row in rows]
+
+    def get_candidate(self, candidate_id: str) -> MemoryCandidate:
+        with self.db.connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM memory_candidates WHERE id = ?", (candidate_id,)
+            ).fetchone()
+        if row is None:
+            raise MemoryNotFoundError(f"Candidate not found: {candidate_id}")
+        return self._from_row(row)
+
+    def history(self, limit: int = 50) -> list[MemoryHistoryEvent]:
+        with self.db.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, event_type, record_id, actor, timestamp, details
+                FROM audit_log
+                WHERE event_type LIKE 'memory_%'
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (max(1, min(limit, 200)),),
+            ).fetchall()
+        return [
+            MemoryHistoryEvent(
+                id=row["id"],
+                event_type=row["event_type"],
+                record_id=row["record_id"],
+                actor=row["actor"],
+                timestamp=row["timestamp"],
+                details=row["details"],
+            )
+            for row in rows
+        ]
+
+    def approve(
+        self,
+        candidate_id: str,
+        confidence: str = "confirmed",
+        record_id: str | None = None,
+        reviewer_note: str = "",
+    ) -> ApprovalResult:
+        candidate = self.get_candidate(candidate_id)
+        if candidate.status != "pending":
+            raise MemoryValidationError(
+                f"Candidate {candidate_id} is not pending. Status is {candidate.status}."
+            )
+        if confidence not in CONFIDENCE_LEVELS:
+            raise MemoryValidationError(f"Unknown confidence: {confidence}")
+
+        if candidate.conflict_with:
+            with self.db.connect() as connection:
+                existing = connection.execute(
+                    "SELECT id, confidence FROM records WHERE id = ?",
+                    (candidate.conflict_with,),
+                ).fetchone()
+            if existing and existing["confidence"] == "confirmed":
+                raise MemoryConflictError(
+                    "Candidate conflicts with confirmed record "
+                    f"{existing['id']}. Resolve the conflict manually before approving."
+                )
+
+        final_id = record_id or self._record_id(candidate)
+        if not ID_PATTERN.fullmatch(final_id):
+            raise MemoryValidationError("Record id must be lowercase kebab case.")
+        if final_id in self._existing_ids():
+            raise MemoryValidationError(f"Record id already exists: {final_id}")
+
+        if candidate.sensitivity == "restricted":
+            if candidate.domain != "07-Memory":
+                raise MemoryValidationError(
+                    "Restricted records must use the 07-Memory domain."
+                )
+            path = self.vault_path / "07-Memory" / "restricted" / f"{final_id}.md"
+        else:
+            path = self.vault_path / candidate.domain / f"{final_id}.md"
+
+        if path.exists():
+            raise MemoryValidationError(f"Vault file already exists: {path}")
+
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if candidate.sensitivity == "restricted":
+            path.parent.chmod(0o700)
+
+        today = date.today().isoformat()
+        frontmatter = {
+            "id": final_id,
+            "title": candidate.title,
+            "domain": candidate.domain,
+            "record_type": candidate.record_type,
+            "confidence": confidence,
+            "verification": "verified-by-owner",
+            "created": today,
+            "updated": today,
+            "last_verified": today,
+            "review_after": None,
+            "sensitivity": candidate.sensitivity,
+            "sources": [candidate.source] if candidate.source else [],
+            "related": candidate.related,
+            "tags": candidate.tags,
+            "version": 1,
+        }
+        text = (
+            "---\n"
+            + yaml.safe_dump(frontmatter, sort_keys=False, allow_unicode=True)
+            + "---\n\n"
+            + candidate.content.strip()
+            + "\n"
+        )
+
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(text, encoding="utf-8")
+        if candidate.sensitivity == "restricted":
+            temporary.chmod(0o600)
+        os.replace(temporary, path)
+
+        try:
+            indexed = self.indexer.index_path(path)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+        if not indexed:
+            path.unlink(missing_ok=True)
+            raise MemoryError("The approved record failed validation and was not indexed.")
+
+        reviewed_at = datetime.now(timezone.utc).isoformat()
+        with self.db.connect() as connection:
+            connection.execute(
+                """
+                UPDATE memory_candidates
+                SET status = 'consolidated', reviewed_at = ?, reviewer_note = ?
+                WHERE id = ?
+                """,
+                (reviewed_at, reviewer_note or "Approved by owner.", candidate_id),
+            )
+            connection.commit()
+
+        self._audit(
+            "memory_candidate_approved",
+            candidate_id,
+            "owner",
+            {
+                "record_id": final_id,
+                "path": path.relative_to(self.vault_path).as_posix(),
+                "confidence": confidence,
+                "reviewer_note": reviewer_note,
+            },
+        )
+        return ApprovalResult(
+            record_id=final_id,
+            path=path.relative_to(self.vault_path).as_posix(),
+            confidence=confidence,
+        )
+
+    def reject(self, candidate_id: str, reviewer_note: str = "") -> MemoryCandidate:
+        candidate = self.get_candidate(candidate_id)
+        if candidate.status != "pending":
+            raise MemoryValidationError(
+                f"Candidate {candidate_id} is not pending. Status is {candidate.status}."
+            )
+        reviewed_at = datetime.now(timezone.utc).isoformat()
+        with self.db.connect() as connection:
+            connection.execute(
+                """
+                UPDATE memory_candidates
+                SET status = 'rejected', reviewed_at = ?, reviewer_note = ?
+                WHERE id = ?
+                """,
+                (reviewed_at, reviewer_note or "Rejected by owner.", candidate_id),
+            )
+            connection.commit()
+        self._audit(
+            "memory_candidate_rejected",
+            candidate_id,
+            "owner",
+            {"reviewer_note": reviewer_note},
+        )
+        return self.get_candidate(candidate_id)
+
+    def _validate_proposal(self, proposal: MemoryProposal) -> None:
+        if proposal.domain not in DOMAINS:
+            raise MemoryValidationError(f"Unknown domain: {proposal.domain}")
+        if proposal.record_type not in RECORD_TYPES:
+            raise MemoryValidationError(f"Unknown record_type: {proposal.record_type}")
+        if proposal.sensitivity == "secret":
+            raise MemoryValidationError("Secret records cannot be proposed.")
+        if proposal.sensitivity == "restricted" and proposal.domain != "07-Memory":
+            raise MemoryValidationError(
+                "Restricted records must use the 07-Memory domain."
+            )
+
+    def _from_row(self, row: Any, duplicate: bool = False) -> MemoryCandidate:
+        return MemoryCandidate(
+            id=row["id"],
+            title=row["title"],
+            domain=row["domain"],
+            record_type=row["record_type"],
+            content=row["content"],
+            confidence=row["confidence"],
+            sensitivity=row["sensitivity"],
+            source=row["source"],
+            status=row["status"],
+            conflict_with=row["conflict_with"],
+            proposed_at=row["proposed_at"],
+            reviewed_at=row["reviewed_at"],
+            reviewer_note=row["reviewer_note"],
+            related=self._load_json_list(row["related_json"]),
+            tags=self._load_json_list(row["tags_json"]),
+            duplicate=duplicate or row["status"] == "duplicate",
+        )
+
+    def _record_id(self, candidate: MemoryCandidate) -> str:
+        base = self._slug(candidate.title)
+        prefix = f"{candidate.record_type}-"
+        if not base.startswith(prefix):
+            base = prefix + base
+        return base[:80].strip("-")
+
+    def _existing_ids(self) -> set[str]:
+        with self.db.connect() as connection:
+            return {
+                row["id"] for row in connection.execute("SELECT id FROM records")
+            }
+
+    def _audit(
+        self,
+        event_type: str,
+        candidate_id: str,
+        actor: str,
+        details: dict[str, Any],
+    ) -> None:
+        self.db.log_event(
+            event_type,
+            candidate_id,
+            actor,
+            json.dumps(details, ensure_ascii=False),
+        )
+
+    @staticmethod
+    def _normalize(text: str) -> str:
+        return " ".join(text.lower().split())
+
+    @staticmethod
+    def _content_hash(text: str) -> str:
+        return hashlib.sha256(" ".join(text.lower().split()).encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _tokens(text: str) -> set[str]:
+        words = re.findall(r"[a-z0-9_]+", text.lower())
+        return {word for word in words if word not in STOPWORDS}
+
+    @staticmethod
+    def _jaccard(left: set[str], right: set[str]) -> float:
+        if not left or not right:
+            return 0.0
+        return len(left & right) / len(left | right)
+
+    @staticmethod
+    def _load_json_list(raw: str | None) -> list[str]:
+        if not raw:
+            return []
+        try:
+            value = json.loads(raw)
+        except json.JSONDecodeError:
+            return []
+        if not isinstance(value, list):
+            return []
+        return [item for item in value if isinstance(item, str)]
+
+    @staticmethod
+    def _slug(text: str) -> str:
+        slug = SLUG_PATTERN.sub("-", text.lower()).strip("-")
+        return (slug or "memory")[:60].strip("-")

@@ -126,6 +126,8 @@ Acceptance criteria
 - Hypotheses are not promoted without validation.
 - The owner can review and resolve proposals quickly.
 
+Status: complete. The candidate lifecycle, duplicate and conflict checks, local owner approval, restricted handling, audit events, and MCP proposal tools are implemented and tested.
+
 ## Phase 5. Evidence and research
 
 Deliverables
@@ -164,10 +166,11 @@ Acceptance criteria
 
 ## Current status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 starts after approval.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 starts after approval.
 
 ## Phase reports
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
+- `reports/PHASE-4.md` covers memory intelligence.

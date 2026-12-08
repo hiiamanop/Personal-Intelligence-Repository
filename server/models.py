@@ -95,3 +95,59 @@ class ReindexResponse(BaseModel):
 
 class RecordResponse(BaseModel):
     record: RetrievalHit
+
+
+class MemoryProposal(BaseModel):
+    title: str = Field(min_length=3, max_length=200)
+    domain: str
+    record_type: str
+    content: str = Field(min_length=1, max_length=20000)
+    confidence: Confidence = "unverified"
+    sensitivity: Sensitivity = "private"
+    source: str = "agent"
+    related: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+
+
+class FeedbackRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=20000)
+    source: str = "agent"
+    sensitivity: Sensitivity = "private"
+
+
+class MemoryCandidate(BaseModel):
+    id: str
+    title: str
+    domain: str
+    record_type: str
+    content: str
+    confidence: Confidence
+    sensitivity: Sensitivity
+    source: str | None = None
+    status: str
+    conflict_with: str | None = None
+    proposed_at: str
+    reviewed_at: str | None = None
+    reviewer_note: str | None = None
+    related: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    duplicate: bool = False
+
+
+class MemoryCandidatesResponse(BaseModel):
+    count: int
+    candidates: list[MemoryCandidate]
+
+
+class MemoryHistoryEvent(BaseModel):
+    id: int
+    event_type: str
+    record_id: str | None = None
+    actor: str
+    timestamp: str
+    details: str
+
+
+class MemoryHistoryResponse(BaseModel):
+    count: int
+    events: list[MemoryHistoryEvent]

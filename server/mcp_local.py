@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import Any
 
 from .db import Database
+from .memory import MemoryService
+from .models import FeedbackRequest, MemoryProposal
 from .retrieval import Retriever
 
 
@@ -13,6 +16,7 @@ from .retrieval import Retriever
 class McpRuntime:
     retriever: Retriever | None = None
     db: Database | None = None
+    memory: MemoryService | None = None
 
 
 class LocalBackend:
@@ -76,10 +80,69 @@ class LocalBackend:
         )
         return [hit.model_dump(mode="json") for hit in hits]
 
+    def propose_memory(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        memory = self._memory()
+        candidate = memory.propose(MemoryProposal(**payload))
+        self._audit(
+            db,
+            tool,
+            {
+                "candidate_id": candidate.id,
+                "domain": candidate.domain,
+                "status": candidate.status,
+                "duplicate": candidate.duplicate,
+            },
+        )
+        return candidate.model_dump(mode="json")
+
+    def submit_feedback(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        memory = self._memory()
+        candidate = memory.submit_feedback(FeedbackRequest(**payload))
+        self._audit(
+            db,
+            tool,
+            {
+                "candidate_id": candidate.id,
+                "domain": candidate.domain,
+                "status": candidate.status,
+            },
+        )
+        return candidate.model_dump(mode="json")
+
+    def list_candidates(
+        self,
+        status: str | None,
+        limit: int,
+        tool: str,
+    ) -> list[dict[str, Any]]:
+        _, db = self._objects()
+        memory = self._memory()
+        candidates = memory.list_candidates(status=status, limit=limit)
+        self._audit(
+            db,
+            tool,
+            {"status": status, "limit": limit, "count": len(candidates)},
+        )
+        return [candidate.model_dump(mode="json") for candidate in candidates]
+
+    def get_history(self, limit: int, tool: str) -> list[dict[str, Any]]:
+        _, db = self._objects()
+        memory = self._memory()
+        events = memory.history(limit=limit)
+        self._audit(db, tool, {"limit": limit, "count": len(events)})
+        return [event.model_dump(mode="json") for event in events]
+
     def _objects(self) -> tuple[Retriever, Database]:
         if self.runtime.retriever is None or self.runtime.db is None:
             raise RuntimeError("PIR runtime is not initialized.")
         return self.runtime.retriever, self.runtime.db
+
+    def _memory(self) -> MemoryService:
+        if self.runtime.memory is None:
+            raise RuntimeError("PIR memory service is not initialized.")
+        return self.runtime.memory
 
     @staticmethod
     def _audit(db: Database, tool: str, details: dict) -> None:

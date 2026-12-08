@@ -1,8 +1,10 @@
-"""Local bearer-token authentication."""
+"""Local bearer-token authentication and scope metadata."""
 
 from __future__ import annotations
 
+import json
 import secrets
+from dataclasses import dataclass
 from pathlib import Path
 
 from starlette.responses import JSONResponse
@@ -10,22 +12,48 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .config import Settings
 
-PROTECTED_PREFIXES = ("/retrieve", "/records", "/reindex", "/mcp")
+PROTECTED_PREFIXES = (
+    "/retrieve",
+    "/records",
+    "/reindex",
+    "/mcp",
+    "/memory",
+    "/feedback",
+)
+DEFAULT_SCOPES = frozenset({"read", "write"})
+
+
+@dataclass(frozen=True)
+class TokenInfo:
+    token: str
+    scopes: frozenset[str]
 
 
 def token_path(settings: Settings) -> Path:
     return settings.db_path.parent / "api_token"
 
 
-def load_or_create_token(settings: Settings) -> str:
+def _parse_token_content(content: str) -> TokenInfo:
+    content = content.strip()
+    if not content:
+        raise RuntimeError("PIR API token file is empty.")
+    if content.startswith("{"):
+        data = json.loads(content)
+        token = str(data.get("token", "")).strip()
+        if not token:
+            raise RuntimeError("PIR API token file has no token field.")
+        scopes = frozenset(str(scope) for scope in data.get("scopes", DEFAULT_SCOPES))
+        return TokenInfo(token=token, scopes=scopes or DEFAULT_SCOPES)
+    return TokenInfo(token=content, scopes=DEFAULT_SCOPES)
+
+
+def load_or_create_token(settings: Settings) -> TokenInfo:
     if settings.api_token:
-        return settings.api_token
+        return TokenInfo(token=settings.api_token, scopes=DEFAULT_SCOPES)
 
     path = token_path(settings)
     if path.exists():
-        token = path.read_text(encoding="utf-8").strip()
-        if token:
-            return token
+        return _parse_token_content(path.read_text(encoding="utf-8"))
 
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -36,21 +64,21 @@ def load_or_create_token(settings: Settings) -> str:
     token = secrets.token_urlsafe(32)
     path.write_text(token, encoding="utf-8")
     path.chmod(0o600)
-    return token
+    return TokenInfo(token=token, scopes=DEFAULT_SCOPES)
 
 
-def read_token(settings: Settings) -> str:
+def read_token_info(settings: Settings) -> TokenInfo:
     if settings.api_token:
-        return settings.api_token
+        return TokenInfo(token=settings.api_token, scopes=DEFAULT_SCOPES)
 
     path = token_path(settings)
     if not path.exists():
         raise RuntimeError("PIR API token not found. Start the PIR service first.")
+    return _parse_token_content(path.read_text(encoding="utf-8"))
 
-    token = path.read_text(encoding="utf-8").strip()
-    if not token:
-        raise RuntimeError("PIR API token file is empty.")
-    return token
+
+def read_token(settings: Settings) -> str:
+    return read_token_info(settings).token
 
 
 class BearerAuthMiddleware:

@@ -4,7 +4,7 @@ This file applies to every session working inside this repository. It adds proje
 
 ## Current phase
 
-Phase 3 is complete. Phase 4 is memory intelligence. Do not start Phase 4 until Ahmad approves it.
+Phase 4 is complete. Phase 5 is evidence and research. Do not start Phase 5 until Ahmad approves it.
 
 ## Read before changing anything
 

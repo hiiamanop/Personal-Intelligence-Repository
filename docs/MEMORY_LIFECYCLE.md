@@ -4,6 +4,19 @@
 
 Memory is curated knowledge, not raw conversation history. The lifecycle protects the quality and trust of personal knowledge while allowing the system to learn from interactions.
 
+## Implementation status
+
+Phase 4 implements the candidate lifecycle.
+
+- Agents create pending candidates through the MCP `propose_memory` and `submit_feedback` tools or the HTTP API.
+- Agents cannot approve candidates.
+- The owner reviews and resolves candidates with the `pir memory` CLI.
+- Approval writes a Markdown record, indexes it, and records an audit event.
+- Rejection keeps the candidate history and does not write to the vault.
+- Duplicate and conflict detection runs before a candidate is stored.
+- Confirmed records are never overwritten automatically.
+- Restricted candidates are written under `07-Memory/restricted/` with owner-only permissions.
+
 ## States
 
 - `candidate` is a proposed memory that has not been accepted.
@@ -45,36 +58,45 @@ Raw chat, small talk, temporary facts, and speculation are not candidates.
 
 ## Duplicate detection
 
-Check in this order.
+Phase 4 checks these cases.
 
-1. Exact id match.
-2. Exact content hash.
-3. Same domain and normalized title.
-4. Same project and overlapping content.
-5. Semantic similarity after the retrieval baseline is reliable.
+1. A pending candidate with the same domain and normalized title.
+2. A pending candidate with the same normalized content.
+3. An indexed record with the same domain and normalized title and the same content.
+4. An indexed record with the same domain and high token overlap.
 
-When a duplicate is found, propose a merge instead of creating a new record.
+An exact pending duplicate returns the existing candidate with a duplicate flag. An exact indexed duplicate creates a candidate with `duplicate` status and a reference to the existing record. A similar record becomes a conflict instead of a duplicate.
+
+Semantic similarity and merge suggestions are deferred until the retrieval baseline has an evaluation set.
 
 ## Conflict detection
 
-A conflict exists when a new candidate contradicts an existing confirmed record on a material field.
+A conflict exists when a new candidate overlaps with an existing confirmed or observed record and the content differs.
 
-The system must not overwrite the existing record. It must present both versions, the source of each, and the practical difference. Ahmad decides which version is current. The audit log records the resolution.
+The candidate stores the conflicting record id and stays pending. Approval is blocked while the conflict points to a confirmed record. The owner must resolve the conflict manually before approving. The system never overwrites the confirmed record.
 
 ## Confidence transitions
 
-- `unverified` to `observed` requires repeated evidence.
+- An agent proposal cannot become confirmed on its own. A proposal submitted with confirmed confidence is capped at observed.
 - `observed` to `confirmed` requires explicit owner validation.
-- `confirmed` to `deprecated` requires a new confirmed record or explicit owner action.
 - A hypothesis never becomes confirmed automatically.
+- The owner chooses the final confidence during approval.
 
 ## Validation experience
 
-A memory proposal should show the proposed content, domain, confidence, sensitivity, source, and any conflict.
+The owner uses the local CLI. Agents never hold approval authority.
 
-Ahmad can approve, edit, reject, or defer. Deferring a candidate does not make it knowledge. Rejected candidates are kept as a record of the decision.
+```sh
+uv run pir memory list --status pending
+uv run pir memory show <candidate-id>
+uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
+uv run pir memory reject <candidate-id> --note "..."
+uv run pir memory history --limit 20
+```
 
-Approval should be quick for low-risk facts and deliberate for identity, values, and preferences.
+Approval writes the Markdown record, indexes it, and marks the candidate consolidated. Rejection marks the candidate rejected and keeps the decision history.
+
+The owner can override the record id with `--id` and choose the confidence with `--confidence`. Restricted candidates are written under the restricted area with owner-only permissions.
 
 ## Consolidation
 

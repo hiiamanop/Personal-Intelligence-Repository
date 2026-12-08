@@ -15,8 +15,20 @@ from .db import Database
 from .indexer import Indexer
 from .mcp_local import LocalBackend, McpRuntime
 from .mcp_tools import build_mcp_server
+from .memory import (
+    MemoryConflictError,
+    MemoryError,
+    MemoryNotFoundError,
+    MemoryValidationError,
+    MemoryService,
+)
 from .models import (
+    FeedbackRequest,
     HealthResponse,
+    MemoryCandidate,
+    MemoryCandidatesResponse,
+    MemoryHistoryResponse,
+    MemoryProposal,
     RecordResponse,
     RecordsResponse,
     ReindexResponse,
@@ -41,9 +53,13 @@ def _audit_request(request: Request, db: Database, details: dict) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     current_settings = settings or get_settings()
-    api_token = load_or_create_token(current_settings)
+    token_info = load_or_create_token(current_settings)
     runtime = McpRuntime()
-    mcp = build_mcp_server(LocalBackend(runtime), name="Personal Intelligence Repository")
+    mcp = build_mcp_server(
+        LocalBackend(runtime),
+        scopes=set(token_info.scopes),
+        name="Personal Intelligence Repository",
+    )
     mcp_app = mcp.streamable_http_app(streamable_http_path="/")
 
     @asynccontextmanager
@@ -55,8 +71,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         indexer = Indexer(active.vault_path, db)
         indexer.sync()
         retriever = Retriever(db)
+        memory = MemoryService(active.vault_path, db, indexer)
         runtime.db = db
         runtime.retriever = retriever
+        runtime.memory = memory
 
         observer = None
         if active.watcher_enabled:
@@ -65,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db = db
         app.state.indexer = indexer
         app.state.retriever = retriever
+        app.state.memory = memory
         app.state.observer = observer
 
         async with mcp.session_manager.run():
@@ -81,10 +100,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = current_settings
-    app.state.api_token = api_token
+    app.state.token_info = token_info
     app.state.mcp = mcp
 
-    app.add_middleware(BearerAuthMiddleware, token=api_token)
+    app.add_middleware(BearerAuthMiddleware, token=token_info.token)
     app.mount("/mcp", mcp_app)
 
     @app.get("/")
@@ -177,6 +196,91 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if hit is None:
             raise HTTPException(status_code=404, detail="record not found")
         return RecordResponse(record=hit)
+
+    @app.post("/memory/candidates", response_model=MemoryCandidate)
+    def propose_memory(payload: MemoryProposal, request: Request) -> MemoryCandidate:
+        memory: MemoryService = app.state.memory
+        try:
+            candidate = memory.propose(payload)
+        except MemoryValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except MemoryError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "candidate_id": candidate.id,
+                "status": candidate.status,
+                "duplicate": candidate.duplicate,
+            },
+        )
+        return candidate
+
+    @app.get("/memory/candidates", response_model=MemoryCandidatesResponse)
+    def list_memory_candidates(
+        request: Request,
+        status: str | None = Query(default=None),
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> MemoryCandidatesResponse:
+        memory: MemoryService = app.state.memory
+        candidates = memory.list_candidates(status=status, limit=limit)
+        _audit_request(
+            request,
+            app.state.db,
+            {"status": status, "limit": limit, "count": len(candidates)},
+        )
+        return MemoryCandidatesResponse(count=len(candidates), candidates=candidates)
+
+    @app.get("/memory/candidates/{candidate_id}", response_model=MemoryCandidate)
+    def get_memory_candidate(
+        candidate_id: str,
+        request: Request,
+    ) -> MemoryCandidate:
+        memory: MemoryService = app.state.memory
+        try:
+            candidate = memory.get_candidate(candidate_id)
+        except MemoryNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {"candidate_id": candidate_id, "status": candidate.status},
+        )
+        return candidate
+
+    @app.post("/memory/feedback", response_model=MemoryCandidate)
+    def submit_feedback(
+        payload: FeedbackRequest,
+        request: Request,
+    ) -> MemoryCandidate:
+        memory: MemoryService = app.state.memory
+        try:
+            candidate = memory.submit_feedback(payload)
+        except MemoryValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except MemoryError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {"candidate_id": candidate.id, "status": candidate.status},
+        )
+        return candidate
+
+    @app.get("/memory/history", response_model=MemoryHistoryResponse)
+    def memory_history(
+        request: Request,
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> MemoryHistoryResponse:
+        memory: MemoryService = app.state.memory
+        events = memory.history(limit=limit)
+        _audit_request(
+            request,
+            app.state.db,
+            {"limit": limit, "count": len(events)},
+        )
+        return MemoryHistoryResponse(count=len(events), events=events)
 
     @app.post("/reindex", response_model=ReindexResponse)
     def reindex() -> ReindexResponse:

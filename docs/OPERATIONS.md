@@ -56,7 +56,7 @@ The service binds to `127.0.0.1:8765`. It is not reachable from another machine.
 
 The API and MCP endpoint require a local bearer token. The service generates the token at `~/Library/Application Support/PIR/api_token` on first startup. The file is owner-only.
 
-The MCP endpoint is `http://127.0.0.1:8765/mcp/`. It exposes read-only retrieval tools.
+The MCP endpoint is `http://127.0.0.1:8765/mcp/`. It exposes retrieval tools and memory proposal tools. It does not expose approval or consolidation.
 
 The stdio bridge at `.venv/bin/pir-mcp` reads the token file and calls the local API. It does not access the vault or database directly.
 
@@ -68,9 +68,25 @@ Claude Code and Codex can use the same bridge if they support stdio MCP servers,
 
 Multiple agents share one core service and one index. A new agent must not start a second PIR core.
 
+## Memory review
+
+Agents can propose memory and feedback candidates. They cannot approve them. The owner reviews candidates with the local CLI.
+
+```sh
+uv run pir memory list --status pending
+uv run pir memory show <candidate-id>
+uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
+uv run pir memory reject <candidate-id> --note "..."
+uv run pir memory history --limit 20
+```
+
+Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval until the owner resolves it manually.
+
 ## Audit
 
-MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp. Use the database or a future admin view to inspect the log.
+MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp.
+
+Memory proposals, duplicates, approvals, and rejections also write lifecycle events to the same table.
 
 Secrets and full restricted record bodies are not written to the audit log.
 

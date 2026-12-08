@@ -77,6 +77,66 @@ def test_health_and_retrieval(tmp_path: Path) -> None:
         assert audit_count >= 1
 
 
+def test_memory_proposal_and_history(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        unauthorized = client.post(
+            "/memory/candidates",
+            json={
+                "title": "Unauthorized Memory",
+                "domain": "03-Knowledge",
+                "record_type": "knowledge",
+                "content": "This should not be stored.",
+            },
+        )
+        assert unauthorized.status_code == 401
+
+        proposed = client.post(
+            "/memory/candidates",
+            json={
+                "title": "Memory API Test",
+                "domain": "03-Knowledge",
+                "record_type": "knowledge",
+                "content": "A test memory from the API.",
+                "confidence": "confirmed",
+                "source": "test",
+            },
+            headers=AUTH,
+        )
+        assert proposed.status_code == 200
+        candidate = proposed.json()
+        assert candidate["status"] == "pending"
+        assert candidate["confidence"] == "observed"
+
+        pending = client.get(
+            "/memory/candidates",
+            params={"status": "pending"},
+            headers=AUTH,
+        )
+        assert pending.status_code == 200
+        assert pending.json()["count"] == 1
+
+        fetched = client.get(
+            f"/memory/candidates/{candidate['id']}",
+            headers=AUTH,
+        )
+        assert fetched.status_code == 200
+        assert fetched.json()["id"] == candidate["id"]
+
+        feedback = client.post(
+            "/memory/feedback",
+            json={"text": "Keep documentation direct and human.", "source": "test"},
+            headers=AUTH,
+        )
+        assert feedback.status_code == 200
+        assert feedback.json()["domain"] == "06-Feedback"
+
+        history = client.get("/memory/history", headers=AUTH)
+        assert history.status_code == 200
+        assert history.json()["count"] >= 2
+
+
 def test_restricted_record_requires_opt_in(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
     write_record(

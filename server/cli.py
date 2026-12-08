@@ -16,6 +16,7 @@ from . import __version__
 from .config import Settings, get_settings
 from .db import Database
 from .indexer import Indexer
+from .memory import MemoryError, MemoryService
 from .retrieval import Retriever
 
 
@@ -79,6 +80,49 @@ def command_retrieve(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def command_memory(args: argparse.Namespace, settings: Settings) -> int:
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+    memory = MemoryService(settings.vault_path, db, indexer)
+
+    try:
+        if args.memory_command == "list":
+            candidates = memory.list_candidates(
+                status=args.status, limit=args.limit
+            )
+            print(json.dumps([item.model_dump(mode="json") for item in candidates], indent=2))
+            return 0
+        if args.memory_command == "show":
+            candidate = memory.get_candidate(args.candidate_id)
+            print(json.dumps(candidate.model_dump(mode="json"), indent=2))
+            return 0
+        if args.memory_command == "approve":
+            result = memory.approve(
+                args.candidate_id,
+                confidence=args.confidence,
+                record_id=args.record_id,
+                reviewer_note=args.note,
+            )
+            print(json.dumps(asdict(result), indent=2))
+            return 0
+        if args.memory_command == "reject":
+            candidate = memory.reject(args.candidate_id, reviewer_note=args.note)
+            print(json.dumps(candidate.model_dump(mode="json"), indent=2))
+            return 0
+        if args.memory_command == "history":
+            events = memory.history(limit=args.limit)
+            print(json.dumps([event.model_dump(mode="json") for event in events], indent=2))
+            return 0
+    except MemoryError as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+
+    print("unknown memory command", file=sys.stderr)
+    return 2
+
+
 def command_serve(settings: Settings) -> int:
     uvicorn.run(
         "server.main:app",
@@ -104,6 +148,29 @@ def build_parser() -> argparse.ArgumentParser:
     retrieve.add_argument("--limit", type=int, default=10)
     retrieve.add_argument("--include-restricted", action="store_true")
 
+    memory = subparsers.add_parser("memory", help="Review memory candidates")
+    memory_sub = memory.add_subparsers(dest="memory_command", required=True)
+
+    memory_list = memory_sub.add_parser("list")
+    memory_list.add_argument("--status", default="pending")
+    memory_list.add_argument("--limit", type=int, default=50)
+
+    memory_show = memory_sub.add_parser("show")
+    memory_show.add_argument("candidate_id")
+
+    memory_approve = memory_sub.add_parser("approve")
+    memory_approve.add_argument("candidate_id")
+    memory_approve.add_argument("--confidence", default="confirmed")
+    memory_approve.add_argument("--id", dest="record_id", default=None)
+    memory_approve.add_argument("--note", default="")
+
+    memory_reject = memory_sub.add_parser("reject")
+    memory_reject.add_argument("candidate_id")
+    memory_reject.add_argument("--note", default="")
+
+    memory_history = memory_sub.add_parser("history")
+    memory_history.add_argument("--limit", type=int, default=50)
+
     return parser
 
 
@@ -121,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
         return command_doctor(settings)
     if args.command == "retrieve":
         return command_retrieve(args, settings)
+    if args.command == "memory":
+        return command_memory(args, settings)
 
     parser.error("unknown command")
     return 2

@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from .auth import read_token
+from .auth import TokenInfo, read_token_info
 from .config import get_settings
 from .mcp_tools import build_mcp_server
 
@@ -68,6 +68,38 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()["records"]
 
+    def propose_memory(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/memory/candidates", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def submit_feedback(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/memory/feedback", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def list_candidates(
+        self,
+        status: str | None,
+        limit: int,
+        tool: str,
+    ) -> list[dict[str, Any]]:
+        params = {"limit": str(limit)}
+        if status:
+            params["status"] = status
+        response = self._get("/memory/candidates", params, tool)
+        response.raise_for_status()
+        return response.json()["candidates"]
+
+    def get_history(self, limit: int, tool: str) -> list[dict[str, Any]]:
+        response = self._get(
+            "/memory/history",
+            {"limit": str(limit)},
+            tool,
+        )
+        response.raise_for_status()
+        return response.json()["events"]
+
     def _headers(self, tool: str) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.token}",
@@ -95,13 +127,12 @@ class HttpBackend:
         last_error: Exception | None = None
         for attempt in range(3):
             try:
-                response = self.client.request(
+                return self.client.request(
                     method,
                     path,
                     headers=self._headers(tool),
                     **kwargs,
                 )
-                return response
             except httpx.TransportError as exc:
                 last_error = exc
                 if attempt < 2:
@@ -109,12 +140,12 @@ class HttpBackend:
         raise RuntimeError(f"PIR service is unreachable: {last_error}")
 
 
-def wait_for_token(timeout: float = 15.0) -> str:
+def wait_for_token(timeout: float = 15.0) -> TokenInfo:
     settings = get_settings()
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            return read_token(settings)
+            return read_token_info(settings)
         except RuntimeError:
             time.sleep(0.5)
     raise RuntimeError("PIR API token not found. Start the PIR service first.")
@@ -127,7 +158,7 @@ def main() -> int:
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
     try:
-        token = wait_for_token()
+        token_info = wait_for_token()
     except RuntimeError as exc:
         logger.error("%s", exc)
         return 1
@@ -135,9 +166,9 @@ def main() -> int:
     settings = get_settings()
     backend = HttpBackend(
         base_url=f"http://{settings.host}:{settings.port}",
-        token=token,
+        token=token_info.token,
     )
-    mcp = build_mcp_server(backend, name="PIR Stdio Bridge")
+    mcp = build_mcp_server(backend, scopes=set(token_info.scopes), name="PIR Stdio Bridge")
     mcp.run()
     return 0
 
