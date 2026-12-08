@@ -1,0 +1,153 @@
+# Roadmap
+
+## Principles
+
+Build PIR incrementally. Each phase has a concrete deliverable, acceptance criteria, and a gate. Do not start the next phase because the previous one feels finished. Start it because the acceptance criteria are met.
+
+The order can change if research identifies a better dependency structure. Record the reason in an ADR.
+
+## Phase 0. Discovery and architecture
+
+Deliverables
+
+- Product requirements.
+- System architecture.
+- Repository structure.
+- Data model.
+- Knowledge taxonomy.
+- Memory lifecycle.
+- Retrieval design.
+- Evidence research design.
+- MCP integration design.
+- Obsidian integration design.
+- Security model.
+- Evaluation strategy.
+- Roadmap.
+- ADRs.
+
+Acceptance criteria
+
+- The documents are internally consistent.
+- The architecture respects the source-of-truth and local-first decisions.
+- The security boundaries are explicit.
+- The evaluation plan can distinguish model quality from context quality.
+- Ahmad approves the architecture.
+
+## Phase 1. Knowledge foundation
+
+Deliverables
+
+- Vault structure with real initial records.
+- Markdown record format and templates.
+- YAML validation.
+- Git versioning.
+- Initial Obsidian vault.
+- Restricted area with correct permissions.
+
+Acceptance criteria
+
+- Records validate against the schema.
+- Obsidian can open and edit the vault.
+- Git history is clean.
+- No secrets are present.
+- The initial records are real, not placeholder content.
+
+## Phase 2. Core backend
+
+Deliverables
+
+- FastAPI service.
+- Vault watcher.
+- SQLite schema and migrations.
+- FTS5 index.
+- Index rebuild command.
+- Basic retrieval engine.
+- Provenance handling.
+- Tests for indexing, sync, and retrieval.
+
+Acceptance criteria
+
+- The index can be rebuilt from the vault.
+- File changes are reflected within a defined interval.
+- Concurrent edits do not cause silent data loss.
+- Retrieval returns relevant records for the golden set.
+- The service works with Obsidian closed.
+
+## Phase 3. MCP integration
+
+Deliverables
+
+- PIR MCP server.
+- Retrieval tools.
+- Context tools.
+- Permission scopes.
+- OpenCode integration.
+- Integration tests.
+
+Acceptance criteria
+
+- An OpenCode session can retrieve personal context through MCP.
+- Tool calls are audited.
+- Permission violations are rejected.
+- The context package is compact and includes provenance.
+- No unrestricted file access is exposed.
+
+## Phase 4. Memory intelligence
+
+Deliverables
+
+- Candidate extraction.
+- Duplicate detection.
+- Conflict detection.
+- Confidence assessment.
+- Owner validation.
+- Memory history.
+- Controlled consolidation.
+
+Acceptance criteria
+
+- Duplicates and conflicts are detected on the golden set.
+- Confirmed records are never overwritten silently.
+- Every memory change has an audit event.
+- Hypotheses are not promoted without validation.
+- The owner can review and resolve proposals quickly.
+
+## Phase 5. Evidence and research
+
+Deliverables
+
+- External search providers.
+- Source evaluation.
+- Evidence records.
+- Research retrieval.
+- Citation handling.
+- Shared research capability for agents.
+
+Acceptance criteria
+
+- Important claims have primary sources.
+- Findings are separated from interpretation.
+- Missing evidence is reported honestly.
+- Research results do not become personal memory without review.
+
+## Phase 6. Advanced intelligence
+
+Evaluate only after the core works reliably.
+
+- Semantic retrieval and embeddings.
+- Reranking.
+- Advanced reasoning workflows.
+- Specialist agents.
+- Writing-style evaluation.
+- Personal Intelligence Evaluation Lab.
+- Advanced Obsidian dashboards.
+
+Acceptance criteria
+
+- Each addition improves a measured outcome.
+- The added complexity is justified by evidence.
+- The system remains maintainable and provider-agnostic.
+
+## Current status
+
+Phase 0 documents are drafted. Phase 1 begins only after approval.
