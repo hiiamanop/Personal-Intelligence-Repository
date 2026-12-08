@@ -100,6 +100,46 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()["events"]
 
+    def search_evidence(
+        self,
+        query: str,
+        max_results: int,
+        include_local: bool,
+        tool: str,
+    ) -> dict[str, Any]:
+        response = self._post(
+            "/evidence/search",
+            {
+                "query": query,
+                "max_results": max_results,
+                "include_local": include_local,
+            },
+            tool,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    def fetch_evidence(self, url: str, tool: str) -> dict[str, Any]:
+        response = self._post("/evidence/fetch", {"url": url}, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def get_evidence_record(
+        self,
+        record_id: str,
+        tool: str,
+    ) -> dict[str, Any] | None:
+        response = self._get(f"/evidence/{record_id}", {}, tool)
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.json()["record"]
+
+    def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/evidence/references", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
     def _headers(self, tool: str) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.token}",

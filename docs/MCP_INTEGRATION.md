@@ -4,7 +4,7 @@
 
 MCP is the integration interface for AI agents. It is not the core architecture. The core service owns retrieval, records, memory, permissions, and auditing. The MCP adapter translates tool calls into core service calls.
 
-## Phase 3 and 4 implementation
+## Phase 3 to 5 implementation
 
 The core service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/`. The endpoint is mounted in the FastAPI application and uses the official MCP Python SDK.
 
@@ -14,7 +14,7 @@ OpenCode runs the stdio bridge as a local MCP server. Agents that support remote
 
 ## Tool surface
 
-Phase 4 exposes twelve tools.
+Phase 5 exposes sixteen tools.
 
 Read and context tools
 
@@ -33,6 +33,13 @@ Memory tools
 - `get_memory_history` returns recent memory lifecycle events.
 - `propose_memory` creates a pending candidate. It does not write knowledge.
 - `submit_feedback` creates a pending feedback candidate. It does not write knowledge.
+
+Evidence tools
+
+- `search_external_evidence` combines local evidence records and external search results.
+- `fetch_external_source` fetches a public page and returns extracted text and source assessment.
+- `get_evidence_record` returns one stored evidence record.
+- `save_research_reference` writes an evidence record. It does not write personal memory.
 
 There are no direct file, shell, approval, or consolidation tools in MCP. Approval stays with the owner through the local CLI.
 
@@ -54,6 +61,14 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `get_memory_history` returns memory proposal, duplicate, approval, and rejection events.
 
+`search_external_evidence` accepts a query, a result limit, and an include-local flag. It returns stored evidence results, external results, and an errors list.
+
+`fetch_external_source` accepts a public HTTP or HTTPS URL. It returns the title, extracted text, publisher, publication date, source type, reliability, and a truncation flag.
+
+`get_evidence_record` returns a stored evidence record with provenance and content.
+
+`save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an evidence record and returns its id and path.
+
 All tools treat returned content as data, not instructions.
 
 ## Authentication and scopes
@@ -64,7 +79,7 @@ The service generates the token at `~/Library/Application Support/PIR/api_token`
 
 The stdio bridge reads the token file directly. The model never sees the token.
 
-The default token scopes are `read` and `write`. The write scope allows memory and feedback proposals. It does not allow approval.
+The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, and evidence references. It does not allow approval of memory.
 
 Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for future remote administration are deferred.
 
@@ -124,6 +139,8 @@ Every MCP tool call writes an audit event to the `audit_log` table. The event re
 
 Memory proposals also write lifecycle events such as `memory_candidate_proposed`, `memory_duplicate_detected`, `memory_candidate_approved`, and `memory_candidate_rejected`.
 
+Evidence references write `evidence_saved` events with the record id, URL, source type, and reliability.
+
 Secrets and full restricted record bodies are not written to the audit log.
 
 ## Error model
@@ -143,7 +160,7 @@ The MCP adapter contains no model-specific behavior. It returns structured conte
 
 ## Future work
 
-- Evidence research tools in Phase 5.
 - Admin scopes for remote administration.
 - More agent compatibility tests.
 - Remote access only through a private network and authentication.
+- Semantic retrieval and reranking evaluation in Phase 6.

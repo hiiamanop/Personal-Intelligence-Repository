@@ -8,6 +8,7 @@ Every completed phase gets a report in this directory. The report is a self-cont
 - `PHASE-2.md` documents the core backend.
 - `PHASE-3.md` documents the MCP adapter.
 - `PHASE-4.md` documents memory intelligence.
+- `PHASE-5.md` documents evidence and research.
 - `TEMPLATE.md` is the structure for future reports.
 
 ## Rules

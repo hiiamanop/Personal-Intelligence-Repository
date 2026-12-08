@@ -146,6 +146,8 @@ Acceptance criteria
 - Missing evidence is reported honestly.
 - Research results do not become personal memory without review.
 
+Status: complete. External search, source assessment, safe fetching, local evidence retrieval, evidence records, citations, and shared MCP research tools are implemented and tested.
+
 ## Phase 6. Advanced intelligence
 
 Evaluate only after the core works reliably.
@@ -166,7 +168,7 @@ Acceptance criteria
 
 ## Current status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 starts after approval.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is complete. Phase 6 starts after approval.
 
 ## Phase reports
 
@@ -174,3 +176,4 @@ Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is comple
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
+- `reports/PHASE-5.md` covers evidence and research.

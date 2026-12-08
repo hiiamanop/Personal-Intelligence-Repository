@@ -151,3 +151,67 @@ class MemoryHistoryEvent(BaseModel):
 class MemoryHistoryResponse(BaseModel):
     count: int
     events: list[MemoryHistoryEvent]
+
+
+class EvidenceResult(BaseModel):
+    title: str
+    url: str
+    snippet: str = ""
+    source_type: str = "unknown"
+    reliability: str = "unknown"
+    publisher: str | None = None
+    published_at: str | None = None
+    provider: str = "unknown"
+    origin: str = "external"
+    record_id: str | None = None
+
+
+class EvidenceSearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=1000)
+    max_results: int = Field(default=5, ge=1, le=10)
+    include_local: bool = True
+
+
+class EvidenceSearchResponse(BaseModel):
+    query: str
+    count: int
+    results: list[EvidenceResult]
+    errors: list[str] = Field(default_factory=list)
+
+
+class EvidenceFetchRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+
+
+class EvidenceFetchResponse(BaseModel):
+    url: str
+    title: str
+    text: str
+    publisher: str | None = None
+    published_at: str | None = None
+    source_type: str = "unknown"
+    reliability: str = "unknown"
+    content_type: str
+    truncated: bool = False
+
+
+class EvidenceReferenceRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2000)
+    title: str = Field(min_length=1, max_length=300)
+    finding: str = Field(min_length=1, max_length=20000)
+    claim: str = Field(default="", max_length=2000)
+    interpretation: str = Field(default="", max_length=5000)
+    published_at: str | None = None
+    related: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    notes: str = Field(default="", max_length=5000)
+    source_type: str | None = None
+    reliability: str | None = None
+    publisher: str | None = None
+
+
+class EvidenceReferenceResponse(BaseModel):
+    record_id: str
+    path: str
+    source_type: str
+    reliability: str

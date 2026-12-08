@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import httpx
+import pytest
+
+from server.db import Database
+from server.evidence import (
+    BingRssProvider,
+    EvidenceSearchError,
+    EvidenceService,
+    EvidenceValidationError,
+    SearchResult,
+    assess_source,
+    extract_document,
+    validate_public_url,
+)
+from server.indexer import Indexer
+from server.models import EvidenceReferenceRequest, EvidenceSearchRequest
+from server.retrieval import Retriever
+
+RSS = """<?xml version="1.0" encoding="utf-8" ?>
+<rss version="2.0"><channel><title>Test</title>
+<item>
+  <title>FastAPI Lifespan</title>
+  <link>https://fastapi.tiangolo.com/advanced/events/</link>
+  <description>Lifespan events documentation.</description>
+</item>
+</channel></rss>
+"""
+
+HTML = """<!doctype html>
+<html><head>
+<title>Fallback Title</title>
+<meta property="og:title" content="Lifespan Events">
+<meta property="article:published_time" content="2026-01-01">
+</head><body>
+<nav>Navigation</nav>
+<article><h1>Lifespan Events</h1><p>FastAPI supports lifespan context managers.</p></article>
+<footer>Footer</footer>
+</body></html>
+"""
+
+
+class FakeProvider:
+    name = "fake"
+
+    def __init__(self, results: list[SearchResult] | None = None, error: Exception | None = None) -> None:
+        self.results = results or []
+        self.error = error
+
+    def search(self, query: str, max_results: int) -> list[SearchResult]:
+        if self.error:
+            raise self.error
+        return self.results[:max_results]
+
+
+class FakeHttpClient:
+    def get(self, url: str, params: dict | None = None) -> httpx.Response:
+        return httpx.Response(
+            200,
+            text=RSS,
+            request=httpx.Request("GET", url, params=params),
+        )
+
+
+def make_service(
+    tmp_path: Path,
+    provider: FakeProvider | None = None,
+) -> tuple[EvidenceService, Database, Path]:
+    vault = tmp_path / "vault"
+    db = Database(tmp_path / "pir.sqlite3")
+    db.initialize()
+    indexer = Indexer(vault, db)
+    retriever = Retriever(db)
+    service = EvidenceService(
+        vault,
+        db,
+        indexer,
+        retriever,
+        provider=provider or FakeProvider(),
+    )
+    return service, db, vault
+
+
+def reference_request() -> EvidenceReferenceRequest:
+    return EvidenceReferenceRequest(
+        url="https://fastapi.tiangolo.com/advanced/events/",
+        title="FastAPI Lifespan Events",
+        finding="FastAPI supports lifespan context managers for startup and shutdown.",
+        claim="FastAPI supports lifespan context managers.",
+        interpretation="This is relevant for the PIR service lifecycle.",
+        tags=["fastapi", "lifespan"],
+    )
+
+
+def test_assess_source() -> None:
+    assert assess_source("https://fastapi.tiangolo.com/tutorial/").source_type == "primary"
+    assert assess_source("https://fastapi.tiangolo.com/tutorial/").reliability == "high"
+    assert assess_source("https://github.com/org/repo").source_type == "primary"
+    assert assess_source("https://github.com/org/repo/issues/1").source_type == "community"
+    assert assess_source("https://example.com").source_type == "unknown"
+
+
+def test_validate_public_url_rejects_local_and_private() -> None:
+    for url in [
+        "http://127.0.0.1/",
+        "http://localhost/",
+        "file:///etc/passwd",
+        "http://169.254.169.254/",
+    ]:
+        with pytest.raises(EvidenceValidationError):
+            validate_public_url(url)
+
+
+def test_extract_document() -> None:
+    document = extract_document(HTML, "https://fastapi.tiangolo.com/advanced/events/", "text/html")
+    assert document.title == "Lifespan Events"
+    assert document.published_at == "2026-01-01"
+    assert "FastAPI supports lifespan context managers." in document.text
+    assert "Navigation" not in document.text
+    assert document.source_type == "primary"
+
+
+def test_bing_provider_parses_rss() -> None:
+    provider = BingRssProvider(client=FakeHttpClient())  # type: ignore[arg-type]
+    results = provider.search("FastAPI lifespan", 5)
+    assert len(results) == 1
+    assert results[0].title == "FastAPI Lifespan"
+    assert results[0].url == "https://fastapi.tiangolo.com/advanced/events/"
+    assert results[0].source_type == "primary"
+
+
+def test_save_reference_writes_evidence_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, db, vault = make_service(tmp_path)
+
+    result = service.save_reference(reference_request())
+
+    path = vault / result.path
+    assert path.exists()
+    assert db.record_count() == 1
+    record = service.get_record(result.record_id)
+    assert record is not None
+    assert record.domain == "08-Evidence"
+    assert record.sensitivity == "general"
+    assert service.list_recent(limit=5)[0].id == result.record_id
+
+    with db.connect() as connection:
+        evidence_count = connection.execute("SELECT COUNT(*) AS count FROM evidence").fetchone()["count"]
+        audit_count = connection.execute(
+            "SELECT COUNT(*) AS count FROM audit_log WHERE event_type = 'evidence_saved'"
+        ).fetchone()["count"]
+    assert evidence_count == 1
+    assert audit_count == 1
+
+
+def test_search_combines_local_and_external(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    external = SearchResult(
+        title="External FastAPI Source",
+        url="https://example.com/fastapi",
+        snippet="An external source about FastAPI.",
+        publisher="example.com",
+        published_at=None,
+        source_type="unknown",
+        reliability="unknown",
+        provider="fake",
+    )
+    service, _, _ = make_service(tmp_path, provider=FakeProvider([external]))
+    service.save_reference(reference_request())
+
+    response = service.search(EvidenceSearchRequest(query="FastAPI", max_results=5))
+
+    origins = {result.origin for result in response.results}
+    assert "local" in origins
+    assert "external" in origins
+    assert response.errors == []
+
+
+def test_search_reports_provider_failure(tmp_path: Path) -> None:
+    service, _, _ = make_service(
+        tmp_path,
+        provider=FakeProvider(error=EvidenceSearchError("provider unavailable")),
+    )
+    response = service.search(EvidenceSearchRequest(query="FastAPI", max_results=5))
+    assert "provider unavailable" in response.errors
+
+
+def test_fetch_extracts_html(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, _, _ = make_service(tmp_path)
+    response = httpx.Response(
+        200,
+        text=HTML,
+        headers={"content-type": "text/html; charset=utf-8"},
+        request=httpx.Request("GET", "https://fastapi.tiangolo.com/advanced/events/"),
+    )
+    monkeypatch.setattr(service, "_safe_get", lambda url: response)
+
+    document = service.fetch("https://fastapi.tiangolo.com/advanced/events/")
+    assert document.title == "Lifespan Events"
+    assert "FastAPI supports lifespan context managers." in document.text
+    assert document.source_type == "primary"

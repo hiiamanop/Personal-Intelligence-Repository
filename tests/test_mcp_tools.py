@@ -23,6 +23,9 @@ READ_TOOLS = {
     "get_communication_preferences",
     "get_cognitive_preferences",
     "get_intellectual_standards",
+    "search_external_evidence",
+    "fetch_external_source",
+    "get_evidence_record",
     "review_pending_memories",
     "get_memory_history",
 }

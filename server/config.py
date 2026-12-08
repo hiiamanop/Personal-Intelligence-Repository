@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     watcher_enabled: bool = True
     log_level: str = "INFO"
     api_token: str | None = None
+    search_provider: str = "bing"
 
     def ensure_directories(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)

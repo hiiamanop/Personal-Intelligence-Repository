@@ -7,8 +7,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from .db import Database
+from .evidence import EvidenceService
 from .memory import MemoryService
-from .models import FeedbackRequest, MemoryProposal
+from .models import (
+    EvidenceReferenceRequest,
+    EvidenceSearchRequest,
+    FeedbackRequest,
+    MemoryProposal,
+)
 from .retrieval import Retriever
 
 
@@ -17,6 +23,7 @@ class McpRuntime:
     retriever: Retriever | None = None
     db: Database | None = None
     memory: MemoryService | None = None
+    evidence: EvidenceService | None = None
 
 
 class LocalBackend:
@@ -134,6 +141,62 @@ class LocalBackend:
         self._audit(db, tool, {"limit": limit, "count": len(events)})
         return [event.model_dump(mode="json") for event in events]
 
+    def search_evidence(
+        self,
+        query: str,
+        max_results: int,
+        include_local: bool,
+        tool: str,
+    ) -> dict[str, Any]:
+        _, db = self._objects()
+        evidence = self._evidence()
+        response = evidence.search(
+            EvidenceSearchRequest(
+                query=query,
+                max_results=max_results,
+                include_local=include_local,
+            )
+        )
+        self._audit(
+            db,
+            tool,
+            {"query": query, "count": response.count, "errors": response.errors},
+        )
+        return response.model_dump(mode="json")
+
+    def fetch_evidence(self, url: str, tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        evidence = self._evidence()
+        response = evidence.fetch(url)
+        self._audit(
+            db,
+            tool,
+            {"url": url, "source_type": response.source_type, "truncated": response.truncated},
+        )
+        return response.model_dump(mode="json")
+
+    def get_evidence_record(self, record_id: str, tool: str) -> dict[str, Any] | None:
+        _, db = self._objects()
+        evidence = self._evidence()
+        hit = evidence.get_record(record_id)
+        self._audit(db, tool, {"record_id": record_id, "found": hit is not None})
+        return hit.model_dump(mode="json") if hit is not None else None
+
+    def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        evidence = self._evidence()
+        result = evidence.save_reference(EvidenceReferenceRequest(**payload))
+        self._audit(
+            db,
+            tool,
+            {
+                "record_id": result.record_id,
+                "source_type": result.source_type,
+                "reliability": result.reliability,
+            },
+        )
+        return result.model_dump(mode="json")
+
     def _objects(self) -> tuple[Retriever, Database]:
         if self.runtime.retriever is None or self.runtime.db is None:
             raise RuntimeError("PIR runtime is not initialized.")
@@ -143,6 +206,11 @@ class LocalBackend:
         if self.runtime.memory is None:
             raise RuntimeError("PIR memory service is not initialized.")
         return self.runtime.memory
+
+    def _evidence(self) -> EvidenceService:
+        if self.runtime.evidence is None:
+            raise RuntimeError("PIR evidence service is not initialized.")
+        return self.runtime.evidence
 
     @staticmethod
     def _audit(db: Database, tool: str, details: dict) -> None:

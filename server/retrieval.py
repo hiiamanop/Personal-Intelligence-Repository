@@ -31,6 +31,7 @@ class Retriever:
         domains: list[str] | None = None,
         limit: int = 10,
         include_restricted: bool = False,
+        fallback: bool = True,
     ) -> list[RetrievalHit]:
         tokens = tokenize(query)
         if not tokens:
@@ -60,6 +61,8 @@ class Retriever:
         with self.db.connect() as connection:
             rows = connection.execute(" ".join(sql), params).fetchall()
             if not rows:
+                if not fallback:
+                    return []
                 return self._recent_with_connection(
                     connection,
                     domains=domains,

@@ -13,7 +13,7 @@ from server.mcp_tools import build_mcp_server
 from server.memory import MemoryService
 from server.retrieval import Retriever
 
-WRITE_TOOLS = {"propose_memory", "submit_feedback"}
+WRITE_TOOLS = {"propose_memory", "submit_feedback", "save_research_reference"}
 READ_MEMORY_TOOLS = {"review_pending_memories", "get_memory_history"}
 
 

@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 4 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, health endpoint, watcher, and LaunchAgent are running locally. Phase 5, evidence and research, starts after approval.
+Status: Phase 5 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, health endpoint, watcher, and LaunchAgent are running locally. Phase 6, advanced intelligence, starts after approval.
 
 ## What it is
 
@@ -60,6 +60,7 @@ personal-intelligence/
 │   ├── cli.py
 │   ├── config.py
 │   ├── db.py
+│   ├── evidence.py
 │   ├── indexer.py
 │   ├── main.py
 │   ├── mcp_bridge.py
@@ -96,6 +97,7 @@ Every completed phase has a review document in `reports/`.
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
+- `reports/PHASE-5.md` covers evidence and research.
 
 ## Run the service
 
@@ -118,6 +120,16 @@ OpenCode uses the `pir` local MCP server, which runs the stdio bridge `.venv/bin
 The MCP tools cover knowledge search, record lookup, context packages, the personal profile, project context, communication preferences, cognitive preferences, and intellectual standards.
 
 Phase 4 adds memory proposal and feedback tools. Agents can create pending candidates, review pending candidates, and read memory history. They cannot approve candidates. Owner approval stays in the local CLI.
+
+Phase 5 adds evidence tools. Agents can search stored and external evidence, fetch a public source, read evidence records, and save research references. Saved evidence is not personal memory.
+
+## Evidence research
+
+The evidence service uses Bing RSS as a best-effort default provider and requires no API key. The provider is replaceable.
+
+`search_external_evidence` combines local evidence records with external results. `fetch_external_source` extracts readable text from a public page. `save_research_reference` writes a Markdown evidence record under `08-Evidence` with the source, finding, interpretation, and uncertainty.
+
+Source assessment is heuristic. The agent must read the source and judge the claim. Private and loopback URLs are rejected.
 
 ## Memory review
 

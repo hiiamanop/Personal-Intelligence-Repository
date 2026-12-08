@@ -19,6 +19,7 @@ PROTECTED_PREFIXES = (
     "/mcp",
     "/memory",
     "/feedback",
+    "/evidence",
 )
 DEFAULT_SCOPES = frozenset({"read", "write"})
 

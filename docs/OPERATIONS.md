@@ -82,11 +82,21 @@ uv run pir memory history --limit 20
 
 Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval until the owner resolves it manually.
 
+## Evidence research
+
+Agents can search stored evidence and an external provider through `search_external_evidence`. The default provider uses Bing RSS and requires no API key.
+
+`fetch_external_source` fetches a public page and extracts readable text. The text is capped at 8000 characters. Private, loopback, link-local, and reserved addresses are rejected.
+
+`save_research_reference` writes a Markdown evidence record under `08-Evidence`. The record starts as unverified and is not personal memory.
+
+The source assessment is heuristic. The agent must read the source and judge the claim.
+
 ## Audit
 
 MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp.
 
-Memory proposals, duplicates, approvals, and rejections also write lifecycle events to the same table.
+Memory proposals, duplicates, approvals, rejections, and evidence saves also write lifecycle events to the same table.
 
 Secrets and full restricted record bodies are not written to the audit log.
 
@@ -128,6 +138,8 @@ Do not start a second PIR process while the LaunchAgent is running.
 If the service is not reachable, check `launchctl print`, the health endpoint, and the error log in `~/Library/Logs/PIR`. Do not start a second PIR process as a workaround.
 
 If an MCP client cannot connect, verify that the token file exists and that the client is sending `Authorization: Bearer <token>`. For the stdio bridge, check the OpenCode MCP status and the bridge stderr.
+
+If external evidence search fails, check the service error log and the provider response. Local evidence results still work when the provider is unavailable. The default Bing RSS provider is best effort and can be replaced by a different provider.
 
 If the index is stale, run `uv run pir index`. If the database is corrupted, move it aside and rebuild from the vault.
 

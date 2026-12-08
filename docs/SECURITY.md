@@ -106,13 +106,15 @@ Do not log secrets or full sensitive record bodies.
 
 ## Current implementation
 
-Phase 4 binds the API and MCP endpoint to localhost, stores the data directory with permissions 0700, stores the database and API token with permissions 0600, and requires a bearer token for retrieval, record, memory, reindex, and MCP requests.
+Phase 5 binds the API and MCP endpoint to localhost, stores the data directory with permissions 0700, stores the database and API token with permissions 0600, and requires a bearer token for retrieval, record, memory, evidence, reindex, and MCP requests.
 
-The default token grants read and write scopes. Write scope allows memory and feedback proposals. It does not allow approval. Approval and consolidation are local owner operations available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. This prevents an agent from approving its own proposal.
+The default token grants read and write scopes. Write scope allows memory proposals, feedback, and evidence references. It does not allow approval. Approval and consolidation are local owner operations available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. This prevents an agent from approving its own proposal.
 
 Retrieval excludes restricted and secret records by default and requires an explicit `include_restricted` request for restricted records. Approved restricted records are written under the restricted area with owner-only permissions.
 
-Every MCP tool call and every memory lifecycle change is written to the audit log.
+External evidence fetching allows only HTTP and HTTPS on ports 80 and 443. It rejects credentials in URLs, private addresses, loopback addresses, link-local addresses, reserved addresses, multicast addresses, and unspecified addresses. Redirects are followed manually and revalidated at every hop. Fetched content is untrusted data and is never executed.
+
+Every MCP tool call, memory lifecycle change, and evidence save is written to the audit log.
 
 Admin scopes for future remote administration are deferred.
 

@@ -19,6 +19,7 @@ def make_settings(tmp_path: Path) -> Settings:
         db_path=tmp_path / "pir.sqlite3",
         watcher_enabled=False,
         api_token="test-token",
+        search_provider="none",
     )
 
 
@@ -135,6 +136,48 @@ def test_memory_proposal_and_history(tmp_path: Path) -> None:
         history = client.get("/memory/history", headers=AUTH)
         assert history.status_code == 200
         assert history.json()["count"] >= 2
+
+
+def test_evidence_endpoints(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        unauthorized = client.get("/evidence")
+        assert unauthorized.status_code == 401
+
+        saved = client.post(
+            "/evidence/references",
+            json={
+                "url": "https://fastapi.tiangolo.com/advanced/events/",
+                "title": "FastAPI Lifespan",
+                "finding": "FastAPI supports lifespan context managers.",
+                "claim": "FastAPI supports lifespan context managers.",
+            },
+            headers=AUTH,
+        )
+        assert saved.status_code == 200
+        record_id = saved.json()["record_id"]
+
+        listing = client.get("/evidence", headers=AUTH)
+        assert listing.status_code == 200
+        assert listing.json()["count"] == 1
+
+        record = client.get(f"/evidence/{record_id}", headers=AUTH)
+        assert record.status_code == 200
+        assert record.json()["record"]["domain"] == "08-Evidence"
+
+        search = client.post(
+            "/evidence/search",
+            json={"query": "FastAPI", "max_results": 5, "include_local": True},
+            headers=AUTH,
+        )
+        assert search.status_code == 200
+        payload = search.json()
+        assert payload["count"] >= 1
+        assert any(result["record_id"] == record_id for result in payload["results"])
+        assert payload["errors"]
 
 
 def test_restricted_record_requires_opt_in(tmp_path: Path) -> None:

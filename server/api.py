@@ -12,17 +12,31 @@ from . import __version__
 from .auth import BearerAuthMiddleware, load_or_create_token
 from .config import Settings, get_settings
 from .db import Database
+from .evidence import (
+    BingRssProvider,
+    EvidenceError,
+    EvidenceFetchError,
+    EvidenceSearchError,
+    EvidenceService,
+    EvidenceValidationError,
+    NullProvider,
+)
 from .indexer import Indexer
 from .mcp_local import LocalBackend, McpRuntime
 from .mcp_tools import build_mcp_server
 from .memory import (
-    MemoryConflictError,
     MemoryError,
     MemoryNotFoundError,
     MemoryValidationError,
     MemoryService,
 )
 from .models import (
+    EvidenceFetchRequest,
+    EvidenceFetchResponse,
+    EvidenceReferenceRequest,
+    EvidenceReferenceResponse,
+    EvidenceSearchRequest,
+    EvidenceSearchResponse,
     FeedbackRequest,
     HealthResponse,
     MemoryCandidate,
@@ -72,9 +86,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         indexer.sync()
         retriever = Retriever(db)
         memory = MemoryService(active.vault_path, db, indexer)
+        provider = BingRssProvider() if active.search_provider == "bing" else NullProvider()
+        evidence = EvidenceService(
+            active.vault_path,
+            db,
+            indexer,
+            retriever,
+            provider=provider,
+        )
         runtime.db = db
         runtime.retriever = retriever
         runtime.memory = memory
+        runtime.evidence = evidence
 
         observer = None
         if active.watcher_enabled:
@@ -84,6 +107,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.indexer = indexer
         app.state.retriever = retriever
         app.state.memory = memory
+        app.state.evidence = evidence
         app.state.observer = observer
 
         async with mcp.session_manager.run():
@@ -281,6 +305,104 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             {"limit": limit, "count": len(events)},
         )
         return MemoryHistoryResponse(count=len(events), events=events)
+
+    @app.post("/evidence/search", response_model=EvidenceSearchResponse)
+    def search_evidence(
+        payload: EvidenceSearchRequest,
+        request: Request,
+    ) -> EvidenceSearchResponse:
+        evidence: EvidenceService = app.state.evidence
+        try:
+            response = evidence.search(payload)
+        except EvidenceValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except EvidenceSearchError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except EvidenceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "query": payload.query,
+                "max_results": payload.max_results,
+                "include_local": payload.include_local,
+                "count": response.count,
+                "errors": response.errors,
+            },
+        )
+        return response
+
+    @app.post("/evidence/fetch", response_model=EvidenceFetchResponse)
+    def fetch_evidence(
+        payload: EvidenceFetchRequest,
+        request: Request,
+    ) -> EvidenceFetchResponse:
+        evidence: EvidenceService = app.state.evidence
+        try:
+            response = evidence.fetch(payload.url)
+        except EvidenceValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except EvidenceFetchError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except EvidenceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "url": payload.url,
+                "source_type": response.source_type,
+                "truncated": response.truncated,
+            },
+        )
+        return response
+
+    @app.post("/evidence/references", response_model=EvidenceReferenceResponse)
+    def save_evidence(
+        payload: EvidenceReferenceRequest,
+        request: Request,
+    ) -> EvidenceReferenceResponse:
+        evidence: EvidenceService = app.state.evidence
+        try:
+            response = evidence.save_reference(payload)
+        except EvidenceValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except EvidenceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "record_id": response.record_id,
+                "source_type": response.source_type,
+                "reliability": response.reliability,
+            },
+        )
+        return response
+
+    @app.get("/evidence", response_model=RecordsResponse)
+    def list_evidence(
+        request: Request,
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> RecordsResponse:
+        evidence: EvidenceService = app.state.evidence
+        records = evidence.list_recent(limit=limit)
+        _audit_request(request, app.state.db, {"limit": limit, "count": len(records)})
+        return RecordsResponse(count=len(records), records=records)
+
+    @app.get("/evidence/{record_id}", response_model=RecordResponse)
+    def get_evidence(record_id: str, request: Request) -> RecordResponse:
+        evidence: EvidenceService = app.state.evidence
+        record = evidence.get_record(record_id)
+        _audit_request(
+            request,
+            app.state.db,
+            {"record_id": record_id, "found": record is not None},
+        )
+        if record is None:
+            raise HTTPException(status_code=404, detail="evidence record not found")
+        return RecordResponse(record=record)
 
     @app.post("/reindex", response_model=ReindexResponse)
     def reindex() -> ReindexResponse:

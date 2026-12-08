@@ -1,10 +1,12 @@
 [project]
 name = "personal-intelligence"
-version = "0.4.0"
+version = "0.5.0"
 description = "Personal Intelligence Repository"
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "fastapi>=0.165.2",
+    "httpx>=0.29.0",
     "mcp>=2.3.0",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
@@ -26,7 +28,6 @@ packages = ["server"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "pytest>=8.0",
 ]
 

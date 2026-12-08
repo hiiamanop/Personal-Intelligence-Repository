@@ -35,7 +35,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
+Phase 0 is approved. Phase 1 is complete. Phase 2 is complete. Phase 3 is complete. Phase 4 is complete. Phase 5 is complete. Phase 6 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
 
 ## Architecture decisions
 
@@ -69,13 +69,18 @@ Phase 3 added the MCP adapter, the authenticated HTTP endpoint, the stdio bridge
 
 Phase 4 added the memory candidate lifecycle, duplicate and conflict detection, confidence capping for agent proposals, local owner approval through the `pir memory` CLI, restricted record handling, memory history, and MCP proposal tools. Agents can propose but cannot approve. Confirmed records are never overwritten automatically.
 
+## Phase 5
+
+Phase 5 added external search, source assessment, safe public fetching, local evidence retrieval, evidence records, citations, and shared MCP research tools. Saved evidence is separated from personal memory and starts as unverified.
+
 ## Phase reports
 
 - `reports/PHASE-1.md` covers the knowledge foundation.
 - `reports/PHASE-2.md` covers the core backend.
 - `reports/PHASE-3.md` covers the MCP adapter.
 - `reports/PHASE-4.md` covers memory intelligence.
+- `reports/PHASE-5.md` covers evidence and research.
 
 ## Next phase
 
-Phase 5 builds evidence retrieval and research, including source evaluation, evidence records, citations, and shared research tools. It begins after approval.
+Phase 6 builds advanced intelligence evaluation, including semantic retrieval, reranking, specialist agents, writing-style evaluation, and the Personal Intelligence Evaluation Lab. It begins after approval.
