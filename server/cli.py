@@ -17,6 +17,7 @@ from .config import Settings, get_settings
 from .db import Database
 from .indexer import Indexer
 from .memory import MemoryError, MemoryService
+from .projects import ProjectError, create_project
 from .retrieval import Retriever
 
 
@@ -123,6 +124,30 @@ def command_memory(args: argparse.Namespace, settings: Settings) -> int:
     return 2
 
 
+def command_project(args: argparse.Namespace, settings: Settings) -> int:
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+
+    try:
+        result = create_project(
+            settings.vault_path,
+            db,
+            indexer,
+            name=args.name,
+            description=args.description,
+            project_id=args.project_id,
+            subfolder=args.subfolder,
+        )
+    except ProjectError as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+
+    print(json.dumps(asdict(result), indent=2))
+    return 0
+
+
 def command_serve(settings: Settings) -> int:
     uvicorn.run(
         "server.main:app",
@@ -171,6 +196,15 @@ def build_parser() -> argparse.ArgumentParser:
     memory_history = memory_sub.add_parser("history")
     memory_history.add_argument("--limit", type=int, default=50)
 
+    project = subparsers.add_parser("project", help="Manage project records")
+    project_sub = project.add_subparsers(dest="project_command", required=True)
+
+    project_new = project_sub.add_parser("new")
+    project_new.add_argument("name")
+    project_new.add_argument("--description", default="")
+    project_new.add_argument("--id", dest="project_id", default=None)
+    project_new.add_argument("--subfolder", action="store_true")
+
     return parser
 
 
@@ -190,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
         return command_retrieve(args, settings)
     if args.command == "memory":
         return command_memory(args, settings)
+    if args.command == "project":
+        return command_project(args, settings)
 
     parser.error("unknown command")
     return 2

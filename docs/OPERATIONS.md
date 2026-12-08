@@ -68,6 +68,19 @@ Claude Code and Codex can use the same bridge if they support stdio MCP servers,
 
 Multiple agents share one core service and one index. A new agent must not start a second PIR core.
 
+## Project records
+
+Create a project record for every new project that should stay inside PIR.
+
+```sh
+uv run pir project new "Kawal" --description "Trust-aware report orchestration."
+uv run pir project new "Kawal" --subfolder
+```
+
+The flat form writes `04-Projects/project-kawal.md`. The subfolder form writes `04-Projects/kawal/project.md` and leaves room for additional notes in the same folder.
+
+The command writes the frontmatter, indexes the record, records a `project_created` audit event, and refuses to overwrite an existing project. The code repository remains separate. The command does not create a new Obsidian vault.
+
 ## Memory review
 
 Agents can propose memory and feedback candidates. They cannot approve them. The owner reviews candidates with the local CLI.

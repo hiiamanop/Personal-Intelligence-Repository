@@ -147,6 +147,19 @@ The evidence service uses Bing RSS as a best-effort default provider and require
 
 Source assessment is heuristic. The agent must read the source and judge the claim. Private and loopback URLs are rejected.
 
+## Create a project record
+
+Use the project command for every new project that should live inside PIR.
+
+```sh
+uv run pir project new "Kawal" --description "Trust-aware report orchestration."
+uv run pir project new "Kawal" --subfolder
+```
+
+The first form writes `04-Projects/project-kawal.md`. The second form writes `04-Projects/kawal/project.md` and leaves room for more notes in the same project folder.
+
+The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
+
 ## Always-on PIR in OpenCode
 
 The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.

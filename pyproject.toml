@@ -1,6 +1,6 @@
 [project]
 name = "personal-intelligence"
-version = "0.6.2"
+version = "0.6.3"
 description = "Personal Intelligence Repository"
 requires-python = ">=3.12"
 dependencies = [
