@@ -21,6 +21,10 @@ OpenCode is the first agent client. It reads the global working contract, the PI
 
 The PIR MCP server is added under `mcp.servers` in the OpenCode configuration. The server exposes narrow retrieval and memory tools. It does not expose unrestricted file access.
 
+OpenCode also loads the `pir-always` plugin from `plugins/pir-always`. The plugin hooks the model context and injects a compact PIR context package when relevant records exist. It is fail-open, excludes restricted records by default, and logs only injection counts.
+
+The plugin does not store raw prompts. It sends a cleaned query to the local retrieval API.
+
 ## GitHub
 
 GitHub access uses the official remote MCP server in read-only mode. The current toolsets are `context`, `repos`, `issues`, and `pull_requests`.

@@ -42,6 +42,7 @@ class RetrievalRequest(BaseModel):
     domains: list[str] = Field(default_factory=list)
     limit: int = Field(default=10, ge=1, le=50)
     include_restricted: bool = False
+    fallback: bool = True
 
 
 class RetrievalHit(BaseModel):

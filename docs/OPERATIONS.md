@@ -92,6 +92,18 @@ Agents can search stored evidence and an external provider through `search_exter
 
 The source assessment is heuristic. The agent must read the source and judge the claim.
 
+## Always-on plugin
+
+The `pir-always` OpenCode plugin calls the local retrieval API before model requests and injects a compact context block when relevant records exist.
+
+- Plugin path is `plugins/pir-always`.
+- Global configuration is in `~/.config/opencode/opencode.json`.
+- Logs are in `~/Library/Logs/PIR/plugin.log`.
+- The plugin fails open and excludes restricted records by default.
+- The plugin logs injection counts, not prompt text.
+
+If the plugin is not injecting, check the PIR service health, the token file, and the plugin log.
+
 ## Audit
 
 MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp.

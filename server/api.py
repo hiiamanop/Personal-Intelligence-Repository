@@ -161,6 +161,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             domains=payload.domains,
             limit=payload.limit,
             include_restricted=payload.include_restricted,
+            fallback=payload.fallback,
         )
         _audit_request(
             request,

@@ -10,6 +10,7 @@ Every completed phase gets a report in this directory. The report is a self-cont
 - `PHASE-4.md` documents memory intelligence.
 - `PHASE-5.md` documents evidence and research.
 - `PHASE-6.md` documents advanced intelligence and evaluation.
+- `MAINTENANCE-2026-12-09-pir-always.md` documents the always-on OpenCode plugin.
 - `TEMPLATE.md` is the structure for future reports.
 
 ## Rules

@@ -116,6 +116,8 @@ External evidence fetching allows only HTTP and HTTPS on ports 80 and 443. It re
 
 Every MCP tool call, memory lifecycle change, and evidence save is written to the audit log.
 
+The `pir-always` OpenCode plugin sends a cleaned user query to the local retrieval API and injects a compact PIR context block into the model request. The query is not written to the audit log or the vault. The plugin logs only injection counts. Injected context increases what the model provider receives, which is the intended trade-off for always-on personal context. Restricted records are excluded by default. The plugin fails open when PIR is unavailable.
+
 Admin scopes for future remote administration are deferred.
 
 ## Operating policy versus enforcement

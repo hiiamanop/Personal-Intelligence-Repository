@@ -147,6 +147,20 @@ The evidence service uses Bing RSS as a best-effort default provider and require
 
 Source assessment is heuristic. The agent must read the source and judge the claim. Private and loopback URLs are rejected.
 
+## Always-on PIR in OpenCode
+
+The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.
+
+Behavior
+
+- It extracts the latest user message, removes common stopwords, and queries the local PIR retrieval API with `fallback: false`.
+- It injects at most five records and about 4200 characters.
+- It excludes restricted records by default.
+- It fails open. If PIR is unavailable or no relevant records exist, the prompt continues normally.
+- It logs injection counts to `~/Library/Logs/PIR/plugin.log` without logging prompt text.
+
+The plugin does not store raw prompts in PIR. It sends the cleaned query to the local service for retrieval only.
+
 ## Evaluation lab
 
 The evaluation lab measures retrieval, reasoning, writing, memory behavior, research quality, and agent compatibility.
