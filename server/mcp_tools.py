@@ -64,6 +64,8 @@ class PirBackend(Protocol):
 
     def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
 
+    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+
 
 def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
@@ -100,8 +102,10 @@ def build_mcp_server(
     )
     if can_write:
         instructions += (
-            " This connection can propose memory candidates and feedback. Proposals are "
-            "pending until the owner validates them. Never treat a proposal as accepted knowledge."
+            " This connection can propose memory candidates, feedback, evidence references, "
+            "and project records. Memory proposals are pending until the owner validates them. "
+            "Never treat a proposal as accepted knowledge. Call create_project only when the "
+            "owner explicitly asks to start a project or confirms the project name and scope."
         )
     else:
         instructions += " This connection is read-only."
@@ -307,6 +311,25 @@ def build_mcp_server(
                 "submit_feedback",
             )
             return _json(candidate)
+
+        @mcp.tool()
+        def create_project(
+            name: str,
+            description: str = "",
+            project_id: str | None = None,
+            subfolder: bool = False,
+        ) -> str:
+            """Create a PIR project record after the owner explicitly asks to start a project."""
+            result = backend.create_project(
+                {
+                    "name": name,
+                    "description": description,
+                    "project_id": project_id,
+                    "subfolder": subfolder,
+                },
+                "create_project",
+            )
+            return _json(result)
 
         @mcp.tool()
         def save_research_reference(

@@ -140,6 +140,11 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()
 
+    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/projects", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
     def _headers(self, tool: str) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.token}",

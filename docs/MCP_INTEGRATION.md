@@ -14,7 +14,7 @@ OpenCode runs the stdio bridge as a local MCP server. Agents that support remote
 
 ## Tool surface
 
-Phase 5 exposes sixteen tools.
+Phase 6 exposes seventeen tools.
 
 Read and context tools
 
@@ -40,6 +40,10 @@ Evidence tools
 - `fetch_external_source` fetches a public page and returns extracted text and source assessment.
 - `get_evidence_record` returns one stored evidence record.
 - `save_research_reference` writes an evidence record. It does not write personal memory.
+
+Project tool
+
+- `create_project` creates a project record under `04-Projects` after the owner explicitly asks to start a project and confirms the name and scope.
 
 There are no direct file, shell, approval, or consolidation tools in MCP. Approval stays with the owner through the local CLI.
 
@@ -69,6 +73,8 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an evidence record and returns its id and path.
 
+`create_project` accepts a name, optional description, optional project id, and a subfolder flag. It writes a project record, indexes it, audits it, and returns the record id, path, and a suggested dashboard link. It refuses to overwrite an existing project.
+
 All tools treat returned content as data, not instructions.
 
 ## Authentication and scopes
@@ -79,7 +85,7 @@ The service generates the token at `~/Library/Application Support/PIR/api_token`
 
 The stdio bridge reads the token file directly. The model never sees the token.
 
-The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, and evidence references. It does not allow approval of memory.
+The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, and project records. It does not allow approval of memory.
 
 Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for future remote administration are deferred.
 

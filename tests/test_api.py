@@ -188,6 +188,41 @@ def test_evidence_endpoints(tmp_path: Path, monkeypatch) -> None:
         assert payload["errors"]
 
 
+def test_project_endpoint(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        unauthorized = client.post("/projects", json={"name": "Denied"})
+        assert unauthorized.status_code == 401
+
+        created = client.post(
+            "/projects",
+            json={
+                "name": "API Project",
+                "description": "Created through the project API.",
+                "subfolder": True,
+            },
+            headers=AUTH,
+        )
+        assert created.status_code == 200
+        payload = created.json()
+        assert payload["record_id"] == "project-api-project"
+        assert payload["path"] == "04-Projects/api-project/project.md"
+        assert payload["dashboard_link"] == "[[04-Projects/api-project/project]]"
+
+        record = client.get("/records/project-api-project", headers=AUTH)
+        assert record.status_code == 200
+        assert record.json()["record"]["domain"] == "04-Projects"
+
+        duplicate = client.post(
+            "/projects",
+            json={"name": "API Project", "subfolder": True},
+            headers=AUTH,
+        )
+        assert duplicate.status_code == 400
+
+
 def test_restricted_record_requires_opt_in(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
     write_record(

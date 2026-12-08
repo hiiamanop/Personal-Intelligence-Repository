@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from .db import Database
 from .evidence import EvidenceService
+from .indexer import Indexer
 from .memory import MemoryService
 from .models import (
     EvidenceReferenceRequest,
@@ -15,6 +17,7 @@ from .models import (
     FeedbackRequest,
     MemoryProposal,
 )
+from .projects import create_project
 from .retrieval import Retriever
 
 
@@ -24,6 +27,8 @@ class McpRuntime:
     db: Database | None = None
     memory: MemoryService | None = None
     evidence: EvidenceService | None = None
+    vault_path: Path | None = None
+    indexer: Indexer | None = None
 
 
 class LocalBackend:
@@ -196,6 +201,35 @@ class LocalBackend:
             },
         )
         return result.model_dump(mode="json")
+
+    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        if self.runtime.vault_path is None or self.runtime.indexer is None:
+            raise RuntimeError("PIR project runtime is not initialized.")
+        result = create_project(
+            self.runtime.vault_path,
+            db,
+            self.runtime.indexer,
+            name=payload["name"],
+            description=payload.get("description", ""),
+            project_id=payload.get("project_id"),
+            subfolder=bool(payload.get("subfolder", False)),
+        )
+        self._audit(
+            db,
+            tool,
+            {
+                "record_id": result.record_id,
+                "path": result.path,
+                "subfolder": result.subfolder,
+            },
+        )
+        return {
+            "record_id": result.record_id,
+            "path": result.path,
+            "subfolder": result.subfolder,
+            "dashboard_link": result.dashboard_link,
+        }
 
     def _objects(self) -> tuple[Retriever, Database]:
         if self.runtime.retriever is None or self.runtime.db is None:

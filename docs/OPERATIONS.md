@@ -81,6 +81,8 @@ The name in the examples is illustrative. The flat form writes `04-Projects/proj
 
 The command writes the frontmatter, indexes the record, records a `project_created` audit event, and refuses to overwrite an existing project. The code repository remains separate. The command does not create a new Obsidian vault.
 
+Agents can create a project record through the `create_project` MCP tool when Ahmad explicitly asks to start a project and confirms the name and scope. The tool writes to the same vault and audits the action.
+
 ## Memory review
 
 Agents can propose memory and feedback candidates. They cannot approve them. The owner reviews candidates with the local CLI.

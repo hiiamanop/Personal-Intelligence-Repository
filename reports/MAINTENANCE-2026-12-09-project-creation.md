@@ -41,6 +41,16 @@ It does not create a new Obsidian vault. It writes into the one PIR vault so ret
 
 It does not automatically edit the active-projects dashboard. The command returns a suggested wikilink that can be added to the dashboard.
 
+## Project creation from a session
+
+The CLI is not the only path. A `create_project` MCP tool and a `POST /projects` API endpoint now call the same project service.
+
+When Ahmad explicitly asks to start a project and confirms the name and scope, the agent can call `create_project` without asking him to open a terminal. The tool writes to the same vault, indexes the record, and audits the action.
+
+The always-on plugin does not create projects. It only retrieves context. Project creation stays an explicit action because a passing idea or an ambiguous mention should not create a permanent project record.
+
+The test suite passed with 47 tests after this addition.
+
 ## Next
 
-Use `pir project new` for each new project. No new phase is defined.
+Use `pir project new` or the `create_project` MCP tool for each new project. No new phase is defined.

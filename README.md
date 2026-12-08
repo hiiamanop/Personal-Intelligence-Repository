@@ -160,6 +160,8 @@ The name in the examples is illustrative. The first form writes `04-Projects/pro
 
 The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
 
+You do not have to run the CLI. When you explicitly ask the agent to start a project and confirm the name and scope, the agent calls the PIR `create_project` MCP tool. The CLI remains available for manual use.
+
 ## Always-on PIR in OpenCode
 
 The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.

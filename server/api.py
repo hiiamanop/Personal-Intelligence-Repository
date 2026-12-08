@@ -43,12 +43,15 @@ from .models import (
     MemoryCandidatesResponse,
     MemoryHistoryResponse,
     MemoryProposal,
+    ProjectCreateRequest,
+    ProjectCreateResponse,
     RecordResponse,
     RecordsResponse,
     ReindexResponse,
     RetrievalRequest,
     RetrievalResponse,
 )
+from .projects import ProjectError, create_project
 from .retrieval import Retriever
 from .watcher import start_watcher
 
@@ -98,6 +101,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runtime.retriever = retriever
         runtime.memory = memory
         runtime.evidence = evidence
+        runtime.vault_path = active.vault_path
+        runtime.indexer = indexer
 
         observer = None
         if active.watcher_enabled:
@@ -404,6 +409,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if record is None:
             raise HTTPException(status_code=404, detail="evidence record not found")
         return RecordResponse(record=record)
+
+    @app.post("/projects", response_model=ProjectCreateResponse)
+    def create_project_record(
+        payload: ProjectCreateRequest,
+        request: Request,
+    ) -> ProjectCreateResponse:
+        indexer: Indexer = app.state.indexer
+        db: Database = app.state.db
+        try:
+            result = create_project(
+                app.state.settings.vault_path,
+                db,
+                indexer,
+                name=payload.name,
+                description=payload.description,
+                project_id=payload.project_id,
+                subfolder=payload.subfolder,
+            )
+        except ProjectError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            db,
+            {
+                "record_id": result.record_id,
+                "path": result.path,
+                "subfolder": result.subfolder,
+            },
+        )
+        return ProjectCreateResponse(
+            record_id=result.record_id,
+            path=result.path,
+            subfolder=result.subfolder,
+            dashboard_link=result.dashboard_link,
+        )
 
     @app.post("/reindex", response_model=ReindexResponse)
     def reindex() -> ReindexResponse:

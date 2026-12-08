@@ -216,3 +216,17 @@ class EvidenceReferenceResponse(BaseModel):
     path: str
     source_type: str
     reliability: str
+
+
+class ProjectCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str = Field(default="", max_length=5000)
+    project_id: str | None = None
+    subfolder: bool = False
+
+
+class ProjectCreateResponse(BaseModel):
+    record_id: str
+    path: str
+    subfolder: bool
+    dashboard_link: str

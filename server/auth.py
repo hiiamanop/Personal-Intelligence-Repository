@@ -20,6 +20,7 @@ PROTECTED_PREFIXES = (
     "/memory",
     "/feedback",
     "/evidence",
+    "/projects",
 )
 DEFAULT_SCOPES = frozenset({"read", "write"})
 
