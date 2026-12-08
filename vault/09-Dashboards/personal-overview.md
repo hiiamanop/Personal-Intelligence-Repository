@@ -1,0 +1,62 @@
+---
+id: dashboard-personal-overview
+title: Personal Overview
+domain: 09-Dashboards
+record_type: dashboard
+confidence: confirmed
+verification: verified-by-owner
+created: 2026-12-08
+updated: 2026-12-08
+last_verified: 2026-12-08
+review_after: null
+sensitivity: private
+sources:
+  - conversation:2026-12-08
+related:
+  - identity-ahmad-core
+  - cognition-decision-and-learning-style
+  - communication-preferences
+  - preferences-work-and-tooling
+  - project-pir
+tags:
+  - dashboard
+  - navigation
+version: 1
+---
+
+# Personal Overview
+
+## Start here
+
+- [[ahmad-core-profile]]
+- [[decision-and-learning-style]]
+- [[communication-preferences]]
+- [[work-and-tooling-preferences]]
+- [[initial-feedback-2026-12-08]]
+
+## Current focus
+
+Ahmad is building a 6–12 month learning portfolio for Principal Software Engineer roles while deepening his AI engineering practice. PIR is the active infrastructure project.
+
+## Active project
+
+- [[personal-intelligence-repository]]
+
+## Intellectual standards
+
+- [[intellectual-integrity]]
+- [[engineering-philosophy]]
+- [[decision-quality]]
+- [[anti-patterns]]
+
+## Recent decisions
+
+- PIR is local-first.
+- Markdown is the source of truth.
+- SQLite FTS5 is the first retrieval baseline.
+- MCP is a thin adapter.
+- One PIR service starts at login and serves every agent.
+
+## How to use this vault
+
+Read the profile and standards first. Use the project note for current work. Use the feedback note to understand the owner's corrections. Edit records in Obsidian and keep the frontmatter intact.

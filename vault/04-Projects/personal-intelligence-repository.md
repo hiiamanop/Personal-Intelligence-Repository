@@ -1,0 +1,62 @@
+---
+id: project-pir
+title: Personal Intelligence Repository
+domain: 04-Projects
+record_type: project
+confidence: confirmed
+verification: verified-by-owner
+created: 2026-12-08
+updated: 2026-12-08
+last_verified: 2026-12-08
+review_after: null
+sensitivity: private
+sources:
+  - PIR master prompt
+  - conversation:2026-12-08
+  - commit:0ce386f
+  - commit:e7e4e76
+related:
+  - identity-ahmad-core
+  - standard-intellectual-integrity
+  - standard-engineering-philosophy
+  - dashboard-personal-overview
+tags:
+  - project
+  - pir
+  - architecture
+version: 1
+---
+
+# Personal Intelligence Repository
+
+## Objective
+
+Build a shared personal intelligence infrastructure for multiple AI agents. It combines a personal knowledge base, an intelligence repository, and a runtime for retrieval, memory, evidence, and permissions.
+
+## Status
+
+Phase 0 is approved. Phase 1 is complete. Phase 2 is next and requires approval. The repository is at `~/Projects/personal-intelligence`.
+
+## Architecture decisions
+
+- Local-first deployment for a single user.
+- Markdown plus YAML frontmatter is the source of truth.
+- SQLite with FTS5 is a derived index.
+- FastAPI owns the core service.
+- MCP is a thin adapter.
+- One local service starts at login as a macOS LaunchAgent and stays alive.
+- Agents connect to the same MCP endpoint. They do not start their own PIR core.
+- FTS5 and metadata retrieval come before embeddings.
+- The core is provider-independent.
+
+## Phase 0
+
+Phase 0 produced the PRD, architecture, data model, memory lifecycle, retrieval design, evidence research design, Obsidian integration design, MCP integration design, integrations, security model, evaluation strategy, roadmap, operations guide, and five ADRs.
+
+## Phase 1
+
+Phase 1 created the real vault, twelve initial records, templates, YAML validation, the restricted area, and Git history. The vault is the first source of truth for PIR knowledge. The validator reports twelve records with no errors, and the validation tests pass.
+
+## Next phase
+
+Phase 2 builds the FastAPI service, vault watcher, SQLite index, FTS5 retrieval, health endpoint, and LaunchAgent. It begins after approval.

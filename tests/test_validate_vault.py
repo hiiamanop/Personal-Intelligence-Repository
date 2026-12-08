@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from scripts.validate_vault import validate_vault
+
+
+def write_record(path: Path, frontmatter: str, body: str = "# Record\n") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"---\n{frontmatter}\n---\n\n{body}", encoding="utf-8")
+
+
+def base_frontmatter(record_id: str = "example-record", domain: str = "03-Knowledge") -> str:
+    return "\n".join(
+        [
+            f"id: {record_id}",
+            "title: Example Record",
+            f"domain: {domain}",
+            "record_type: knowledge",
+            "confidence: confirmed",
+            "verification: verified-by-owner",
+            "created: 2026-12-08",
+            "updated: 2026-12-08",
+            "last_verified: 2026-12-08",
+            "review_after: null",
+            "sensitivity: private",
+            "sources: []",
+            "related: []",
+            "tags: []",
+            "version: 1",
+        ]
+    )
+
+
+def test_valid_record_passes(tmp_path: Path) -> None:
+    write_record(tmp_path / "03-Knowledge" / "example.md", base_frontmatter())
+    errors, count = validate_vault(tmp_path)
+    assert errors == []
+    assert count == 1
+
+
+def test_missing_field_fails(tmp_path: Path) -> None:
+    frontmatter = base_frontmatter().replace("confidence: confirmed\n", "")
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("missing fields" in error for error in errors)
+
+
+def test_duplicate_id_fails(tmp_path: Path) -> None:
+    write_record(tmp_path / "03-Knowledge" / "one.md", base_frontmatter())
+    write_record(tmp_path / "03-Knowledge" / "two.md", base_frontmatter())
+    errors, _ = validate_vault(tmp_path)
+    assert any("duplicate id" in error for error in errors)
+
+
+def test_secret_is_rejected(tmp_path: Path) -> None:
+    frontmatter = base_frontmatter().replace("sensitivity: private", "sensitivity: secret")
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("secret records" in error for error in errors)
+
+
+def test_restricted_record_must_live_in_restricted_folder(tmp_path: Path) -> None:
+    frontmatter = base_frontmatter().replace("sensitivity: private", "sensitivity: restricted")
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("restricted records must live" in error for error in errors)

@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 0, architecture and discovery. No application code yet.
+Status: Phase 1 complete. The vault, initial records, templates, YAML validation, and Git history exist. Phase 2, the core backend, starts after approval.
 
 ## What it is
 
@@ -45,11 +45,17 @@ personal-intelligence/
 │   └── ADR/
 ├── evaluations/
 │   └── README.md
+├── scripts/
+│   └── validate_vault.py
+├── tests/
+│   └── test_validate_vault.py
 ├── vault/
 │   ├── README.md
 │   └── Templates/
 ├── AGENTS.md
 ├── README.md
+├── pyproject.toml
+├── uv.lock
 └── .gitignore
 ```
 
@@ -57,7 +63,15 @@ The `server/` tree is created in Phase 2 after the architecture is approved. The
 
 ## Start here
 
-Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate.
+Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Open `vault/` in Obsidian for the knowledge source.
+
+## Validate the vault
+
+```sh
+~/.local/bin/uv run python scripts/validate_vault.py
+~/.local/bin/uv run pytest -q
+```
+
 
 ## Principles
 

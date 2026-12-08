@@ -1,5 +1,9 @@
 # Phase 0. Discovery and Architecture
 
+## Status
+
+Approved by Ahmad on 2026-12-08. Phase 1 is complete.
+
 ## Purpose
 
 Phase 0 turns the PIR brief into a concrete, reviewable architecture. It does not build the application. It reduces uncertainty before code is written.
@@ -52,10 +56,8 @@ Phase 0 turns the PIR brief into a concrete, reviewable architecture. It does no
 
 ## Approval gate
 
-Phase 1 begins after Ahmad reviews the architecture, the data model, the memory lifecycle, the retrieval design, and the security model.
-
-The review should answer one question. Is this the right system to build for the next year?
+Ahmad reviewed and approved the architecture on 2026-12-08.
 
 ## First milestone after approval
 
-Phase 1 creates the vault structure, real initial records, templates, validation, and Git history. It does not create the server. The server starts in Phase 2 after the knowledge foundation is usable.
+Phase 1 created the vault structure, twelve real initial records, templates, validation, the restricted area, and Git history. The validator reports no errors and the validation tests pass. Phase 2 starts after approval.

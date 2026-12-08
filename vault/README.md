@@ -1,3 +1,7 @@
+> **Start here**
+>
+> Open [[personal-overview]] for the dashboard. The core identity record is [[ahmad-core-profile]]. The active project is [[personal-intelligence-repository]].
+
 # PIR Vault
 
 This vault is the human-readable source of truth for PIR. Obsidian can open it directly. The backend indexes it into SQLite.

@@ -52,6 +52,8 @@ Acceptance criteria
 - No secrets are present.
 - The initial records are real, not placeholder content.
 
+Status: complete. Twelve records validate with no errors, the restricted directory is owner-only, and the validation tests pass.
+
 ## Phase 2. Core backend
 
 Deliverables
@@ -158,4 +160,4 @@ Acceptance criteria
 
 ## Current status
 
-Phase 0 documents are drafted. Phase 1 begins only after approval.
+Phase 0 is approved. Phase 1 is complete. Phase 2 starts after approval.

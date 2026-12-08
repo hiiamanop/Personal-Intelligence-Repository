@@ -4,7 +4,7 @@ This file applies to every session working inside this repository. It adds proje
 
 ## Current phase
 
-Phase 0 is discovery and architecture. Do not write application code, create server modules, or add runtime dependencies until `docs/PHASE-0.md` is approved.
+Phase 1 is complete. Phase 2 is the core backend. Do not start Phase 2 until Ahmad approves it.
 
 ## Read before changing anything
 
@@ -89,6 +89,8 @@ Ahmad has ADHD. Protect his focus. Finish the agreed plan instead of leaving vis
 ## Repository map
 
 - `docs/` contains the Phase 0 architecture pack and ADRs.
-- `vault/` contains the Markdown knowledge source and templates.
+- `vault/` contains the Markdown knowledge source, initial records, and templates.
+- `scripts/` contains vault validation.
+- `tests/` contains tests for validation.
 - `evaluations/` contains evaluation design and, later, datasets.
 - `server/` will be created in Phase 2 after approval.
