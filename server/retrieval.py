@@ -9,13 +9,15 @@ from typing import Iterable
 
 from .db import Database
 from .models import RetrievalHit
+from .query_expansion import expand_tokens
 from .ranking import Reranker
 
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_]+")
 
 
 def tokenize(query: str) -> list[str]:
-    return [token.lower() for token in TOKEN_PATTERN.findall(query)]
+    base = [token.lower() for token in TOKEN_PATTERN.findall(query)]
+    return expand_tokens(base)
 
 
 def build_fts_query(tokens: Iterable[str]) -> str:

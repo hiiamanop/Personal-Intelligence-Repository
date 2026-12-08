@@ -47,6 +47,12 @@ The plugin does not store raw prompts in PIR. It sends a cleaned query to the lo
 - The context is compact and relevance-filtered, but it can still include records that are only partially relevant. The cache and the five-record limit keep the cost bounded.
 - Restricted records stay excluded by default because automatically injecting all restricted content into every prompt would broaden exposure too much.
 
+## Follow-up from the live demo
+
+The first Indonesian demonstration query fell back to recent records because the vault is written in English and FTS5 is lexical. A small Indonesian to English query expansion map was added in `server/query_expansion.py`, together with Indonesian domain hints in the reranker. The same query now returns the decision and integrity standards.
+
+The English golden set metrics stayed the same. The test suite passed with 42 tests. The service version is 0.6.2.
+
 ## Next
 
 Monitor `~/Library/Logs/PIR/plugin.log` and the quality of answers. If irrelevant context appears often, reduce the record limit or add a stronger relevance threshold. No new phase is defined.

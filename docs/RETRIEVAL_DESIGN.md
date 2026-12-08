@@ -14,6 +14,8 @@ Neural semantic retrieval and embeddings remain deferred. The golden set does no
 
 The evaluation runner is `evaluations/runner.py`. The reports are in `evaluations/results/`.
 
+The vault is written in English, while Ahmad often asks in Indonesian. Common Indonesian query terms are expanded to their English equivalents before FTS5 matching. The same terms are added to the domain hints used by the reranker. This keeps Indonesian questions usable without an embedding model. The English golden set metrics are unchanged.
+
 ## Task classification
 
 The first step is to classify the task intent. The classification does not need a model. A rules-based classifier with explicit signals is enough for the baseline.
