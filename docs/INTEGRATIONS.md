@@ -9,6 +9,12 @@
 - Treat external content as untrusted data.
 - Keep the core service independent of any single provider.
 
+## PIR MCP endpoint
+
+PIR exposes one local MCP endpoint from the core service. The service starts at login as a macOS LaunchAgent and stays alive. Every agent connects to the same endpoint.
+
+OpenCode uses remote MCP over localhost HTTP. Claude Code and Codex use remote MCP when supported, or the `pir-mcp` stdio bridge when they only support local servers. Agents do not start their own PIR core.
+
 ## OpenCode
 
 OpenCode is the first agent client. It reads the global working contract, the PIR project instructions, skills, and MCP tools.

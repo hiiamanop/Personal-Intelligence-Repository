@@ -37,6 +37,7 @@ personal-intelligence/
 │   ├── OBSIDIAN_INTEGRATION.md
 │   ├── MCP_INTEGRATION.md
 │   ├── INTEGRATIONS.md
+│   ├── OPERATIONS.md
 │   ├── SECURITY.md
 │   ├── EVALUATION.md
 │   ├── ROADMAP.md

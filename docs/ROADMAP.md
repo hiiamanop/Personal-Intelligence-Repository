@@ -57,6 +57,8 @@ Acceptance criteria
 Deliverables
 
 - FastAPI service.
+- macOS LaunchAgent for login startup and keep-alive.
+- Health endpoint and `pir doctor`.
 - Vault watcher.
 - SQLite schema and migrations.
 - FTS5 index.
@@ -68,6 +70,8 @@ Deliverables
 Acceptance criteria
 
 - The index can be rebuilt from the vault.
+- The service starts at login and survives a crash.
+- Only one core service owns the database and watcher.
 - File changes are reflected within a defined interval.
 - Concurrent edits do not cause silent data loss.
 - Retrieval returns relevant records for the golden set.
@@ -77,16 +81,20 @@ Acceptance criteria
 
 Deliverables
 
-- PIR MCP server.
+- PIR MCP endpoint served by the core service.
+- Thin `pir-mcp` stdio bridge for local-only agents.
 - Retrieval tools.
 - Context tools.
 - Permission scopes.
 - OpenCode integration.
+- Agent compatibility tests for OpenCode, Claude Code, and Codex.
 - Integration tests.
 
 Acceptance criteria
 
 - An OpenCode session can retrieve personal context through MCP.
+- Claude Code and Codex can connect through remote MCP or the stdio bridge.
+- All agents share one core service and one index.
 - Tool calls are audited.
 - Permission violations are rejected.
 - The context package is compact and includes provenance.

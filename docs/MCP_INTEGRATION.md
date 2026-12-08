@@ -61,9 +61,13 @@ The owner scope is required for approving memory, changing permissions, and read
 
 The local MCP server uses a local token or the operating system's user context. Remote access requires authentication and a private network. Do not expose an unauthenticated MCP server to the public internet.
 
-## Transport
+## Transport and lifecycle
 
-The first version can use stdio for local agents and localhost HTTP for clients that need a persistent connection. The core API remains the same.
+The core service owns the MCP endpoint. It starts at login as a macOS LaunchAgent and stays alive. Agents connect to the same endpoint. They do not start their own PIR core.
+
+OpenCode and other remote-MCP-capable agents connect over localhost HTTP with a local bearer token. Agents that only support stdio run the `pir-mcp` bridge. The bridge forwards to the core service and does not own data.
+
+One service, many clients. This avoids duplicate database writers, duplicate vault watchers, and inconsistent indexes. See ADR 0005 and `docs/OPERATIONS.md`.
 
 ## OpenCode integration
 

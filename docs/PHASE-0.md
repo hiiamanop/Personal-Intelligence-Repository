@@ -30,6 +30,7 @@ Phase 0 turns the PIR brief into a concrete, reviewable architecture. It does no
 6. FTS5 and metadata retrieval before embeddings.
 7. Provider-independent core logic.
 8. Explicit sensitivity levels and local storage for restricted data.
+9. One local core service started at login as a macOS LaunchAgent, with a stdio bridge for agents that need it.
 
 ## Risks
 

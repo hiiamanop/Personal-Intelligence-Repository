@@ -107,12 +107,16 @@ The primary human interface. It edits Markdown files directly. The backend does 
 
 The first version runs on Ahmad's Mac.
 
+- One PIR core service starts at login as a macOS LaunchAgent and stays alive.
 - FastAPI listens on localhost only.
 - SQLite lives in a local data directory.
-- The MCP server runs locally over stdio or localhost HTTP.
+- The service owns the vault watcher, the index, retrieval, memory, evidence, and the MCP endpoint.
+- Agents connect to the same MCP endpoint. They do not start their own PIR core.
+- A thin stdio bridge is available for agents that do not support remote MCP.
 - Obsidian opens the vault directory directly.
 - Git tracks vault changes.
 - Remote access is not enabled by default. If needed later, use a private network such as Tailscale with authentication.
+- PIR does not start at boot before login. This is deliberate because the service needs the user session, Keychain, and user file permissions.
 
 ## Technology choices
 
