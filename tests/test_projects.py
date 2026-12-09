@@ -12,6 +12,7 @@ from server.projects import (
     audit_projects,
     create_project,
     list_projects,
+    project_summaries,
 )
 from server.retrieval import Retriever
 from .helpers import write_record
@@ -258,3 +259,43 @@ def test_project_audit_accepts_a_complete_record(tmp_path: Path) -> None:
 
     audit = audit_projects(vault, db, indexer, tmp_path / "repos")
     assert audit.incomplete == []
+
+
+def test_project_summaries_match_directory_and_report_attention(tmp_path: Path) -> None:
+    db, indexer, vault = make_project_store(tmp_path)
+    repo = tmp_path / "repos" / "alpha"
+    repo.mkdir(parents=True)
+    create_project(
+        vault,
+        db,
+        indexer,
+        name="Alpha",
+        repo=str(repo),
+        subfolder=True,
+    )
+    create_project(vault, db, indexer, name="Beta", subfolder=True)
+
+    data = project_summaries(vault, str(repo / "src"))
+    assert data["projects"] == 2
+    assert data["current"] is not None
+    assert data["current"]["id"] == "project-alpha"
+    assert data["current"]["latest_worklog"] is None
+    assert any(item["id"] == "project-alpha" for item in data["attention"])
+
+    append_work_log(
+        vault,
+        db,
+        indexer,
+        project="alpha",
+        title="Bootstrap",
+        goal="Verify the summary.",
+        actions=["Appended one entry."],
+        status="Active.",
+    )
+    refreshed = project_summaries(vault, str(repo / "src"))
+    assert refreshed["current"] is not None
+    assert refreshed["current"]["latest_worklog"] is not None
+    assert refreshed["current"]["latest_worklog_title"] == "Bootstrap"
+
+    without_directory = project_summaries(vault)
+    assert without_directory["current"] is None

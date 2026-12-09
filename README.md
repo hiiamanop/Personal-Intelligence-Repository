@@ -121,6 +121,7 @@ Maintenance notes
 - `reports/MAINTENANCE-2026-12-09-project-creation.md` covers project record creation.
 - `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval, and project coverage.
 - `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.
+- `reports/MAINTENANCE-2026-12-10-session-bootstrap.md` covers the automatic session bootstrap and capture reminders.
 
 ## Run the service
 
@@ -196,7 +197,15 @@ Behavior
 - It fails open. If PIR is unavailable or no relevant records exist, the prompt continues normally.
 - It logs injection counts to `~/Library/Logs/PIR/plugin.log` without logging prompt text.
 
-The plugin does not store raw prompts in PIR. It sends the cleaned query to the local service for retrieval only.
+Session bootstrap
+
+On a new session, the plugin asks PIR for the project that matches the session directory, the projects that still need attention, and the pending memory candidates. It injects a `<pir_session>` block once per session with the current project status, the latest work log, the attention list, and the capture instruction.
+
+On later turns, it injects a short `<pir_capture>` reminder until the session contains an `append_work_log` tool call. The plugin does not write the work log itself. The agent writes the summary because the summary needs judgment, and the plugin only enforces that the step happens.
+
+The plugin checks the PIR health endpoint when it loads and logs the service version, record count, and watcher state. The bootstrap is automatic. The work log content remains explicit.
+
+The plugin does not store raw prompts in PIR. It sends the cleaned query and the session directory to the local service for retrieval and project matching only.
 
 ## Evaluation lab
 

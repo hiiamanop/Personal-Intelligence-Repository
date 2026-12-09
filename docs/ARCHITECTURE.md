@@ -88,6 +88,14 @@ The primary human interface. It edits Markdown files directly. The backend does 
 5. It builds a context package with provenance.
 6. The adapter returns the package to the agent.
 
+### Session bootstrap path
+
+1. OpenCode loads the `pir-always` plugin and checks the PIR health endpoint.
+2. A new session event carries the session location.
+3. The plugin asks PIR for the matching project, the attention list, and pending memory.
+4. The plugin injects a `<pir_session>` block once and a short `<pir_capture>` reminder until the session contains an `append_work_log` tool call.
+5. The agent writes the work log summary. The plugin does not write it.
+
 ### Memory proposal path
 
 1. An agent proposes a memory candidate.

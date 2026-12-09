@@ -121,7 +121,7 @@ uv run pir memory history --limit 20
 
 Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval until the owner resolves it manually.
 
-The always-on plugin injects a short pending summary at the start of a new session when candidates are waiting. The model mentions the candidates and suggests `pir memory review`.
+The always-on plugin includes pending candidates in the session bootstrap and suggests `pir memory review`.
 
 ## Evidence research
 
@@ -143,7 +143,17 @@ The `pir-always` OpenCode plugin calls the local retrieval API before model requ
 - The plugin fails open and excludes restricted records by default.
 - The plugin logs injection counts, not prompt text.
 
-If the plugin is not injecting, check the PIR service health, the token file, and the plugin log.
+On a new session, the plugin builds a bootstrap from `GET /projects/attention?directory=<session-directory>`. It injects the matching project status, latest work log, projects that need attention, and pending memory candidates into a `<pir_session>` block. It injects the block once per session.
+
+On later turns, the plugin adds a short `<pir_capture>` reminder until the session contains an `append_work_log` tool call. The plugin does not write the work log itself. The agent writes the structured summary, and the reminder makes the step part of the session contract.
+
+The plugin also checks `/health` when it loads and logs the service version, record count, and watcher state.
+
+If the plugin is not injecting, check the PIR service health, the token file, and the plugin log. The project attention endpoint can be tested directly.
+
+```sh
+uv run pir project attention --directory ~/Projects/personal-intelligence
+```
 
 ## Audit
 

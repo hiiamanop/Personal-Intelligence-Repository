@@ -23,6 +23,7 @@ from .projects import (
     audit_projects,
     create_project,
     list_projects,
+    project_summaries,
     refresh_project_dashboard,
 )
 from .retrieval import Retriever
@@ -275,6 +276,11 @@ def command_project(args: argparse.Namespace, settings: Settings) -> int:
         print(json.dumps(asdict(result), indent=2))
         return 0
 
+    if args.project_command == "attention":
+        result = project_summaries(settings.vault_path, directory=args.directory)
+        print(json.dumps(result, indent=2))
+        return 0
+
     print("unknown project command", file=sys.stderr)
     return 2
 
@@ -349,6 +355,9 @@ def build_parser() -> argparse.ArgumentParser:
     project_audit.add_argument("--subfolder", action="store_true")
 
     project_sub.add_parser("dashboard")
+
+    project_attention = project_sub.add_parser("attention")
+    project_attention.add_argument("--directory", default=None)
 
     log = subparsers.add_parser("log", help="Append a work log entry to a project")
     log_sub = log.add_subparsers(dest="log_command", required=True)

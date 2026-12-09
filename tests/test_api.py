@@ -223,6 +223,38 @@ def test_project_endpoint(tmp_path: Path) -> None:
         assert duplicate.status_code == 400
 
 
+def test_project_attention_endpoint(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+    repo = tmp_path / "repo"
+
+    with TestClient(app) as client:
+        unauthorized = client.get("/projects/attention")
+        assert unauthorized.status_code == 401
+
+        created = client.post(
+            "/projects",
+            json={
+                "name": "Attention Project",
+                "subfolder": True,
+                "repo": str(repo),
+            },
+            headers=AUTH,
+        )
+        assert created.status_code == 200
+
+        response = client.get(
+            "/projects/attention",
+            params={"directory": str(repo / "src")},
+            headers=AUTH,
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["projects"] == 1
+        assert payload["current"]["id"] == "project-attention-project"
+        assert payload["attention"]
+
+
 def test_worklog_endpoint(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
     app = create_app(settings)

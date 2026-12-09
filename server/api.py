@@ -43,6 +43,7 @@ from .models import (
     MemoryCandidatesResponse,
     MemoryHistoryResponse,
     MemoryProposal,
+    ProjectAttentionResponse,
     ProjectCreateRequest,
     ProjectCreateResponse,
     RecordResponse,
@@ -53,7 +54,12 @@ from .models import (
     WorkLogRequest,
     WorkLogResponse,
 )
-from .projects import ProjectError, append_work_log, create_project
+from .projects import (
+    ProjectError,
+    append_work_log,
+    create_project,
+    project_summaries,
+)
 from .retrieval import Retriever
 from .watcher import start_watcher
 
@@ -447,6 +453,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             subfolder=result.subfolder,
             dashboard_link=result.dashboard_link,
             repo=result.repo,
+        )
+
+    @app.get("/projects/attention", response_model=ProjectAttentionResponse)
+    def project_attention(directory: str | None = None) -> ProjectAttentionResponse:
+        return ProjectAttentionResponse(
+            **project_summaries(app.state.settings.vault_path, directory)
         )
 
     @app.post("/projects/{project_id}/log", response_model=WorkLogResponse)

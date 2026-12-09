@@ -438,6 +438,33 @@ def refresh_project_dashboard(
     )
 
 
+def project_summaries(vault_path: Path, directory: str | None = None) -> dict:
+    records = _project_records(vault_path)
+    summaries: list[dict] = []
+    for record in records:
+        body = str(record.get("body") or "")
+        latest_date, latest_title = _latest_worklog_entry(body)
+        summaries.append(
+            {
+                "id": record.get("id"),
+                "title": record.get("title"),
+                "path": record.get("path"),
+                "status": _one_line(_section_text(body, STATUS_HEADING))
+                or "No status recorded.",
+                "latest_worklog": latest_date,
+                "latest_worklog_title": latest_title,
+                "repo": record.get("repo"),
+                "issues": _record_issues(record),
+            }
+        )
+
+    return {
+        "current": _match_project_directory(summaries, directory),
+        "attention": [summary for summary in summaries if summary["issues"]],
+        "projects": len(summaries),
+    }
+
+
 def list_projects(db: Database, limit: int = 100) -> list[dict]:
     with db.connect() as connection:
         rows = connection.execute(
@@ -596,18 +623,63 @@ def _missing_repos(repositories: list[Path], recorded: list[str]) -> list[str]:
 def _incomplete_projects(records: list[dict]) -> list[str]:
     issues: list[str] = []
     for record in records:
-        body = str(record.get("body") or "")
-        problems: list[str] = []
-        if not _has_worklog_entry(body):
-            problems.append("no work log entry")
-        if any(marker in body for marker in PLACEHOLDER_MARKERS):
-            problems.append("placeholder content remains")
-        status = _section_text(body, STATUS_HEADING)
-        if not status or "New project" in status:
-            problems.append("status not updated")
+        problems = _record_issues(record)
         if problems:
             issues.append(f"{record.get('id')}: {', '.join(problems)}")
     return issues
+
+
+def _record_issues(record: dict) -> list[str]:
+    body = str(record.get("body") or "")
+    problems: list[str] = []
+    if not _has_worklog_entry(body):
+        problems.append("no work log entry")
+    if any(marker in body for marker in PLACEHOLDER_MARKERS):
+        problems.append("placeholder content remains")
+    status = _section_text(body, STATUS_HEADING)
+    if not status or "New project" in status:
+        problems.append("status not updated")
+    return problems
+
+
+def _latest_worklog_entry(body: str) -> tuple[str | None, str | None]:
+    section = _section_text(body, WORKLOG_HEADING)
+    match = re.search(
+        r"^### (\d{4}-\d{2}-\d{2}) [—-] (.+)$",
+        section,
+        re.MULTILINE,
+    )
+    if not match:
+        return None, None
+    return match.group(1), match.group(2).strip()
+
+
+def _match_project_directory(
+    summaries: list[dict],
+    directory: str | None,
+) -> dict | None:
+    if not directory:
+        return None
+    try:
+        target = Path(directory).expanduser().resolve()
+    except (OSError, ValueError):
+        return None
+
+    matches: list[tuple[int, dict]] = []
+    for summary in summaries:
+        repo = summary.get("repo")
+        if not repo:
+            continue
+        try:
+            repo_path = Path(str(repo)).expanduser().resolve()
+        except (OSError, ValueError):
+            continue
+        if target == repo_path or target.is_relative_to(repo_path):
+            matches.append((len(str(repo_path)), summary))
+
+    if not matches:
+        return None
+    return max(matches, key=lambda item: item[0])[1]
 
 
 def _render_entry(

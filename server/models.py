@@ -252,3 +252,20 @@ class WorkLogResponse(BaseModel):
     title: str
     version: int
     dashboard_path: str | None = None
+
+
+class ProjectSummary(BaseModel):
+    id: str
+    title: str
+    path: str
+    status: str
+    latest_worklog: str | None = None
+    latest_worklog_title: str | None = None
+    repo: str | None = None
+    issues: list[str] = Field(default_factory=list)
+
+
+class ProjectAttentionResponse(BaseModel):
+    current: ProjectSummary | None = None
+    attention: list[ProjectSummary] = Field(default_factory=list)
+    projects: int
