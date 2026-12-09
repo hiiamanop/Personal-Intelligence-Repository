@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 4
+version: 5
 ---
 
 # Personal Intelligence Repository
@@ -36,7 +36,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture is now part of every project session. The repository is at ~/Projects/personal-intelligence.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture is part of every project session. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
 
 ## Architecture decisions
 
@@ -92,6 +92,24 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Automatic session bootstrap
+
+- Goal. Make PIR context and capture reminders start automatically in OpenCode.
+- Actions.
+  - Added the project attention endpoint and the pir project attention CLI command.
+  - Updated the pir-always plugin to check health on load, subscribe to session creation, and inject a session block.
+  - Added a capture reminder that stops after an append_work_log tool call.
+  - Updated AGENTS.md and the documentation.
+- Decisions.
+  - Keep work log content agent-written because the summary needs judgment.
+  - Match projects by repository path, not session title.
+- Evidence.
+  - 57 tests passed.
+  - The plugin log showed startup version 0.10.0, session bootstrap, session block injection, and the capture reminder.
+  - A test session at the project location produced one bootstrap after the location filter.
+  - Commit dd23816 is pushed to main.
+- Next. Use OpenCode normally. New sessions in a recorded project get the project context automatically, and the agent writes the work log at the end.
 
 ### 2026-12-10 — Repository published
 
