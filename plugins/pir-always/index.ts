@@ -26,6 +26,7 @@ const LOG_PATH = join(LOG_DIR, "plugin.log")
 const MARKER = "<pir_context>"
 const CACHE_TTL_MS = 5 * 60 * 1000
 const cache = new Map<string, CacheEntry>()
+const pendingSeen = new Set<string>()
 let tokenWarningLogged = false
 
 const STOPWORDS = new Set([
@@ -179,6 +180,55 @@ function render(records: PirRecord[], maxRecords: number): string {
   return block
 }
 
+async function pendingBlock(
+  sessionID: string,
+  baseUrl: string,
+  timeoutMs: number,
+): Promise<string> {
+  if (pendingSeen.has(sessionID)) return ""
+  pendingSeen.add(sessionID)
+  if (pendingSeen.size > 200) {
+    const first = pendingSeen.values().next().value
+    if (first) pendingSeen.delete(first)
+  }
+
+  const token = readToken()
+  if (!token) return ""
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(`${baseUrl}/memory/candidates?status=pending&limit=10`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      log(`PIR pending status ${response.status}`)
+      return ""
+    }
+    const data = (await response.json()) as {
+      candidates?: Array<{ id: string; title: string; domain: string }>
+    }
+    const candidates = Array.isArray(data.candidates) ? data.candidates : []
+    if (candidates.length === 0) return ""
+    const lines = candidates.map(
+      (candidate) => `- [${candidate.id}] ${candidate.title} (${candidate.domain})`,
+    )
+    log(`PIR pending ${candidates.length} candidates`)
+    return [
+      "<pir_pending>",
+      `PIR has ${candidates.length} memory candidates waiting for owner review. Mention them briefly at the start of the response and suggest the owner run \`pir memory review\`.`,
+      ...lines,
+      "</pir_pending>",
+    ].join("\n")
+  } catch (error) {
+    log(`PIR pending failed ${String(error)}`)
+    return ""
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export default Plugin.define({
   id: "pir-always",
   async setup(ctx) {
@@ -254,6 +304,12 @@ export default Plugin.define({
     await ctx.session.hook("context", async (event) => {
       const text = latestUserText(event.messages as unknown[])
       if (!text || text.includes(MARKER)) return
+
+      if (!event.system.some((part) => typeof part.text === "string" && part.text.includes("<pir_pending>"))) {
+        const pending = await pendingBlock(event.sessionID, baseUrl, timeoutMs)
+        if (pending) event.system.push({ type: "text", text: pending })
+      }
+
       if (event.system.some((part) => typeof part.text === "string" && part.text.includes(MARKER))) return
       const block = await retrieve(event.sessionID, text)
       if (!block) return

@@ -73,11 +73,14 @@ Multiple agents share one core service and one index. A new agent must not start
 Create a project record for every new project that should stay inside PIR.
 
 ```sh
-uv run pir project new "Alpha" --description "A short project description."
-uv run pir project new "Alpha" --subfolder
+uv run pir project new "Alpha" --description "A short project description." --repo ~/Projects/alpha --subfolder
+uv run pir project list
+uv run pir project audit --root ~/Projects
 ```
 
 The name in the examples is illustrative. The flat form writes `04-Projects/project-alpha.md`. The subfolder form writes `04-Projects/alpha/project.md` and leaves room for additional notes in the same folder.
+
+`pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories.
 
 The command writes the frontmatter, indexes the record, records a `project_created` audit event, and refuses to overwrite an existing project. The code repository remains separate. The command does not create a new Obsidian vault.
 
@@ -88,6 +91,7 @@ Agents can create a project record through the `create_project` MCP tool when Ah
 Agents can propose memory and feedback candidates. They cannot approve them. The owner reviews candidates with the local CLI.
 
 ```sh
+uv run pir memory review
 uv run pir memory list --status pending
 uv run pir memory show <candidate-id>
 uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
@@ -95,7 +99,11 @@ uv run pir memory reject <candidate-id> --note "..."
 uv run pir memory history --limit 20
 ```
 
+`pir memory review` is the fast path. It walks pending candidates one by one and lets the owner approve, reject, skip, or quit.
+
 Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval until the owner resolves it manually.
+
+The always-on plugin injects a short pending summary at the start of a new session when candidates are waiting. The model mentions the candidates and suggests `pir memory review`.
 
 ## Evidence research
 

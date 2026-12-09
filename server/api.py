@@ -426,6 +426,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 description=payload.description,
                 project_id=payload.project_id,
                 subfolder=payload.subfolder,
+                repo=payload.repo,
             )
         except ProjectError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -443,6 +444,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path=result.path,
             subfolder=result.subfolder,
             dashboard_link=result.dashboard_link,
+            repo=result.repo,
         )
 
     @app.post("/reindex", response_model=ReindexResponse)

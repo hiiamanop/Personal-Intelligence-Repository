@@ -93,6 +93,7 @@ def run_evaluation(
     limit: int,
     rerank: bool,
     label: str,
+    dataset: str = "golden_tasks.jsonl",
 ) -> dict[str, Any]:
     results = [evaluate_task(retriever, task, limit, rerank) for task in tasks]
     return {
@@ -100,7 +101,7 @@ def run_evaluation(
         "config": {
             "limit": limit,
             "rerank": rerank,
-            "dataset": "golden_tasks.jsonl",
+            "dataset": dataset,
         },
         "metrics": summarize(results),
         "tasks": results,
@@ -132,6 +133,7 @@ def main() -> int:
         args.limit,
         args.rerank,
         args.label,
+        dataset=args.dataset.name,
     )
 
     print(json.dumps(report["metrics"], indent=2))

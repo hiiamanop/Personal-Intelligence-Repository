@@ -6,7 +6,12 @@ import pytest
 
 from server.db import Database
 from server.indexer import Indexer
-from server.projects import ProjectError, create_project
+from server.projects import (
+    ProjectError,
+    audit_projects,
+    create_project,
+    list_projects,
+)
 from server.retrieval import Retriever
 
 
@@ -71,3 +76,34 @@ def test_duplicate_project_is_rejected(tmp_path: Path) -> None:
 
     with pytest.raises(ProjectError):
         create_project(vault, db, indexer, name="Kawal")
+
+
+def test_project_audit_and_fix(tmp_path: Path) -> None:
+    db, indexer, vault = make_project_store(tmp_path)
+    root = tmp_path / "repos"
+    alpha = root / "alpha"
+    beta = root / "beta"
+    (alpha / ".git").mkdir(parents=True)
+    (beta / ".git").mkdir(parents=True)
+
+    create_project(
+        vault,
+        db,
+        indexer,
+        name="Alpha",
+        repo=str(alpha),
+        subfolder=True,
+    )
+
+    audit = audit_projects(vault, db, indexer, root)
+    assert len(audit.repositories) == 2
+    assert audit.recorded == [str(alpha.resolve())]
+    assert audit.missing == [str(beta.resolve())]
+
+    fixed = audit_projects(vault, db, indexer, root, fix=True, subfolder=True)
+    assert "project-beta" in fixed.created
+    assert (vault / "04-Projects" / "beta" / "project.md").exists()
+    assert len(list_projects(db)) == 2
+
+    final = audit_projects(vault, db, indexer, root)
+    assert final.missing == []

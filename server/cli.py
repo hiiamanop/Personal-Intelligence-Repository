@@ -17,7 +17,7 @@ from .config import Settings, get_settings
 from .db import Database
 from .indexer import Indexer
 from .memory import MemoryError, MemoryService
-from .projects import ProjectError, create_project
+from .projects import ProjectError, audit_projects, create_project, list_projects
 from .retrieval import Retriever
 
 
@@ -81,6 +81,69 @@ def command_retrieve(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def command_memory_review(settings: Settings, limit: int) -> int:
+    if not sys.stdin.isatty():
+        print("memory review requires an interactive terminal", file=sys.stderr)
+        return 1
+
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+    memory = MemoryService(settings.vault_path, db, indexer)
+    candidates = memory.list_candidates("pending", limit=limit)
+
+    if not candidates:
+        print("No pending memory candidates.")
+        return 0
+
+    for candidate in candidates:
+        print()
+        print(f"{candidate.id} | {candidate.title}")
+        print(f"domain {candidate.domain} | type {candidate.record_type} | confidence {candidate.confidence} | sensitivity {candidate.sensitivity}")
+        if candidate.conflict_with:
+            print(f"conflict with {candidate.conflict_with}")
+        if candidate.source:
+            print(f"source {candidate.source}")
+        print(candidate.content[:500])
+        try:
+            choice = input("Action [a]pprove [r]eject [s]kip [q]uit: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+
+        if choice == "q":
+            break
+        if choice == "s" or not choice:
+            continue
+        if choice == "r":
+            note = input("Rejection note (optional): ").strip()
+            try:
+                rejected = memory.reject(candidate.id, reviewer_note=note)
+                print(f"rejected {rejected.id}")
+            except MemoryError as exc:
+                print(f"ERROR {exc}", file=sys.stderr)
+            continue
+        if choice == "a":
+            confidence = input("Confidence [confirmed/observed] (confirmed): ").strip() or "confirmed"
+            record_id = input("Record id (blank for auto): ").strip() or None
+            note = input("Review note (optional): ").strip()
+            try:
+                result = memory.approve(
+                    candidate.id,
+                    confidence=confidence,
+                    record_id=record_id,
+                    reviewer_note=note,
+                )
+                print(f"approved {result.record_id} -> {result.path}")
+            except MemoryError as exc:
+                print(f"ERROR {exc}", file=sys.stderr)
+            continue
+        print("Unknown action. Skipping.")
+
+    return 0
+
+
 def command_memory(args: argparse.Namespace, settings: Settings) -> int:
     settings.ensure_directories()
     db = Database(settings.db_path)
@@ -116,6 +179,8 @@ def command_memory(args: argparse.Namespace, settings: Settings) -> int:
             events = memory.history(limit=args.limit)
             print(json.dumps([event.model_dump(mode="json") for event in events], indent=2))
             return 0
+        if args.memory_command == "review":
+            return command_memory_review(settings, args.limit)
     except MemoryError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
         return 1
@@ -130,22 +195,42 @@ def command_project(args: argparse.Namespace, settings: Settings) -> int:
     db.initialize()
     indexer = Indexer(settings.vault_path, db)
 
-    try:
-        result = create_project(
+    if args.project_command == "new":
+        try:
+            result = create_project(
+                settings.vault_path,
+                db,
+                indexer,
+                name=args.name,
+                description=args.description,
+                project_id=args.project_id,
+                subfolder=args.subfolder,
+                repo=args.repo,
+            )
+        except ProjectError as exc:
+            print(f"ERROR {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(asdict(result), indent=2))
+        return 0
+
+    if args.project_command == "list":
+        print(json.dumps(list_projects(db, limit=args.limit), indent=2))
+        return 0
+
+    if args.project_command == "audit":
+        result = audit_projects(
             settings.vault_path,
             db,
             indexer,
-            name=args.name,
-            description=args.description,
-            project_id=args.project_id,
+            root=Path(args.root).expanduser(),
+            fix=args.fix,
             subfolder=args.subfolder,
         )
-    except ProjectError as exc:
-        print(f"ERROR {exc}", file=sys.stderr)
-        return 1
+        print(json.dumps(asdict(result), indent=2))
+        return 0
 
-    print(json.dumps(asdict(result), indent=2))
-    return 0
+    print("unknown project command", file=sys.stderr)
+    return 2
 
 
 def command_serve(settings: Settings) -> int:
@@ -196,6 +281,9 @@ def build_parser() -> argparse.ArgumentParser:
     memory_history = memory_sub.add_parser("history")
     memory_history.add_argument("--limit", type=int, default=50)
 
+    memory_review = memory_sub.add_parser("review")
+    memory_review.add_argument("--limit", type=int, default=20)
+
     project = subparsers.add_parser("project", help="Manage project records")
     project_sub = project.add_subparsers(dest="project_command", required=True)
 
@@ -204,6 +292,15 @@ def build_parser() -> argparse.ArgumentParser:
     project_new.add_argument("--description", default="")
     project_new.add_argument("--id", dest="project_id", default=None)
     project_new.add_argument("--subfolder", action="store_true")
+    project_new.add_argument("--repo", default=None)
+
+    project_list = project_sub.add_parser("list")
+    project_list.add_argument("--limit", type=int, default=100)
+
+    project_audit = project_sub.add_parser("audit")
+    project_audit.add_argument("--root", default="~/Projects")
+    project_audit.add_argument("--fix", action="store_true")
+    project_audit.add_argument("--subfolder", action="store_true")
 
     return parser
 

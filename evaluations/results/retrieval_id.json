@@ -1,0 +1,253 @@
+{
+  "label": "retrieval-id",
+  "config": {
+    "limit": 5,
+    "rerank": true,
+    "dataset": "golden_tasks_id.jsonl"
+  },
+  "metrics": {
+    "tasks": 10,
+    "hit_rate": 1.0,
+    "recall_at_k": 0.9,
+    "precision_at_k": 0.22,
+    "mrr": 0.75,
+    "avg_context_chars": 8094.1
+  },
+  "tasks": [
+    {
+      "id": "id-001",
+      "intent": "identity",
+      "query": "Apa fokus karier Ahmad?",
+      "expected": [
+        "identity-ahmad-core"
+      ],
+      "returned": [
+        "identity-ahmad-core",
+        "cognition-decision-and-learning-style",
+        "dashboard-active-projects",
+        "dashboard-personal-overview",
+        "feedback-initial-2026-12-08"
+      ],
+      "relevant": [
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7662
+    },
+    {
+      "id": "id-002",
+      "intent": "cognition",
+      "query": "Bagaimana gaya pengambilan keputusan Ahmad?",
+      "expected": [
+        "cognition-decision-and-learning-style",
+        "standard-decision-quality"
+      ],
+      "returned": [
+        "dashboard-personal-overview",
+        "cognition-decision-and-learning-style",
+        "communication-preferences",
+        "identity-ahmad-core",
+        "dashboard-evaluation-lab"
+      ],
+      "relevant": [
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 0.2,
+      "reciprocal_rank": 0.5,
+      "context_chars": 7516
+    },
+    {
+      "id": "id-003",
+      "intent": "communication",
+      "query": "Apa preferensi komunikasi Ahmad?",
+      "expected": [
+        "communication-preferences"
+      ],
+      "returned": [
+        "standard-decision-quality",
+        "communication-preferences",
+        "preferences-work-and-tooling",
+        "dashboard-personal-overview",
+        "standard-anti-patterns"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.5,
+      "context_chars": 7428
+    },
+    {
+      "id": "id-004",
+      "intent": "standards",
+      "query": "Apa standar integritas intelektual?",
+      "expected": [
+        "standard-intellectual-integrity"
+      ],
+      "returned": [
+        "standard-intellectual-integrity",
+        "standard-decision-quality",
+        "standard-engineering-philosophy",
+        "standard-anti-patterns",
+        "dashboard-active-projects"
+      ],
+      "relevant": [
+        "standard-intellectual-integrity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 6945
+    },
+    {
+      "id": "id-005",
+      "intent": "projects",
+      "query": "Bagaimana arsitektur PIR?",
+      "expected": [
+        "project-pir"
+      ],
+      "returned": [
+        "standard-decision-quality",
+        "project-pir",
+        "project-telaah",
+        "standard-engineering-philosophy",
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.5,
+      "context_chars": 9461
+    },
+    {
+      "id": "id-006",
+      "intent": "identity",
+      "query": "Di mana Ahmad tinggal?",
+      "expected": [
+        "identity-ahmad-core"
+      ],
+      "returned": [
+        "identity-ahmad-core",
+        "feedback-initial-2026-12-08",
+        "evidence-github-profile-2026-12-08",
+        "standard-intellectual-integrity",
+        "dashboard-personal-overview"
+      ],
+      "relevant": [
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 7627
+    },
+    {
+      "id": "id-007",
+      "intent": "communication",
+      "query": "Apa yang Ahmad tidak suka dalam tulisan?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "returned": [
+        "dashboard-evaluation-lab",
+        "communication-preferences",
+        "feedback-initial-2026-12-08",
+        "identity-ahmad-core",
+        "project-pir"
+      ],
+      "relevant": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.4,
+      "reciprocal_rank": 0.5,
+      "context_chars": 9870
+    },
+    {
+      "id": "id-008",
+      "intent": "evidence",
+      "query": "Apa bukti tentang FastAPI lifespan?",
+      "expected": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "returned": [
+        "evidence-fastapi-lifespan-events-4ffd9c",
+        "project-pir",
+        "project-telaah",
+        "evidence-github-profile-2026-12-08",
+        "dashboard-research-log"
+      ],
+      "relevant": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 8123
+    },
+    {
+      "id": "id-009",
+      "intent": "preferences",
+      "query": "Apa preferensi tooling Ahmad?",
+      "expected": [
+        "preferences-work-and-tooling"
+      ],
+      "returned": [
+        "standard-decision-quality",
+        "preferences-work-and-tooling",
+        "dashboard-personal-overview",
+        "communication-preferences",
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "preferences-work-and-tooling"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 0.2,
+      "reciprocal_rank": 0.5,
+      "context_chars": 7029
+    },
+    {
+      "id": "id-010",
+      "intent": "projects",
+      "query": "Bagaimana cara PIR menyimpan memori?",
+      "expected": [
+        "project-pir",
+        "standard-anti-patterns"
+      ],
+      "returned": [
+        "project-pir",
+        "project-telaah",
+        "dashboard-active-projects",
+        "dashboard-personal-overview",
+        "dashboard-evaluation-lab"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 0.2,
+      "reciprocal_rank": 1.0,
+      "context_chars": 9280
+    }
+  ],
+  "generated_at": "2026-12-09T00:43:36.981142+00:00"
+}

@@ -32,6 +32,7 @@ Run the baseline and the reranked configuration.
 ```sh
 uv run python evaluations/runner.py --output evaluations/results/retrieval_baseline.json
 uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
+uv run python evaluations/runner.py --dataset evaluations/datasets/golden_tasks_id.jsonl --rerank --label retrieval-id --output evaluations/results/retrieval_id.json
 ```
 
 The runner reads the local SQLite index and the golden task set. It reports hit rate, recall at k, precision at k, MRR, and average context size.
@@ -44,6 +45,8 @@ Current results on twenty tasks
 - Reranked average context 7589.55 characters.
 
 The stable reranker is enabled because it improved recall, precision, and context size without new infrastructure or MRR loss. Semantic retrieval is deferred. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+
+The Indonesian set has 10 tasks and currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The next retrieval work is ranking precision and context size. A local embedding model is not justified yet.
 
 ## Qualitative evaluation
 

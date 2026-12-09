@@ -1,0 +1,10 @@
+{"id": "id-001", "query": "Apa fokus karier Ahmad?", "expected": ["identity-ahmad-core"], "intent": "identity"}
+{"id": "id-002", "query": "Bagaimana gaya pengambilan keputusan Ahmad?", "expected": ["cognition-decision-and-learning-style", "standard-decision-quality"], "intent": "cognition"}
+{"id": "id-003", "query": "Apa preferensi komunikasi Ahmad?", "expected": ["communication-preferences"], "intent": "communication"}
+{"id": "id-004", "query": "Apa standar integritas intelektual?", "expected": ["standard-intellectual-integrity"], "intent": "standards"}
+{"id": "id-005", "query": "Bagaimana arsitektur PIR?", "expected": ["project-pir"], "intent": "projects"}
+{"id": "id-006", "query": "Di mana Ahmad tinggal?", "expected": ["identity-ahmad-core"], "intent": "identity"}
+{"id": "id-007", "query": "Apa yang Ahmad tidak suka dalam tulisan?", "expected": ["communication-preferences", "feedback-initial-2026-12-08"], "intent": "communication"}
+{"id": "id-008", "query": "Apa bukti tentang FastAPI lifespan?", "expected": ["evidence-fastapi-lifespan-events-4ffd9c"], "intent": "evidence"}
+{"id": "id-009", "query": "Apa preferensi tooling Ahmad?", "expected": ["preferences-work-and-tooling"], "intent": "preferences"}
+{"id": "id-010", "query": "Bagaimana cara PIR menyimpan memori?", "expected": ["project-pir", "standard-anti-patterns"], "intent": "projects"}

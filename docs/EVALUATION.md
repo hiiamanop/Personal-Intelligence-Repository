@@ -24,6 +24,8 @@ Current retrieval results
 
 The stable reranker is enabled because it improved recall, precision, and context size without losing MRR. It preserves the top BM25 hit and reranks the remaining candidates. Neural semantic retrieval is deferred because the golden set does not show a semantic gap that justifies the added model, latency, dependency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
+The Indonesian retrieval set is `evaluations/datasets/golden_tasks_id.jsonl`. It currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The main gap is ranking precision and context size, not semantic understanding. A local embedding model is not justified yet.
+
 ## Principles
 
 - Evaluate outcomes, not just components.

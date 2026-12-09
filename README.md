@@ -152,11 +152,14 @@ Source assessment is heuristic. The agent must read the source and judge the cla
 Use the project command for every new project that should live inside PIR.
 
 ```sh
-uv run pir project new "Alpha" --description "A short project description."
-uv run pir project new "Alpha" --subfolder
+uv run pir project new "Alpha" --description "A short project description." --repo ~/Projects/alpha --subfolder
+uv run pir project list
+uv run pir project audit --root ~/Projects
 ```
 
-The name in the examples is illustrative. The first form writes `04-Projects/project-alpha.md`. The second form writes `04-Projects/alpha/project.md` and leaves room for more notes in the same project folder.
+The name in the examples is illustrative. `--subfolder` writes `04-Projects/alpha/project.md` and leaves room for more notes in the same project folder. The flat form writes `04-Projects/project-alpha.md`.
+
+`pir project list` lists project records. `pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories.
 
 The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
 
@@ -194,6 +197,8 @@ Current retrieval results on 20 tasks
 
 The stable reranker is enabled. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
+The Indonesian retrieval set has 10 tasks. It currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The next retrieval work is ranking precision and context size, not adding a local embedding model.
+
 The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
 
 ## Specialist agents
@@ -213,12 +218,15 @@ Use a specialist when its capability is actually needed. Do not run every specia
 Agents propose candidates. The owner resolves them locally.
 
 ```sh
+uv run pir memory review
 uv run pir memory list --status pending
 uv run pir memory show <candidate-id>
 uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
 uv run pir memory reject <candidate-id> --note "..."
 uv run pir memory history --limit 20
 ```
+
+`pir memory review` is the fast path. It walks pending candidates one by one and lets the owner approve, reject, skip, or quit. The plugin also surfaces a pending summary at the start of a new OpenCode session.
 
 Approval writes a Markdown record, indexes it, and records an audit event. A conflict with a confirmed record blocks approval until the owner resolves it manually.
 

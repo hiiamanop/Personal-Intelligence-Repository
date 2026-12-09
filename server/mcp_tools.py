@@ -318,6 +318,7 @@ def build_mcp_server(
             description: str = "",
             project_id: str | None = None,
             subfolder: bool = False,
+            repo: str | None = None,
         ) -> str:
             """Create a PIR project record after the owner explicitly asks to start a project."""
             result = backend.create_project(
@@ -326,6 +327,7 @@ def build_mcp_server(
                     "description": description,
                     "project_id": project_id,
                     "subfolder": subfolder,
+                    "repo": repo,
                 },
                 "create_project",
             )

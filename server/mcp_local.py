@@ -214,6 +214,7 @@ class LocalBackend:
             description=payload.get("description", ""),
             project_id=payload.get("project_id"),
             subfolder=bool(payload.get("subfolder", False)),
+            repo=payload.get("repo"),
         )
         self._audit(
             db,
@@ -229,6 +230,7 @@ class LocalBackend:
             "path": result.path,
             "subfolder": result.subfolder,
             "dashboard_link": result.dashboard_link,
+            "repo": result.repo,
         }
 
     def _objects(self) -> tuple[Retriever, Database]:

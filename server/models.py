@@ -223,6 +223,7 @@ class ProjectCreateRequest(BaseModel):
     description: str = Field(default="", max_length=5000)
     project_id: str | None = None
     subfolder: bool = False
+    repo: str | None = None
 
 
 class ProjectCreateResponse(BaseModel):
@@ -230,3 +231,4 @@ class ProjectCreateResponse(BaseModel):
     path: str
     subfolder: bool
     dashboard_link: str
+    repo: str | None = None

@@ -15,6 +15,7 @@ sources:
   - conversation:2026-12-08
   - commit:0ce386f
   - commit:e7e4e76
+repo: /Users/ahmad/Projects/personal-intelligence
 related:
   - identity-ahmad-core
   - standard-intellectual-integrity

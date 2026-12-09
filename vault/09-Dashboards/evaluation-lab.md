@@ -30,12 +30,19 @@ The lab measures whether PIR improves retrieval, reasoning, writing, memory beha
 
 ## Retrieval results
 
-The golden set has 20 tasks.
+The English golden set has 20 tasks.
 
 - FTS5 baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
 - Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
 - Baseline average context 7798.5 characters.
 - Reranked average context 7589.55 characters.
+
+The Indonesian set has 10 tasks.
+
+- Hit rate 1.00, recall 0.90, precision 0.22, MRR 0.75.
+- Average context 8094.1 characters.
+
+The next retrieval target is precision and context size, not a local embedding model.
 
 The stable reranker was adopted because it improved recall, precision, and context size without losing MRR. It preserves the top BM25 hit and reranks the remainder. Neural semantic retrieval was deferred because the golden set does not show a semantic gap that justifies the extra dependency and privacy surface.
 

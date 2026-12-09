@@ -87,6 +87,7 @@ The candidate stores the conflicting record id and stays pending. Approval is bl
 The owner uses the local CLI. Agents never hold approval authority.
 
 ```sh
+uv run pir memory review
 uv run pir memory list --status pending
 uv run pir memory show <candidate-id>
 uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
@@ -94,7 +95,11 @@ uv run pir memory reject <candidate-id> --note "..."
 uv run pir memory history --limit 20
 ```
 
+`pir memory review` is the fast path. It walks pending candidates and asks for approve, reject, skip, or quit.
+
 Approval writes the Markdown record, indexes it, and marks the candidate consolidated. Rejection marks the candidate rejected and keeps the decision history.
+
+The always-on plugin checks pending candidates once per new session and injects a short summary. The model mentions the candidates and suggests the review command. It does not approve or reject them.
 
 The owner can override the record id with `--id` and choose the confidence with `--confidence`. Restricted candidates are written under the restricted area with owner-only permissions.
 
