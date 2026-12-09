@@ -6,8 +6,8 @@ record_type: dashboard
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+updated: 2026-12-09
+last_verified: 2026-12-09
 review_after: null
 sensitivity: private
 sources:
@@ -15,10 +15,11 @@ sources:
 related:
   - project-pir
   - dashboard-personal-overview
+  - dashboard-project-register
 tags:
   - dashboard
   - projects
-version: 1
+version: 2
 ---
 
 # Active Projects
@@ -35,10 +36,7 @@ All project records live in `04-Projects`. Use `pir project list` to list them a
 
 See [[04-Projects/README|Project register]] for the workflow.
 
-Current project records
-
-- [[personal-intelligence-repository]]
-- [[04-Projects/telaah/project|Telaah]]
+The generated [[project-register]] lists every project with its status, latest work log, and repository. Do not maintain a second manual list here.
 
 ## Current focus
 

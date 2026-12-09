@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
+Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, project work logs, generated project register, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
 
 ## What it is
 
@@ -115,6 +115,13 @@ Every completed phase has a review document in `reports/`.
 - `reports/PHASE-5.md` covers evidence and research.
 - `reports/PHASE-6.md` covers advanced intelligence and evaluation.
 
+Maintenance notes
+
+- `reports/MAINTENANCE-2026-12-09-pir-always.md` covers the always-on OpenCode plugin.
+- `reports/MAINTENANCE-2026-12-09-project-creation.md` covers project record creation.
+- `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval, and project coverage.
+- `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.
+
 ## Run the service
 
 The service runs as a macOS LaunchAgent on login and listens on `127.0.0.1:8765`.
@@ -159,11 +166,23 @@ uv run pir project audit --root ~/Projects
 
 The name in the examples is illustrative. `--subfolder` writes `04-Projects/alpha/project.md` and leaves room for more notes in the same project folder. The flat form writes `04-Projects/project-alpha.md`.
 
-`pir project list` lists project records. `pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories.
+`pir project list` lists project records. `pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories. The audit also reports projects that still contain placeholder content or have no work log entry.
 
 The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
 
 You do not have to run the CLI. When you explicitly ask the agent to start a project and confirm the name and scope, the agent calls the PIR `create_project` MCP tool. The CLI remains available for manual use.
+
+## Work log
+
+Every project record has a `## Work log` section. Append a structured entry at the end of a work session.
+
+```sh
+uv run pir log add alpha --title "Session title" --goal "What the session set out to do." --action "What changed." --decision "What was decided and why." --evidence "What was verified and how." --next "The next concrete step." --status "Current project status."
+```
+
+The entry records the goal, actions, decisions, evidence, and next step. It updates the project status when `--status` is provided, bumps `updated`, `last_verified`, and `version`, and reindexes the record. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
+
+The agent can call the `append_work_log` MCP tool with the same fields. The rule in `AGENTS.md` requires it at the end of a project session. Do not store raw chat.
 
 ## Always-on PIR in OpenCode
 

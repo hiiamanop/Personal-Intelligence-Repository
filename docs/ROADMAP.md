@@ -182,3 +182,10 @@ Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluatio
 - `reports/PHASE-4.md` covers memory intelligence.
 - `reports/PHASE-5.md` covers evidence and research.
 - `reports/PHASE-6.md` covers advanced intelligence and evaluation.
+
+## Maintenance reports
+
+- `reports/MAINTENANCE-2026-12-09-pir-always.md` covers the always-on OpenCode plugin.
+- `reports/MAINTENANCE-2026-12-09-project-creation.md` covers project record creation.
+- `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval evaluation, and project coverage.
+- `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.

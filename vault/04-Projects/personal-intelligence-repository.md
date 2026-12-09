@@ -6,26 +6,26 @@ record_type: project
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+updated: '2026-12-10'
+last_verified: '2026-12-10'
 review_after: null
 sensitivity: private
 sources:
-  - PIR master prompt
-  - conversation:2026-12-08
-  - commit:0ce386f
-  - commit:e7e4e76
+- PIR master prompt
+- conversation:2026-12-08
+- commit:0ce386f
+- commit:e7e4e76
 repo: /Users/ahmad/Projects/personal-intelligence
 related:
-  - identity-ahmad-core
-  - standard-intellectual-integrity
-  - standard-engineering-philosophy
-  - dashboard-personal-overview
+- identity-ahmad-core
+- standard-intellectual-integrity
+- standard-engineering-philosophy
+- dashboard-personal-overview
 tags:
-  - project
-  - pir
-  - architecture
-version: 1
+- project
+- pir
+- architecture
+version: 3
 ---
 
 # Personal Intelligence Repository
@@ -36,7 +36,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. The repository is at `~/Projects/personal-intelligence`.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture is now part of every project session. The repository is at ~/Projects/personal-intelligence.
 
 ## Architecture decisions
 
@@ -90,3 +90,41 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 ## Next
 
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
+
+## Work log
+
+### 2026-12-10 — Work log capture
+
+- Goal. Make project records capture what actually happened in a session.
+- Actions.
+  - Added append_work_log to the project service, CLI, MCP tools, and API.
+  - Added a generated project register and incomplete-record reporting to the project audit.
+  - Backfilled the PIR, Telaah, II5022, AI Style Audit, and Markisha records.
+- Decisions.
+  - Keep the work log inside the project record so the record stays the single source of truth.
+  - Store structured summaries, not raw chat.
+  - Generate the project register from the vault instead of maintaining a manual list.
+- Evidence.
+  - The test suite passed with 54 tests.
+  - scripts/validate_vault.py reported 21 records checked with no errors.
+  - pir project audit reported no missing repositories and no incomplete records.
+  - pir index rebuilt 21 records with no errors.
+  - The service restarted at version 0.9.0.
+- Next. Use the log at the end of every project session.
+
+### 2026-12-09 — Workflow hardening
+
+- Goal. Make memory review, project coverage, and Indonesian retrieval usable in daily work.
+- Actions.
+  - Added the interactive pir memory review CLI and a pending summary in the OpenCode plugin.
+  - Added pir project list, pir project audit, the repo field, and automatic project register refresh.
+  - Added a 10-task Indonesian retrieval set and recorded the baseline.
+  - Pushed the repository to GitHub as a private repository.
+- Decisions.
+  - Defer a local embedding model because the measured gap is ranking precision and context size.
+  - Keep project coverage explicit through the audit instead of scanning every directory.
+- Evidence.
+  - 48 tests passed.
+  - The project audit reports every Git repository under ~/Projects as recorded.
+  - Indonesian retrieval reached hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75.
+- Next. Use the audit and memory review in normal project work.

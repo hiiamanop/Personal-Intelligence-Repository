@@ -223,6 +223,47 @@ def test_project_endpoint(tmp_path: Path) -> None:
         assert duplicate.status_code == 400
 
 
+def test_worklog_endpoint(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+    payload = {
+        "title": "Work log endpoint",
+        "goal": "Record the API work log flow.",
+        "actions": ["Created the project.", "Appended this entry."],
+        "decisions": ["Keep the log inside the project record."],
+        "evidence": ["The API returned the updated record."],
+        "next_step": "Continue with the CLI and MCP tools.",
+        "status": "Active. The work log endpoint is wired.",
+    }
+
+    with TestClient(app) as client:
+        unauthorized = client.post("/projects/project-api-project/log", json=payload)
+        assert unauthorized.status_code == 401
+
+        created = client.post(
+            "/projects",
+            json={"name": "API Project", "subfolder": True},
+            headers=AUTH,
+        )
+        assert created.status_code == 200
+
+        logged = client.post(
+            "/projects/project-api-project/log",
+            json=payload,
+            headers=AUTH,
+        )
+        assert logged.status_code == 200
+        result = logged.json()
+        assert result["record_id"] == "project-api-project"
+        assert result["version"] == 2
+
+        record = client.get("/records/project-api-project", headers=AUTH)
+        assert record.status_code == 200
+        content = record.json()["record"]["content"]
+        assert "Work log endpoint" in content
+        assert "Active. The work log endpoint is wired." in content
+
+
 def test_restricted_record_requires_opt_in(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
     write_record(

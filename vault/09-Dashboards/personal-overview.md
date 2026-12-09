@@ -6,8 +6,8 @@ record_type: dashboard
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+updated: 2026-12-09
+last_verified: 2026-12-09
 review_after: null
 sensitivity: private
 sources:
@@ -18,10 +18,11 @@ related:
   - communication-preferences
   - preferences-work-and-tooling
   - project-pir
+  - dashboard-project-register
 tags:
   - dashboard
   - navigation
-version: 1
+version: 2
 ---
 
 # Personal Overview
@@ -38,9 +39,13 @@ version: 1
 
 Ahmad is building a 6–12 month learning portfolio for Principal Software Engineer roles while deepening his AI engineering practice. PIR is the active infrastructure project.
 
-## Active project
+## Active projects
 
-- [[personal-intelligence-repository]]
+- [[project-register]] lists every project with its status, latest work log, and repository.
+- [[personal-intelligence-repository]] is the infrastructure project.
+- [[04-Projects/telaah/project|Telaah]] is the evidence-grounded research assistant.
+- [[04-Projects/ii5022-uas-survey-paper/project|II5022 UAS Survey Paper]] is the course survey built on Telaah.
+- [[04-Projects/project-ai-style-audit|AI Style Audit]] measures drafts against Ahmad's own writing baseline.
 
 ## Dashboards
 

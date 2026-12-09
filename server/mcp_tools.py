@@ -66,6 +66,8 @@ class PirBackend(Protocol):
 
     def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
 
+    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+
 
 def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
@@ -103,9 +105,11 @@ def build_mcp_server(
     if can_write:
         instructions += (
             " This connection can propose memory candidates, feedback, evidence references, "
-            "and project records. Memory proposals are pending until the owner validates them. "
-            "Never treat a proposal as accepted knowledge. Call create_project only when the "
-            "owner explicitly asks to start a project or confirms the project name and scope."
+            "project records, and work log entries. Memory proposals are pending until the owner "
+            "validates them. Never treat a proposal as accepted knowledge. Call create_project "
+            "only when the owner explicitly asks to start a project or confirms the project name "
+            "and scope. At the end of a project session, call append_work_log with a short "
+            "structured summary. Do not store raw chat."
         )
     else:
         instructions += " This connection is read-only."
@@ -330,6 +334,35 @@ def build_mcp_server(
                     "repo": repo,
                 },
                 "create_project",
+            )
+            return _json(result)
+
+        @mcp.tool()
+        def append_work_log(
+            project: str,
+            title: str,
+            goal: str,
+            actions: list[str],
+            decisions: list[str] | None = None,
+            evidence: list[str] | None = None,
+            next_step: str | None = None,
+            status: str | None = None,
+            entry_date: str | None = None,
+        ) -> str:
+            """Append a structured work log entry to a project record at the end of a session."""
+            result = backend.append_work_log(
+                {
+                    "project": project,
+                    "title": title,
+                    "goal": goal,
+                    "actions": actions,
+                    "decisions": decisions or [],
+                    "evidence": evidence or [],
+                    "next_step": next_step,
+                    "status": status,
+                    "entry_date": entry_date,
+                },
+                "append_work_log",
             )
             return _json(result)
 

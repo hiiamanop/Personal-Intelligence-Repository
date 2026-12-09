@@ -17,7 +17,14 @@ from .config import Settings, get_settings
 from .db import Database
 from .indexer import Indexer
 from .memory import MemoryError, MemoryService
-from .projects import ProjectError, audit_projects, create_project, list_projects
+from .projects import (
+    ProjectError,
+    append_work_log,
+    audit_projects,
+    create_project,
+    list_projects,
+    refresh_project_dashboard,
+)
 from .retrieval import Retriever
 
 
@@ -189,6 +196,40 @@ def command_memory(args: argparse.Namespace, settings: Settings) -> int:
     return 2
 
 
+def command_log(args: argparse.Namespace, settings: Settings) -> int:
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+
+    if args.log_command != "add":
+        print("unknown log command", file=sys.stderr)
+        return 2
+
+    try:
+        result = append_work_log(
+            settings.vault_path,
+            db,
+            indexer,
+            project=args.project,
+            title=args.title,
+            goal=args.goal,
+            actions=args.actions,
+            decisions=args.decisions,
+            evidence=args.evidence,
+            next_step=args.next_step,
+            status=args.status,
+            entry_date=args.entry_date,
+            actor="owner",
+        )
+    except ProjectError as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+
+    print(json.dumps(asdict(result), indent=2))
+    return 0
+
+
 def command_project(args: argparse.Namespace, settings: Settings) -> int:
     settings.ensure_directories()
     db = Database(settings.db_path)
@@ -226,6 +267,11 @@ def command_project(args: argparse.Namespace, settings: Settings) -> int:
             fix=args.fix,
             subfolder=args.subfolder,
         )
+        print(json.dumps(asdict(result), indent=2))
+        return 0
+
+    if args.project_command == "dashboard":
+        result = refresh_project_dashboard(settings.vault_path, db, indexer)
         print(json.dumps(asdict(result), indent=2))
         return 0
 
@@ -302,6 +348,22 @@ def build_parser() -> argparse.ArgumentParser:
     project_audit.add_argument("--fix", action="store_true")
     project_audit.add_argument("--subfolder", action="store_true")
 
+    project_sub.add_parser("dashboard")
+
+    log = subparsers.add_parser("log", help="Append a work log entry to a project")
+    log_sub = log.add_subparsers(dest="log_command", required=True)
+
+    log_add = log_sub.add_parser("add")
+    log_add.add_argument("project")
+    log_add.add_argument("--title", required=True)
+    log_add.add_argument("--goal", required=True)
+    log_add.add_argument("--action", dest="actions", action="append", required=True)
+    log_add.add_argument("--decision", dest="decisions", action="append", default=[])
+    log_add.add_argument("--evidence", dest="evidence", action="append", default=[])
+    log_add.add_argument("--next", dest="next_step", default=None)
+    log_add.add_argument("--status", default=None)
+    log_add.add_argument("--date", dest="entry_date", default=None)
+
     return parser
 
 
@@ -323,6 +385,8 @@ def main(argv: list[str] | None = None) -> int:
         return command_memory(args, settings)
     if args.command == "project":
         return command_project(args, settings)
+    if args.command == "log":
+        return command_log(args, settings)
 
     parser.error("unknown command")
     return 2

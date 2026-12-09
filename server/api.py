@@ -50,8 +50,10 @@ from .models import (
     ReindexResponse,
     RetrievalRequest,
     RetrievalResponse,
+    WorkLogRequest,
+    WorkLogResponse,
 )
-from .projects import ProjectError, create_project
+from .projects import ProjectError, append_work_log, create_project
 from .retrieval import Retriever
 from .watcher import start_watcher
 
@@ -445,6 +447,49 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             subfolder=result.subfolder,
             dashboard_link=result.dashboard_link,
             repo=result.repo,
+        )
+
+    @app.post("/projects/{project_id}/log", response_model=WorkLogResponse)
+    def append_project_work_log(
+        project_id: str,
+        payload: WorkLogRequest,
+        request: Request,
+    ) -> WorkLogResponse:
+        try:
+            result = append_work_log(
+                app.state.settings.vault_path,
+                app.state.db,
+                app.state.indexer,
+                project=project_id,
+                title=payload.title,
+                goal=payload.goal,
+                actions=payload.actions,
+                decisions=payload.decisions,
+                evidence=payload.evidence,
+                next_step=payload.next_step,
+                status=payload.status,
+                entry_date=payload.entry_date.isoformat() if payload.entry_date else None,
+                actor="owner",
+            )
+        except ProjectError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "record_id": result.record_id,
+                "entry_date": result.entry_date,
+                "title": result.title,
+                "version": result.version,
+            },
+        )
+        return WorkLogResponse(
+            record_id=result.record_id,
+            path=result.path,
+            entry_date=result.entry_date,
+            title=result.title,
+            version=result.version,
+            dashboard_path=result.dashboard_path,
         )
 
     @app.post("/reindex", response_model=ReindexResponse)

@@ -56,6 +56,8 @@ Read the relevant documents before proposing or implementing work.
 
 Before substantial work, state the goal, scope, plan, acceptance criteria, and material risks. After work, state what was completed, what was verified, and any decision that changed the plan.
 
+Every substantial change to this repository must append a work log entry to `project-pir` before the session ends. Use `pir log add` or the `append_work_log` MCP tool. Summarize the goal, actions, decisions, evidence, verification, and next step. Do not paste raw chat.
+
 If the planned work is complete, stop. Do not add a remaining-work section or an open-questions section. Raise only a decision that blocks progress, and ask one focused question.
 
 Ahmad has ADHD. Protect his focus. Finish the agreed plan instead of leaving visible open loops.

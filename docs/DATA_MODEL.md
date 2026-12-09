@@ -59,7 +59,7 @@ Content goes here.
 | 01-Cognition | Thinking patterns, learning style, decision tendencies |
 | 02-Communication | Language, tone, structure, formatting |
 | 03-Knowledge | Technical and domain knowledge, references, gaps |
-| 04-Projects | Objectives, architecture, constraints, progress |
+| 04-Projects | Objectives, architecture, constraints, progress, and work logs |
 | 05-Preferences | Tools, workflows, technology choices |
 | 06-Feedback | Corrections, rejected approaches, quality feedback |
 | 07-Memory | Consolidated experiences and long-term context |
@@ -83,6 +83,29 @@ The domains are a taxonomy, not a requirement to create eleven empty folders. Cr
 - `standard`
 - `dashboard`
 - `template`
+
+## Project work log
+
+A project record keeps its history in a `## Work log` section. Each entry starts with a dated heading and records the goal, actions, decisions, evidence, and next step.
+
+```markdown
+## Work log
+
+### 2026-12-09 — Work log capture
+
+- Goal. Make project records capture what happened in a session.
+- Actions.
+  - Added the work log service, CLI, MCP tool, and API.
+- Decisions.
+  - Keep the work log inside the project record.
+- Evidence.
+  - The test suite passed.
+- Next. Use the log at the end of every project session.
+```
+
+The work log is part of the project record, not a separate record type. It is indexed with the record, so project history is retrievable. `append_work_log` updates the entry, bumps `version`, and refreshes the project register dashboard.
+
+The dashboard at `09-Dashboards/project-register.md` is generated from project records. Do not edit the table by hand.
 
 ## Confidence semantics
 

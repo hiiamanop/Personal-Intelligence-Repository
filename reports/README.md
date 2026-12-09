@@ -13,6 +13,7 @@ Every completed phase gets a report in this directory. The report is a self-cont
 - `MAINTENANCE-2026-12-09-pir-always.md` documents the always-on OpenCode plugin.
 - `MAINTENANCE-2026-12-09-project-creation.md` documents the project creation command.
 - `MAINTENANCE-2026-12-09-workflow-hardening.md` documents memory review, Indonesian retrieval evaluation, and project coverage.
+- `MAINTENANCE-2026-12-09-worklog-capture.md` documents project work log capture and the generated project register.
 - `TEMPLATE.md` is the structure for future reports.
 
 ## Rules

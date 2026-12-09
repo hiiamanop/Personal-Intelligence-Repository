@@ -232,3 +232,23 @@ class ProjectCreateResponse(BaseModel):
     subfolder: bool
     dashboard_link: str
     repo: str | None = None
+
+
+class WorkLogRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    goal: str = Field(min_length=1, max_length=2000)
+    actions: list[str] = Field(min_length=1, max_length=50)
+    decisions: list[str] = Field(default_factory=list, max_length=50)
+    evidence: list[str] = Field(default_factory=list, max_length=50)
+    next_step: str | None = Field(default=None, max_length=2000)
+    status: str | None = Field(default=None, max_length=2000)
+    entry_date: date | None = None
+
+
+class WorkLogResponse(BaseModel):
+    record_id: str
+    path: str
+    entry_date: str
+    title: str
+    version: int
+    dashboard_path: str | None = None

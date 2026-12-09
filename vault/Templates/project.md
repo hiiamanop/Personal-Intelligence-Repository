@@ -46,3 +46,16 @@ What was learned and what should change next time.
 ## Next milestone
 
 The next concrete milestone, with acceptance criteria.
+
+## Work log
+
+### YYYY-MM-DD — Short title
+
+- Goal. What the session set out to do.
+- Actions.
+  - What changed.
+- Decisions.
+  - What was decided and why.
+- Evidence.
+  - What was verified and how.
+- Next. The next concrete step.

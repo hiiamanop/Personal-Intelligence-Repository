@@ -53,6 +53,10 @@ Classifies the task, selects relevant domains, queries SQLite and FTS5, ranks re
 
 Extracts candidates, checks duplicates and conflicts, assigns confidence and sensitivity, requests validation when needed, consolidates approved records, and writes audit events.
 
+### Project service
+
+Creates project records, appends work log entries, maintains the project status and version, audits changes, and generates the project register dashboard from the vault.
+
 ### Evidence service
 
 Searches approved external sources, evaluates source quality, stores evidence records, and returns citations and uncertainty.
@@ -93,6 +97,14 @@ The primary human interface. It edits Markdown files directly. The backend does 
 5. Ahmad reviews and approves, edits, or rejects it.
 6. Approved candidates are written to the vault and indexed.
 7. The audit log records the decision.
+
+### Work log path
+
+1. A project session ends with a structured summary from the agent.
+2. The project service resolves the project record, updates the status when provided, and inserts a dated entry under `## Work log`.
+3. The service bumps `updated`, `last_verified`, and `version`, then reindexes the record.
+4. The service regenerates `09-Dashboards/project-register.md` from the project records.
+5. The audit log records a `worklog_appended` event.
 
 ### Evidence path
 

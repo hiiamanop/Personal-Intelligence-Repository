@@ -17,7 +17,7 @@ from .models import (
     FeedbackRequest,
     MemoryProposal,
 )
-from .projects import create_project
+from .projects import append_work_log, create_project
 from .retrieval import Retriever
 
 
@@ -231,6 +231,44 @@ class LocalBackend:
             "subfolder": result.subfolder,
             "dashboard_link": result.dashboard_link,
             "repo": result.repo,
+        }
+
+    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        if self.runtime.vault_path is None or self.runtime.indexer is None:
+            raise RuntimeError("PIR project runtime is not initialized.")
+        result = append_work_log(
+            self.runtime.vault_path,
+            db,
+            self.runtime.indexer,
+            project=payload["project"],
+            title=payload["title"],
+            goal=payload["goal"],
+            actions=payload["actions"],
+            decisions=payload.get("decisions") or [],
+            evidence=payload.get("evidence") or [],
+            next_step=payload.get("next_step"),
+            status=payload.get("status"),
+            entry_date=payload.get("entry_date"),
+            actor="agent",
+        )
+        self._audit(
+            db,
+            tool,
+            {
+                "record_id": result.record_id,
+                "entry_date": result.entry_date,
+                "title": result.title,
+                "version": result.version,
+            },
+        )
+        return {
+            "record_id": result.record_id,
+            "path": result.path,
+            "entry_date": result.entry_date,
+            "title": result.title,
+            "version": result.version,
+            "dashboard_path": result.dashboard_path,
         }
 
     def _objects(self) -> tuple[Retriever, Database]:

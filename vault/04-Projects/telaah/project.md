@@ -22,7 +22,7 @@ tags:
 - research
 - rag
 - local-first
-version: 2
+version: 3
 ---
 
 # Telaah
@@ -33,7 +33,7 @@ Telaah is a research partner for thesis and dissertation work. It collects acade
 
 ## Status
 
-The repository exists at `/Users/ahmad/Projects/Telaah`. The last recorded commit is `e68fc32`, which merged PR #10 for auto-index. The repository README describes the project as an evidence-first research partner that runs in the terminal.
+The repository exists at /Users/ahmad/Projects/Telaah. The last recorded commit is e68fc32, which merged PR #10 for auto-index. The repository README describes the project as an evidence-first research partner that runs in the terminal.
 
 ## Architecture
 
@@ -66,9 +66,22 @@ The repository exists at `/Users/ahmad/Projects/Telaah`. The last recorded commi
 
 ## Next milestone
 
-Not yet documented in the repository record.
+Not defined in the repository. Current use is as the evidence layer for II5022, where its OpenAlex grabber and quote verifier support the survey paper.
 
 ## Source
 
 - `/Users/ahmad/Projects/Telaah/README.md`
 - Git commit `e68fc32`
+
+## Work log
+
+### 2026-12-09 — Record reconciliation
+
+- Goal. Bring the Telaah record in line with the repository and its current use.
+- Actions.
+  - Read the repository README and commit e68fc32.
+  - Recorded the architecture, constraints, decisions, and the use of Telaah as the evidence layer for II5022.
+- Evidence.
+  - README.md documents the evidence-first research assistant.
+  - Commit e68fc32 merged PR #10 for auto-index.
+- Next. Keep the record aligned with the repository.

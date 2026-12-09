@@ -6,6 +6,7 @@ import logging
 import sys
 import time
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -142,6 +143,17 @@ class HttpBackend:
 
     def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
         response = self._post("/projects", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        request = dict(payload)
+        project = str(request.pop("project"))
+        response = self._post(
+            f"/projects/{quote(project, safe='')}/log",
+            request,
+            tool,
+        )
         response.raise_for_status()
         return response.json()
 

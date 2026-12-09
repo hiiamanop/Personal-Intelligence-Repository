@@ -80,11 +80,29 @@ uv run pir project audit --root ~/Projects
 
 The name in the examples is illustrative. The flat form writes `04-Projects/project-alpha.md`. The subfolder form writes `04-Projects/alpha/project.md` and leaves room for additional notes in the same folder.
 
-`pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories.
+`pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories. The audit also reports projects that still contain placeholder content or have no work log entry.
 
 The command writes the frontmatter, indexes the record, records a `project_created` audit event, and refuses to overwrite an existing project. The code repository remains separate. The command does not create a new Obsidian vault.
 
 Agents can create a project record through the `create_project` MCP tool when Ahmad explicitly asks to start a project and confirms the name and scope. The tool writes to the same vault and audits the action.
+
+## Work log
+
+Project records have a `## Work log` section. Append an entry at the end of a work session.
+
+```sh
+uv run pir log add alpha --title "Session title" --goal "What the session set out to do." --action "What changed." --decision "What was decided and why." --evidence "What was verified and how." --next "The next concrete step." --status "Current project status."
+```
+
+The project name can be the record id, the title, the folder slug, or the path stem. The entry updates `updated`, `last_verified`, and `version`, optionally replaces the status, and reindexes the record. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
+
+```sh
+uv run pir project dashboard
+```
+
+The command is also available when the dashboard needs a manual refresh.
+
+Agents call the `append_work_log` MCP tool with the same fields. The entry is a structured summary, not a raw chat transcript. The audit log records a `worklog_appended` event.
 
 ## Memory review
 

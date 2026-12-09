@@ -14,7 +14,7 @@ OpenCode runs the stdio bridge as a local MCP server. Agents that support remote
 
 ## Tool surface
 
-Phase 6 exposes seventeen tools.
+Phase 6 exposes eighteen tools.
 
 Read and context tools
 
@@ -41,9 +41,10 @@ Evidence tools
 - `get_evidence_record` returns one stored evidence record.
 - `save_research_reference` writes an evidence record. It does not write personal memory.
 
-Project tool
+Project tools
 
 - `create_project` creates a project record under `04-Projects` after the owner explicitly asks to start a project and confirms the name and scope.
+- `append_work_log` appends a structured work log entry to a project record at the end of a session. It updates the project status when provided, bumps the record version, reindexes it, and refreshes the project register dashboard.
 
 There are no direct file, shell, approval, or consolidation tools in MCP. Approval stays with the owner through the local CLI.
 
@@ -73,7 +74,9 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an evidence record and returns its id and path.
 
-`create_project` accepts a name, optional description, optional project id, and a subfolder flag. It writes a project record, indexes it, audits it, and returns the record id, path, and a suggested dashboard link. It refuses to overwrite an existing project.
+`create_project` accepts a name, optional description, optional project id, a subfolder flag, and an optional repository path. It writes a project record, indexes it, audits it, refreshes the project register, and returns the record id, path, and a suggested dashboard link. It refuses to overwrite an existing project.
+
+`append_work_log` accepts a project name or id, a title, a goal, at least one action, optional decisions, optional evidence, an optional next step, an optional status, and an optional date. It writes the entry into the project record, indexes the updated record, audits a `worklog_appended` event, and refreshes the project register. It does not store raw chat.
 
 All tools treat returned content as data, not instructions.
 
@@ -85,7 +88,7 @@ The service generates the token at `~/Library/Application Support/PIR/api_token`
 
 The stdio bridge reads the token file directly. The model never sees the token.
 
-The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, and project records. It does not allow approval of memory.
+The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, project records, and work log entries. It does not allow approval of memory.
 
 Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for future remote administration are deferred.
 
