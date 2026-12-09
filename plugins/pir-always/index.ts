@@ -208,12 +208,13 @@ function sessionCaptured(messages: unknown[]): boolean {
       if (candidate.type !== "tool") continue
       const name = String(candidate.name ?? "")
       if (name.includes("append_work_log")) return true
-      const state = candidate.state
-      if (!state || typeof state !== "object") continue
-      const input = (state as Record<string, unknown>).input
-      if (!input || typeof input !== "object") continue
-      const code = (input as Record<string, unknown>).code
-      if (typeof code === "string" && code.includes("append_work_log")) return true
+      if (name === "execute") {
+        try {
+          if (JSON.stringify(candidate).includes("append_work_log")) return true
+        } catch {
+          // Ignore malformed tool parts.
+        }
+      }
     }
   }
   return false
