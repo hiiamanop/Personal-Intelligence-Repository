@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 3
+version: 4
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,19 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Repository published
+
+- Goal. Publish the work log capture layer and record the verification result.
+- Actions.
+  - Committed the feature, documentation, tests, and backfill as 55b2ab3.
+  - Pushed main to the private GitHub repository.
+  - Restarted the service at version 0.9.0.
+- Evidence.
+  - The test suite passed with 55 tests.
+  - The service reports 21 records, the watcher running, and MCP ready.
+  - pir project audit reports no missing repositories and no incomplete records.
+- Next. Use append_work_log at the end of every project session.
 
 ### 2026-12-10 — Work log capture
 
