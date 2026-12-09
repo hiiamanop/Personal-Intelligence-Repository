@@ -46,6 +46,7 @@ type SessionState = {
   block: string
   projectTitle: string | null
   blockInjected: boolean
+  captured: boolean
   at: number
 }
 
@@ -370,6 +371,7 @@ async function buildSessionState(
     block,
     projectTitle: current?.title ?? null,
     blockInjected: false,
+    captured: false,
     at: Date.now(),
   }
 }
@@ -430,6 +432,20 @@ export default Plugin.define({
       } catch (error) {
         log(`PIR session lookup failed ${String(error)}`)
         return { directory: null, isSubagent: false }
+      }
+    }
+
+    async function capturedNow(
+      sessionID: string,
+      fallback: unknown[],
+    ): Promise<boolean> {
+      if (sessionCaptured(fallback)) return true
+      try {
+        const messages = await ctx.session.context({ sessionID })
+        return sessionCaptured(messages as unknown[])
+      } catch (error) {
+        log(`PIR session context failed ${String(error)}`)
+        return false
       }
     }
 
@@ -582,11 +598,18 @@ export default Plugin.define({
         }
       }
 
-      if (
-        state?.projectTitle &&
-        !blockJustInjected &&
-        !sessionCaptured(event.messages as unknown[])
-      ) {
+      if (state && !state.captured && !blockJustInjected) {
+        const captured = await capturedNow(
+          event.sessionID,
+          event.messages as unknown[],
+        )
+        if (captured) {
+          state.captured = true
+          log(`PIR capture detected ${event.sessionID}`)
+        }
+      }
+
+      if (state?.projectTitle && !blockJustInjected && !state.captured) {
         const reminder = `<pir_capture>If this session changed ${state.projectTitle}, call append_work_log before the final answer. Do not store raw chat.</pir_capture>`
         const alreadyPresent = event.system.some(
           (part) =>
