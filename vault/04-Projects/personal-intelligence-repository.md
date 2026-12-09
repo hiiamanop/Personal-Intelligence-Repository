@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 5
+version: 6
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,21 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Capture detection and session cleanup
+
+- Goal. Stop capture reminders after the PIR tool call and remove the blank verification sessions.
+- Actions.
+  - Updated the plugin to read the full session context when the hook messages do not show a tool call, then cache the captured state.
+  - Deleted four blank test sessions created during verification.
+- Decisions.
+  - Detect the actual append_work_log tool call, not a prose mention.
+- Evidence.
+  - The plugin log shows PIR capture detected and no further capture reminders.
+  - The session list no longer contains the test sessions.
+  - 57 tests passed.
+  - Commit b885fc5 is pushed to main.
+- Next. Use the automatic session bootstrap normally.
 
 ### 2026-12-10 — Automatic session bootstrap
 

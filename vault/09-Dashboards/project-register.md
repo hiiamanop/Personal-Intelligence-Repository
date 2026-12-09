@@ -18,7 +18,7 @@ related:
 tags:
 - dashboard
 - projects
-version: 9
+version: 10
 ---
 
 # Project Register
