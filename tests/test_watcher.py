@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 from server.db import Database
 from server.indexer import Indexer
 from server.retrieval import Retriever
-from server.watcher import start_watcher
+from server.watcher import VaultEventHandler, start_watcher
 
 from .helpers import write_record
 
@@ -51,3 +52,27 @@ def test_watcher_indexes_create_update_delete(tmp_path: Path) -> None:
     finally:
         observer.stop()
         observer.join(timeout=5)
+
+
+def test_watcher_keeps_a_record_when_delete_event_hits_a_live_file(
+    tmp_path: Path,
+) -> None:
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    db = Database(tmp_path / "pir.sqlite3")
+    db.initialize()
+    indexer = Indexer(vault, db)
+    path = write_record(
+        vault / "03-Knowledge" / "example.md",
+        "example-record",
+        title="Live Record",
+        body="# Live\n\nThe file still exists.",
+    )
+    indexer.index_path(path)
+
+    handler = VaultEventHandler(indexer)
+    handler.on_deleted(SimpleNamespace(is_directory=False, src_path=str(path)))
+
+    record = Retriever(db).get_record("example-record")
+    assert record is not None
+    assert record.title == "Live Record"

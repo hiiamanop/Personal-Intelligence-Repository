@@ -52,7 +52,7 @@ The agent writes the summary. The plugin enforces the step.
 
 ## Verification
 
-- The test suite passed with 57 tests.
+- The test suite passed with 58 tests.
 - `pir project attention --directory ~/Projects/markisha` returned the Markisha record with the latest work log.
 - The service restarted at version 0.10.0 with 21 records, the watcher running, and MCP ready.
 - The plugin log showed `PIR startup ok version 0.10.0 records 21 watcher true`.

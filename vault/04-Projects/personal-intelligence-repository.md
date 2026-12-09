@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 6
+version: 7
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,18 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Watcher atomic replace fix
+
+- Goal. Keep project records indexed when an atomic replace emits a delete event.
+- Actions.
+  - Updated the watcher to re-index a live Markdown file instead of deleting its record.
+  - Added a watcher test for a delete event that arrives for an existing file.
+- Evidence.
+  - 58 tests passed.
+  - The test covers the delete event for a live file.
+  - The service restarted at version 0.10.0 with 21 records.
+- Next. Monitor the record count after atomic writes.
 
 ### 2026-12-10 — Capture detection and session cleanup
 

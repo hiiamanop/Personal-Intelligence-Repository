@@ -48,6 +48,11 @@ class VaultEventHandler(FileSystemEventHandler):
     def _delete(self, path: Path) -> None:
         if path.suffix != ".md":
             return
+        # os.replace can surface a delete event for a path that has already
+        # been replaced. Re-index a live file instead of dropping its record.
+        if path.exists():
+            self._index(path)
+            return
         try:
             self.indexer.delete_path(path)
         except Exception:
