@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 8
+version: 9
 ---
 
 # Personal Intelligence Repository
@@ -36,7 +36,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture and Obsidian inbox capture are active. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture, Obsidian inbox capture, and automatic inbox capture are active. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
 
 ## Architecture decisions
 
@@ -92,6 +92,28 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Automatic inbox capture
+
+- Goal. Run inbox capture automatically on PIR startup and new OpenCode sessions without moving active notes.
+- Actions.
+  - Added automatic capture to the PIR service startup and the OpenCode plugin session bootstrap.
+  - Added minimum-age skipping and current-day daily note skipping.
+  - Defaulted older daily notes to 07-Memory memory records.
+  - Added plugin options and service settings for automatic capture.
+  - Added tests for recent-note and daily-note skipping.
+- Decisions.
+  - Skip notes modified within 60 seconds.
+  - Keep today's daily note in Inbox/Daily.
+  - Attribute plugin automatic captures to the agent in the audit log.
+- Evidence.
+  - 71 tests passed.
+  - A temporary service auto-captured a stable note on startup and logged auto-captured 1 inbox notes.
+  - The OpenCode plugin auto-captured a stable note on session creation and logged PIR auto-captured 1 notes.
+  - Today's daily note stayed in Inbox/Daily during both checks.
+  - Health reports version 0.12.0, 22 records, and index_errors at zero.
+  - Commit d93eae0 is pushed to main.
+- Next. Use Inbox normally. Auto-capture handles stable notes, and manual capture remains for active notes.
 
 ### 2026-12-10 — Obsidian inbox capture
 
