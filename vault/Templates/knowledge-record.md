@@ -1,13 +1,13 @@
 ---
-id: example-record-id
-title: Example Record
+id: knowledge-{{date:YYYYMMDDHHmmss}}
+title: "{{title}}"
 domain: 03-Knowledge
 record_type: knowledge
 confidence: unverified
 verification: pending
-created: 2026-12-08
-updated: 2026-12-08
-last_verified: null
+created: {{date:YYYY-MM-DD}}
+updated: {{date:YYYY-MM-DD}}
+last_verified: {{date:YYYY-MM-DD}}
 review_after: null
 sensitivity: private
 sources: []
@@ -16,24 +16,8 @@ tags: []
 version: 1
 ---
 
-# Example Record
+# {{title}}
 
-## Summary
+## Note
 
-One or two sentences that state the record clearly.
-
-## Details
-
-The relevant knowledge, without filler. Use plain sentences. Avoid colons and semicolons in prose.
-
-## Sources
-
-- Source and date.
-
-## Related
-
-- Related record ids.
-
-## Notes
-
-Anything that affects interpretation or freshness.
+Write the note here.

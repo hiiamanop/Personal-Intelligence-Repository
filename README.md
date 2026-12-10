@@ -2,7 +2,7 @@
 
 PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
 
-Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, project work logs, generated project register, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
+Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, project work logs, Obsidian inbox capture, generated dashboards, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
 
 ## What it is
 
@@ -102,7 +102,7 @@ The `server/` tree contains the Phase 2 core service. MCP is added in Phase 3.
 
 ## Start here
 
-Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Open `vault/` in Obsidian for the knowledge source.
+Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Read `docs/SPEC-OBSIDIAN-INBOX-CAPTURE.md` for the inbox capture design. Open `vault/` in Obsidian for the knowledge source.
 
 ## Phase reports
 
@@ -122,6 +122,7 @@ Maintenance notes
 - `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval, and project coverage.
 - `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.
 - `reports/MAINTENANCE-2026-12-10-session-bootstrap.md` covers the automatic session bootstrap and capture reminders.
+- `reports/MAINTENANCE-2026-12-10-inbox-capture.md` covers Obsidian inbox capture, index health, and periodic reconciliation.
 
 ## Run the service
 
@@ -184,6 +185,26 @@ uv run pir log add alpha --title "Session title" --goal "What the session set ou
 The entry records the goal, actions, decisions, evidence, and next step. It updates the project status when `--status` is provided, bumps `updated`, `last_verified`, and `version`, and reindexes the record. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
 
 The agent can call the `append_work_log` MCP tool with the same fields. The rule in `AGENTS.md` requires it at the end of a project session. Do not store raw chat.
+
+## Inbox capture
+
+Free-form Obsidian notes live in `vault/Inbox/`. PIR does not index the inbox until a note is captured.
+
+```sh
+uv run pir capture note "Inbox/my-note.md"
+uv run pir capture all
+uv run pir capture status
+```
+
+Capture reads the note, writes valid frontmatter, moves it into its domain folder, indexes it, and removes the inbox source. The body is preserved. Failed notes stay in place.
+
+User-authored notes start as `confidence: unverified` and `verification: pending`. They are not agent proposals and do not require memory approval.
+
+`09-Dashboards/inbox.md` lists waiting notes and indexing errors. The native Obsidian Templates plugin points to `Templates/`, and Daily Notes write to `Inbox/Daily/`.
+
+The service reconciles the vault every 300 seconds by default. Configure it with `PIR_RECONCILE_INTERVAL_SECONDS`. The health endpoint reports `index_errors` and `last_sync_at`.
+
+Agents can call `capture_note`, `capture_inbox`, and `capture_status` through MCP.
 
 ## Always-on PIR in OpenCode
 

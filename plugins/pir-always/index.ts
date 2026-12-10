@@ -42,6 +42,12 @@ type ProjectAttention = {
   projects?: number
 }
 
+type CaptureStatus = {
+  inbox_count?: number
+  inbox?: Array<{ path: string; title: string }>
+  index_errors?: Array<{ path: string; error: string }>
+}
+
 type SessionState = {
   block: string
   projectTitle: string | null
@@ -302,6 +308,34 @@ async function projectAttention(
   }
 }
 
+async function captureStatus(
+  baseUrl: string,
+  timeoutMs: number,
+): Promise<CaptureStatus | null> {
+  const token = readToken()
+  if (!token) return null
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(`${baseUrl}/capture/status`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      log(`PIR capture status ${response.status}`)
+      return null
+    }
+    const data = (await response.json()) as CaptureStatus
+    return data && typeof data === "object" ? data : null
+  } catch (error) {
+    log(`PIR capture status failed ${String(error)}`)
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function buildSessionState(
   directory: string | null,
   isSubagent: boolean,
@@ -310,14 +344,27 @@ async function buildSessionState(
 ): Promise<SessionState | null> {
   if (isSubagent) return null
 
-  const [pending, attention] = await Promise.all([
+  const [pending, attention, capture] = await Promise.all([
     pendingCandidates(baseUrl, timeoutMs),
     directory ? projectAttention(baseUrl, timeoutMs, directory) : Promise.resolve(null),
+    captureStatus(baseUrl, timeoutMs),
   ])
 
   const current = attention?.current ?? null
   const attentionItems = attention?.attention ?? []
-  if (!current && pending.length === 0 && attentionItems.length === 0) return null
+  const inbox = capture?.inbox ?? []
+  const inboxCount = capture?.inbox_count ?? inbox.length
+  const indexErrors = capture?.index_errors?.length ?? 0
+  if (inboxCount > 0) log(`PIR inbox ${inboxCount} notes waiting for capture`)
+  if (
+    !current &&
+    pending.length === 0 &&
+    attentionItems.length === 0 &&
+    inboxCount === 0 &&
+    indexErrors === 0
+  ) {
+    return null
+  }
 
   const lines = [
     "<pir_session>",
@@ -351,6 +398,23 @@ async function buildSessionState(
     for (const item of attentionItems.slice(0, 5)) {
       lines.push(`- ${item.title}: ${(item.issues ?? []).join(", ") || "review needed"}`)
     }
+  }
+
+  if (inboxCount > 0) {
+    lines.push("")
+    lines.push(
+      `Inbox: ${inboxCount} notes waiting for capture. Mention it and suggest \`pir capture all\` or the capture_inbox tool.`,
+    )
+    for (const note of inbox.slice(0, 3)) {
+      lines.push(`- ${note.path} (${oneLine(note.title, 100)})`)
+    }
+  }
+
+  if (indexErrors > 0) {
+    lines.push("")
+    lines.push(
+      `Indexing problems: ${indexErrors}. See 09-Dashboards/inbox.md for the reasons.`,
+    )
   }
 
   if (pending.length > 0) {

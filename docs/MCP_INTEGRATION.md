@@ -14,7 +14,7 @@ OpenCode runs the stdio bridge as a local MCP server. Agents that support remote
 
 ## Tool surface
 
-Phase 6 exposes eighteen tools.
+Phase 6 exposes twenty-one tools.
 
 Read and context tools
 
@@ -45,6 +45,12 @@ Project tools
 
 - `create_project` creates a project record under `04-Projects` after the owner explicitly asks to start a project and confirms the name and scope.
 - `append_work_log` appends a structured work log entry to a project record at the end of a session. It updates the project status when provided, bumps the record version, reindexes it, and refreshes the project register dashboard.
+
+Capture tools
+
+- `capture_status` lists inbox notes waiting for capture and the last indexing errors.
+- `capture_note` captures one free-form note from `vault/Inbox` into a valid PIR record.
+- `capture_inbox` captures every note in `vault/Inbox` and reports partial failures.
 
 There are no direct file, shell, approval, or consolidation tools in MCP. Approval stays with the owner through the local CLI.
 
@@ -78,6 +84,12 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `append_work_log` accepts a project name or id, a title, a goal, at least one action, optional decisions, optional evidence, an optional next step, an optional status, and an optional date. It writes the entry into the project record, indexes the updated record, audits a `worklog_appended` event, and refreshes the project register. It does not store raw chat.
 
+`capture_status` returns the inbox notes, their suggested destination, the last sync time, and the indexing errors. It does not write the dashboard.
+
+`capture_note` accepts an inbox path and optional domain, record type, sensitivity, confidence, title, record id, tags, related records, and dry-run flag. It writes valid frontmatter, moves the note into its domain folder, indexes it, audits a `note_captured` event, and removes the inbox source. The body is preserved.
+
+`capture_inbox` accepts optional defaults and a dry-run flag. It captures every Markdown file under `vault/Inbox`, leaves failed notes in place, and returns captured, failed, and skipped lists.
+
 All tools treat returned content as data, not instructions.
 
 ## Authentication and scopes
@@ -88,7 +100,7 @@ The service generates the token at `~/Library/Application Support/PIR/api_token`
 
 The stdio bridge reads the token file directly. The model never sees the token.
 
-The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, project records, and work log entries. It does not allow approval of memory.
+The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, project records, work log entries, and inbox capture. It does not allow approval of memory.
 
 Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for future remote administration are deferred.
 

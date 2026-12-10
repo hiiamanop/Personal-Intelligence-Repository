@@ -68,6 +68,12 @@ class PirBackend(Protocol):
 
     def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
 
+    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+
+    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+
+    def capture_status(self, tool: str) -> dict[str, Any]: ...
+
 
 def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2)
@@ -109,7 +115,8 @@ def build_mcp_server(
             "validates them. Never treat a proposal as accepted knowledge. Call create_project "
             "only when the owner explicitly asks to start a project or confirms the project name "
             "and scope. At the end of a project session, call append_work_log with a short "
-            "structured summary. Do not store raw chat."
+            "structured summary. Use capture_note or capture_inbox for free-form notes "
+            "in vault/Inbox. Do not store raw chat."
         )
     else:
         instructions += " This connection is read-only."
@@ -268,6 +275,11 @@ def build_mcp_server(
         )
         return _json(events)
 
+    @mcp.tool()
+    def capture_status() -> str:
+        """Return inbox notes waiting for capture and recent indexing errors."""
+        return _json(backend.capture_status("capture_status"))
+
     if can_write:
 
         @mcp.tool()
@@ -363,6 +375,62 @@ def build_mcp_server(
                     "entry_date": entry_date,
                 },
                 "append_work_log",
+            )
+            return _json(result)
+
+        @mcp.tool()
+        def capture_note(
+            path: str,
+            domain: str | None = None,
+            record_type: str | None = None,
+            sensitivity: str | None = None,
+            confidence: str | None = None,
+            title: str | None = None,
+            record_id: str | None = None,
+            tags: list[str] | None = None,
+            related: list[str] | None = None,
+            dry_run: bool = False,
+        ) -> str:
+            """Capture one free-form note from vault/Inbox into a valid PIR record."""
+            result = backend.capture_note(
+                {
+                    "path": path,
+                    "domain": domain,
+                    "record_type": record_type,
+                    "sensitivity": sensitivity,
+                    "confidence": confidence,
+                    "title": title,
+                    "record_id": record_id,
+                    "tags": tags or [],
+                    "related": related or [],
+                    "dry_run": dry_run,
+                },
+                "capture_note",
+            )
+            return _json(result)
+
+        @mcp.tool()
+        def capture_inbox(
+            domain: str | None = None,
+            record_type: str | None = None,
+            sensitivity: str | None = None,
+            confidence: str | None = None,
+            tags: list[str] | None = None,
+            related: list[str] | None = None,
+            dry_run: bool = False,
+        ) -> str:
+            """Capture every note in vault/Inbox. Failed notes stay in place."""
+            result = backend.capture_inbox(
+                {
+                    "domain": domain,
+                    "record_type": record_type,
+                    "sensitivity": sensitivity,
+                    "confidence": confidence,
+                    "tags": tags or [],
+                    "related": related or [],
+                    "dry_run": dry_run,
+                },
+                "capture_inbox",
             )
             return _json(result)
 

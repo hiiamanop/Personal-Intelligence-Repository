@@ -157,6 +157,21 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()
 
+    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/capture/note", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        response = self._post("/capture/inbox", payload, tool)
+        response.raise_for_status()
+        return response.json()
+
+    def capture_status(self, tool: str) -> dict[str, Any]:
+        response = self._get("/capture/status", {}, tool)
+        response.raise_for_status()
+        return response.json()
+
     def _headers(self, tool: str) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.token}",

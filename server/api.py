@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
-from contextlib import asynccontextmanager
+import logging
+from contextlib import asynccontextmanager, suppress
+from dataclasses import asdict
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, Request
 
 from . import __version__
 from .auth import BearerAuthMiddleware, load_or_create_token
+from .capture import (
+    CaptureError,
+    capture_inbox,
+    capture_note,
+    capture_status,
+    refresh_inbox_dashboard,
+)
 from .config import Settings, get_settings
 from .db import Database
 from .evidence import (
@@ -31,6 +41,11 @@ from .memory import (
     MemoryService,
 )
 from .models import (
+    CaptureBatchResponse,
+    CaptureInboxRequest,
+    CaptureNoteRequest,
+    CaptureNoteResponse,
+    CaptureStatusResponse,
     EvidenceFetchRequest,
     EvidenceFetchResponse,
     EvidenceReferenceRequest,
@@ -63,6 +78,8 @@ from .projects import (
 from .retrieval import Retriever
 from .watcher import start_watcher
 
+logger = logging.getLogger(__name__)
+
 
 def _audit_request(request: Request, db: Database, details: dict) -> None:
     tool = request.headers.get("x-pir-tool")
@@ -94,7 +111,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         db = Database(active.db_path)
         db.initialize()
         indexer = Indexer(active.vault_path, db)
-        indexer.sync()
+        stats = indexer.sync()
+        if stats.errors:
+            logger.warning("index sync reported %d errors", len(stats.errors))
+        try:
+            refresh_inbox_dashboard(active.vault_path, db, indexer)
+        except Exception:
+            logger.exception("failed to refresh the inbox dashboard")
         retriever = Retriever(db)
         memory = MemoryService(active.vault_path, db, indexer)
         provider = BingRssProvider() if active.search_provider == "bing" else NullProvider()
@@ -123,10 +146,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.evidence = evidence
         app.state.observer = observer
 
+        reconcile_task: asyncio.Task | None = None
+        if active.reconcile_interval_seconds > 0:
+
+            async def reconcile_loop() -> None:
+                while True:
+                    await asyncio.sleep(active.reconcile_interval_seconds)
+                    try:
+                        sync_stats = await asyncio.to_thread(indexer.sync)
+                        if sync_stats.errors or sync_stats.indexed or sync_stats.deleted:
+                            await asyncio.to_thread(
+                                refresh_inbox_dashboard,
+                                active.vault_path,
+                                db,
+                                indexer,
+                            )
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        logger.exception("periodic reconciliation failed")
+
+            reconcile_task = asyncio.create_task(reconcile_loop())
+
         async with mcp.session_manager.run():
             try:
                 yield
             finally:
+                if reconcile_task is not None:
+                    reconcile_task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await reconcile_task
                 if observer is not None:
                     observer.stop()
                     observer.join(timeout=5)
@@ -153,6 +202,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         observer = app.state.observer
         record_count = db.record_count()
         last_indexed = db.get_meta("last_indexed_at")
+        last_sync_at = db.get_meta("last_sync_at")
+        raw_errors = db.get_meta("last_sync_errors")
+        try:
+            index_errors = len(json.loads(raw_errors)) if raw_errors else 0
+        except (TypeError, ValueError):
+            index_errors = 1 if raw_errors else 0
         watcher_running = bool(observer is not None and observer.is_alive())
         status = "ok" if app.state.settings.vault_path.is_dir() else "degraded"
         return HealthResponse(
@@ -163,6 +218,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             watcher_running=watcher_running,
             mcp_ready=app.state.mcp is not None,
             last_indexed_at=last_indexed,
+            last_sync_at=last_sync_at,
+            index_errors=index_errors,
             version=__version__,
         )
 
@@ -502,6 +559,81 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             title=result.title,
             version=result.version,
             dashboard_path=result.dashboard_path,
+        )
+
+    @app.post("/capture/note", response_model=CaptureNoteResponse)
+    def capture_note_route(
+        payload: CaptureNoteRequest,
+        request: Request,
+    ) -> CaptureNoteResponse:
+        try:
+            result = capture_note(
+                app.state.settings.vault_path,
+                app.state.db,
+                app.state.indexer,
+                path=payload.path,
+                domain=payload.domain,
+                record_type=payload.record_type,
+                sensitivity=payload.sensitivity,
+                confidence=payload.confidence,
+                title=payload.title,
+                record_id=payload.record_id,
+                tags=payload.tags,
+                related=payload.related,
+                dry_run=payload.dry_run,
+                actor="owner",
+            )
+        except CaptureError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(request, app.state.db, {"source": result.source, "record_id": result.record_id})
+        return CaptureNoteResponse(**asdict(result))
+
+    @app.post("/capture/inbox", response_model=CaptureBatchResponse)
+    def capture_inbox_route(
+        payload: CaptureInboxRequest,
+        request: Request,
+    ) -> CaptureBatchResponse:
+        result = capture_inbox(
+            app.state.settings.vault_path,
+            app.state.db,
+            app.state.indexer,
+            domain=payload.domain,
+            record_type=payload.record_type,
+            sensitivity=payload.sensitivity,
+            confidence=payload.confidence,
+            tags=payload.tags,
+            related=payload.related,
+            dry_run=payload.dry_run,
+            actor="owner",
+        )
+        _audit_request(
+            request,
+            app.state.db,
+            {
+                "captured": len(result.captured),
+                "failed": len(result.failed),
+                "skipped": len(result.skipped),
+            },
+        )
+        return CaptureBatchResponse(
+            captured=[CaptureNoteResponse(**asdict(item)) for item in result.captured],
+            failed=[CaptureNoteResponse(**asdict(item)) for item in result.failed],
+            skipped=[CaptureNoteResponse(**asdict(item)) for item in result.skipped],
+        )
+
+    @app.get("/capture/status", response_model=CaptureStatusResponse)
+    def capture_status_route(
+        refresh: bool = False,
+        force: bool = False,
+    ) -> CaptureStatusResponse:
+        return CaptureStatusResponse(
+            **capture_status(
+                app.state.settings.vault_path,
+                app.state.db,
+                app.state.indexer,
+                refresh=refresh,
+                force=force,
+            )
         )
 
     @app.post("/reindex", response_model=ReindexResponse)

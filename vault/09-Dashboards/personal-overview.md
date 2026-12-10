@@ -6,8 +6,8 @@ record_type: dashboard
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: 2026-12-09
-last_verified: 2026-12-09
+updated: 2026-12-10
+last_verified: 2026-12-10
 review_after: null
 sensitivity: private
 sources:
@@ -19,10 +19,11 @@ related:
   - preferences-work-and-tooling
   - project-pir
   - dashboard-project-register
+  - dashboard-inbox
 tags:
   - dashboard
   - navigation
-version: 2
+version: 3
 ---
 
 # Personal Overview
@@ -50,6 +51,8 @@ Ahmad is building a 6–12 month learning portfolio for Principal Software Engin
 ## Dashboards
 
 - [[active-projects]]
+- [[project-register]]
+- [[inbox]]
 - [[research-log]]
 - [[evaluation-lab]]
 

@@ -1,0 +1,6 @@
+{
+  "folder": "Inbox/Daily",
+  "format": "YYYY-MM-DD",
+  "template": "Templates/quick-capture",
+  "autorun": false
+}

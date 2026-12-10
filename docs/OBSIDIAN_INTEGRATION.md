@@ -10,6 +10,8 @@ The initial layout follows the PIR domains. Folders are created when they have r
 
 ```text
 vault/
+├── Inbox/
+│   └── Daily/
 ├── 00-Identity/
 ├── 01-Cognition/
 ├── 02-Communication/
@@ -25,7 +27,21 @@ vault/
 └── Templates/
 ```
 
-The `Templates/` folder contains the standard record templates. Obsidian's template plugin or Templater can use them.
+The `Templates/` folder contains the standard record templates. Obsidian's native Templates plugin points to it through `.obsidian/templates.json`. The native Daily Notes plugin writes to `Inbox/Daily/` through `.obsidian/daily-notes.json`.
+
+## Inbox capture
+
+Obsidian produces free-form Markdown. PIR records require valid frontmatter and a domain path. The inbox is the bridge between the two.
+
+1. Write a note in `Inbox/`.
+2. Run `pir capture note "Inbox/my-note.md"` or `pir capture all`.
+3. PIR writes the frontmatter, moves the note to the correct domain folder, indexes it, and removes the inbox source.
+4. The body is preserved.
+5. Failed notes stay in the inbox with a clear reason.
+
+`Inbox/` is skipped by the indexer until capture. The generated dashboard at `09-Dashboards/inbox.md` lists waiting notes and indexing errors.
+
+User-authored notes start as `unverified` and `pending`. They are not agent proposals and do not require memory approval. The owner can review or edit them later.
 
 ## Markdown and frontmatter
 

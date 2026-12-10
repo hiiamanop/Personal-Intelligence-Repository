@@ -223,6 +223,37 @@ def test_project_endpoint(tmp_path: Path) -> None:
         assert duplicate.status_code == 400
 
 
+def test_capture_endpoints(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    inbox = settings.vault_path / "Inbox"
+    inbox.mkdir(parents=True)
+    (inbox / "note.md").write_text("# Captured Note\n\nBody.\n", encoding="utf-8")
+
+    app = create_app(settings)
+    with TestClient(app) as client:
+        unauthorized = client.get("/capture/status")
+        assert unauthorized.status_code == 401
+
+        status = client.get("/capture/status", headers=AUTH)
+        assert status.status_code == 200
+        assert status.json()["inbox_count"] == 1
+
+        captured = client.post(
+            "/capture/note",
+            json={"path": "note.md"},
+            headers=AUTH,
+        )
+        assert captured.status_code == 200
+        payload = captured.json()
+        assert payload["status"] == "captured"
+        assert payload["path"].startswith("03-Knowledge/")
+        assert not (inbox / "note.md").exists()
+
+        after = client.get("/capture/status", headers=AUTH)
+        assert after.status_code == 200
+        assert after.json()["inbox_count"] == 0
+
+
 def test_project_attention_endpoint(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)
     app = create_app(settings)

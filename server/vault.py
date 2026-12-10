@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from .constants import DOMAINS, RECORD_TYPES
 from .models import VaultRecord
 
-SKIP_PARTS = {".obsidian", ".trash", "Templates"}
+SKIP_PARTS = {".obsidian", ".trash", "Templates", "Inbox"}
 
 
 class VaultRecordError(Exception):

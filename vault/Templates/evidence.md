@@ -1,13 +1,14 @@
 ---
-id: evidence-example
-title: Example Evidence
+id: evidence-{{date:YYYYMMDDHHmmss}}
+title: "{{title}}"
 domain: 08-Evidence
 record_type: evidence
-confidence: confirmed
-verification: verified-source
-created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+confidence: unverified
+verification: retrieved-source
+created: {{date:YYYY-MM-DD}}
+updated: {{date:YYYY-MM-DD}}
+last_verified: {{date:YYYY-MM-DD}}
+review_after: null
 sensitivity: general
 sources: []
 related: []
@@ -15,26 +16,22 @@ tags: [evidence]
 version: 1
 ---
 
-# Claim
+# {{title}}
+
+## Claim
 
 The claim being supported.
 
-# Source
+## Source
 
-Title, publisher, author, URL, publication date, and retrieval date.
+- URL
+- Publisher
+- Retrieved {{date:YYYY-MM-DD}}
 
-# Finding
+## Finding
 
-The relevant excerpt or finding. Keep it separate from interpretation.
+What the source says.
 
-# Reliability
+## Interpretation
 
-Primary, secondary, or community. High, medium, low, or unknown.
-
-# Interpretation
-
-What the finding means for the task.
-
-# Uncertainty
-
-What remains unclear or unverified.
+What it means for the claim. Keep this separate from the finding.

@@ -142,7 +142,7 @@ def iter_records(vault: Path) -> list[Path]:
         relative = path.relative_to(vault)
         if relative.name == "README.md":
             continue
-        if relative.parts and relative.parts[0] == "Templates":
+        if relative.parts and relative.parts[0] in {"Templates", "Inbox"}:
             continue
         if any(part.startswith(".") for part in relative.parts):
             continue

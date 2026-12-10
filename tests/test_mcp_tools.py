@@ -28,6 +28,7 @@ READ_TOOLS = {
     "get_evidence_record",
     "review_pending_memories",
     "get_memory_history",
+    "capture_status",
 }
 
 

@@ -15,6 +15,7 @@ Every completed phase gets a report in this directory. The report is a self-cont
 - `MAINTENANCE-2026-12-09-workflow-hardening.md` documents memory review, Indonesian retrieval evaluation, and project coverage.
 - `MAINTENANCE-2026-12-09-worklog-capture.md` documents project work log capture and the generated project register.
 - `MAINTENANCE-2026-12-10-session-bootstrap.md` documents automatic session bootstrap and capture reminders in OpenCode.
+- `MAINTENANCE-2026-12-10-inbox-capture.md` documents Obsidian inbox capture, index health, and periodic reconciliation.
 - `TEMPLATE.md` is the structure for future reports.
 
 ## Rules

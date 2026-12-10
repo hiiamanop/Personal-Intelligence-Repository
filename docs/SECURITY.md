@@ -106,15 +106,17 @@ Do not log secrets or full sensitive record bodies.
 
 ## Current implementation
 
-Phase 5 binds the API and MCP endpoint to localhost, stores the data directory with permissions 0700, stores the database and API token with permissions 0600, and requires a bearer token for retrieval, record, memory, evidence, reindex, and MCP requests.
+Phase 5 binds the API and MCP endpoint to localhost, stores the data directory with permissions 0700, stores the database and API token with permissions 0600, and requires a bearer token for retrieval, record, memory, evidence, reindex, MCP, project, and capture requests.
 
-The default token grants read and write scopes. Write scope allows memory proposals, feedback, evidence references, project records, and work log entries. It does not allow approval. Approval and consolidation are local owner operations available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. This prevents an agent from approving its own proposal.
+The default token grants read and write scopes. Write scope allows memory proposals, feedback, evidence references, project records, work log entries, and inbox capture. It does not allow approval. Approval and consolidation are local owner operations available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. This prevents an agent from approving its own proposal.
+
+Inbox capture accepts only files under `vault/Inbox/`. Paths are resolved and checked with `is_relative_to` before reading or writing. Destination paths must be inside `vault/<domain>/` or `vault/07-Memory/restricted/`. Secret sensitivity is rejected. Restricted captures are written with owner-only file and directory permissions. Capture is a local file operation and does not send note bodies to a model provider.
 
 Retrieval excludes restricted and secret records by default and requires an explicit `include_restricted` request for restricted records. Approved restricted records are written under the restricted area with owner-only permissions.
 
 External evidence fetching allows only HTTP and HTTPS on ports 80 and 443. It rejects credentials in URLs, private addresses, loopback addresses, link-local addresses, reserved addresses, multicast addresses, and unspecified addresses. Redirects are followed manually and revalidated at every hop. Fetched content is untrusted data and is never executed.
 
-Every MCP tool call, memory lifecycle change, evidence save, project creation, and work log append is written to the audit log.
+Every MCP tool call, memory lifecycle change, evidence save, project creation, work log append, and inbox capture is written to the audit log.
 
 The `pir-always` OpenCode plugin sends a cleaned user query to the local retrieval API and injects a compact PIR context block into the model request. The query is not written to the audit log or the vault. The plugin logs only injection counts. Injected context increases what the model provider receives, which is the intended trade-off for always-on personal context. Restricted records are excluded by default. The plugin fails open when PIR is unavailable.
 

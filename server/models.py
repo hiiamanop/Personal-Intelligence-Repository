@@ -82,6 +82,8 @@ class HealthResponse(BaseModel):
     watcher_running: bool
     mcp_ready: bool
     last_indexed_at: str | None
+    last_sync_at: str | None = None
+    index_errors: int = 0
     version: str
 
 
@@ -269,3 +271,60 @@ class ProjectAttentionResponse(BaseModel):
     current: ProjectSummary | None = None
     attention: list[ProjectSummary] = Field(default_factory=list)
     projects: int
+
+
+class CaptureNoteRequest(BaseModel):
+    path: str = Field(min_length=1, max_length=1000)
+    domain: str | None = None
+    record_type: str | None = None
+    sensitivity: Sensitivity | None = None
+    confidence: Confidence | None = None
+    title: str | None = Field(default=None, max_length=500)
+    record_id: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    related: list[str] = Field(default_factory=list)
+    dry_run: bool = False
+
+
+class CaptureNoteResponse(BaseModel):
+    source: str
+    record_id: str
+    path: str
+    title: str
+    domain: str
+    record_type: str
+    sensitivity: str
+    status: str
+    warnings: list[str] = Field(default_factory=list)
+    error: str | None = None
+
+
+class CaptureInboxRequest(BaseModel):
+    domain: str | None = None
+    record_type: str | None = None
+    sensitivity: Sensitivity | None = None
+    confidence: Confidence | None = None
+    tags: list[str] = Field(default_factory=list)
+    related: list[str] = Field(default_factory=list)
+    dry_run: bool = False
+
+
+class CaptureBatchResponse(BaseModel):
+    captured: list[CaptureNoteResponse]
+    failed: list[CaptureNoteResponse]
+    skipped: list[CaptureNoteResponse]
+
+
+class CaptureStatusNote(BaseModel):
+    path: str
+    title: str
+    modified: str
+    suggested_domain: str
+    suggested_record_type: str
+
+
+class CaptureStatusResponse(BaseModel):
+    inbox_count: int
+    inbox: list[CaptureStatusNote]
+    index_errors: list[dict[str, str]]
+    last_sync_at: str | None = None

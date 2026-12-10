@@ -104,6 +104,34 @@ The command is also available when the dashboard needs a manual refresh.
 
 Agents call the `append_work_log` MCP tool with the same fields. The entry is a structured summary, not a raw chat transcript. The audit log records a `worklog_appended` event.
 
+## Inbox capture
+
+Free-form Obsidian notes live in `vault/Inbox/`. PIR does not index the inbox until a note is captured.
+
+```sh
+uv run pir capture note "Inbox/my-note.md"
+uv run pir capture note "Inbox/my-note.md" --domain 05-Preferences --type preference
+uv run pir capture note "Inbox/my-note.md" --dry-run
+uv run pir capture all
+uv run pir capture status
+```
+
+Capture writes valid frontmatter, moves the note to `vault/<domain>/<record-id>.md`, indexes it, and removes the inbox source. The body is preserved. Failed notes stay in place. The status command refreshes `09-Dashboards/inbox.md`.
+
+User-authored notes start as `confidence: unverified` and `verification: pending`. They do not go through memory approval because they are not agent proposals.
+
+## Index maintenance
+
+The service stores the latest sync result in `index_meta`. The health endpoint exposes `index_errors` and `last_sync_at`.
+
+The service also runs a full reconciliation on `PIR_RECONCILE_INTERVAL_SECONDS`, default 300 seconds. Set the value to zero or less to disable it. The scan runs in a worker thread. If it finds changes or errors, the inbox dashboard is regenerated when its content changes.
+
+```sh
+uv run pir doctor
+uv run pir index
+uv run pir capture status
+```
+
 ## Memory review
 
 Agents can propose memory and feedback candidates. They cannot approve them. The owner reviews candidates with the local CLI.

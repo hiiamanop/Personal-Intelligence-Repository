@@ -51,6 +51,14 @@ Content goes here.
 - `tags` supports navigation and filtering.
 - `version` increments when the meaning of the record changes.
 
+## Inbox and capture
+
+`vault/Inbox/` is a staging area for free-form Obsidian notes. It is not indexed. A note becomes a record through `pir capture note`, `pir capture all`, or the MCP capture tools.
+
+Capture preserves the body and writes the required frontmatter. It adds the source `obsidian:Inbox/<path>`, moves the note to `vault/<domain>/<record-id>.md`, indexes it, and removes the inbox source. Failed notes stay in the inbox.
+
+User-authored notes start as `confidence: unverified` and `verification: pending`. They are not agent memory proposals and do not require owner approval.
+
 ## Domains
 
 | Domain | Purpose |

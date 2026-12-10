@@ -1,13 +1,14 @@
 ---
-id: feedback-example
-title: Example Feedback
+id: feedback-{{date:YYYYMMDDHHmmss}}
+title: "{{title}}"
 domain: 06-Feedback
 record_type: feedback
 confidence: confirmed
 verification: verified-by-owner
-created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+created: {{date:YYYY-MM-DD}}
+updated: {{date:YYYY-MM-DD}}
+last_verified: {{date:YYYY-MM-DD}}
+review_after: null
 sensitivity: private
 sources: []
 related: []
@@ -15,20 +16,12 @@ tags: [feedback]
 version: 1
 ---
 
-# Example Feedback
+# {{title}}
 
 ## Trigger
 
-What the AI did or did not do.
+What happened.
 
-## Feedback
+## Correction
 
-What the owner wants instead.
-
-## Principle
-
-The general rule that follows from the feedback.
-
-## Applied to
-
-Which behaviors, skills, or documents this affects.
+What should change next time.

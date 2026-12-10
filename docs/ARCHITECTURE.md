@@ -88,6 +88,14 @@ The primary human interface. It edits Markdown files directly. The backend does 
 5. It builds a context package with provenance.
 6. The adapter returns the package to the agent.
 
+### Inbox capture path
+
+1. A free-form note sits under `vault/Inbox/` and is not indexed.
+2. The owner runs `pir capture` or an agent calls `capture_note`.
+3. The capture service validates the path, composes valid frontmatter, writes the destination under the domain folder, and indexes it.
+4. The service removes the inbox source only after indexing succeeds.
+5. The service audits a `note_captured` event and refreshes the inbox dashboard.
+
 ### Session bootstrap path
 
 1. OpenCode loads the `pir-always` plugin and checks the PIR health endpoint.
@@ -130,7 +138,8 @@ The first version runs on Ahmad's Mac.
 - One PIR core service starts at login as a macOS LaunchAgent and stays alive.
 - FastAPI listens on localhost only.
 - SQLite lives in a local data directory.
-- The service owns the vault watcher, the index, retrieval, memory, evidence, and the MCP endpoint.
+- The service owns the vault watcher, the index, retrieval, memory, evidence, capture, and the MCP endpoint.
+- The service runs a full vault reconciliation every 300 seconds by default. The interval is configurable and can be disabled.
 - Agents connect to the same MCP endpoint. They do not start their own PIR core.
 - A thin stdio bridge is available for agents that do not support remote MCP.
 - Obsidian opens the vault directory directly.

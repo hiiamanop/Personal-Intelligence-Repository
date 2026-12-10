@@ -1,13 +1,14 @@
 ---
-id: preference-example
-title: Example Preference
+id: preference-{{date:YYYYMMDDHHmmss}}
+title: "{{title}}"
 domain: 05-Preferences
 record_type: preference
 confidence: confirmed
 verification: verified-by-owner
-created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+created: {{date:YYYY-MM-DD}}
+updated: {{date:YYYY-MM-DD}}
+last_verified: {{date:YYYY-MM-DD}}
+review_after: null
 sensitivity: private
 sources: []
 related: []
@@ -15,20 +16,12 @@ tags: [preference]
 version: 1
 ---
 
-# Example Preference
+# {{title}}
 
 ## Preference
 
-A clear statement of what the owner prefers.
-
-## Scope
-
-Where the preference applies and where it does not.
+State the preference.
 
 ## Reason
 
-Why the preference exists, if known.
-
-## Exceptions
-
-Known cases where the preference does not apply.
+Explain why it matters.

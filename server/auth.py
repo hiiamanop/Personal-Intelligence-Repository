@@ -21,6 +21,7 @@ PROTECTED_PREFIXES = (
     "/feedback",
     "/evidence",
     "/projects",
+    "/capture",
 )
 DEFAULT_SCOPES = frozenset({"read", "write"})
 

@@ -23,6 +23,18 @@ This vault is the human-readable source of truth for PIR. Obsidian can open it d
 
 Create a domain folder when it has real content. Do not create empty folders to complete the taxonomy.
 
+## Inbox
+
+`Inbox/` is for free-form notes. PIR does not index this folder until a note is captured.
+
+```sh
+uv run pir capture note "Inbox/my-note.md"
+uv run pir capture all
+uv run pir capture status
+```
+
+Capture writes the required frontmatter, moves the note into its domain folder, indexes it, and removes the inbox source. The body is preserved. Obsidian daily notes write to `Inbox/Daily/` through the vault configuration, and the same capture command handles them.
+
 ## Record format
 
 Every record is a Markdown file with YAML frontmatter. Use the templates in `Templates/` as a starting point. The schema is documented in `docs/DATA_MODEL.md`.
@@ -34,6 +46,8 @@ Restricted notes live in `07-Memory/restricted/`. They are local-only by policy 
 ## Obsidian
 
 Open this directory as an Obsidian vault. The backend does not require Obsidian to be running. Prefer native Obsidian features before adding plugins.
+
+The native Templates plugin points to `Templates/`, and the native Daily Notes plugin writes to `Inbox/Daily/`. `Templates/quick-capture.md` is the fastest way to start a free-form note. Structured templates use `{{title}}` and `{{date}}` so repeated inserts do not collide.
 
 ## Git
 

@@ -6,6 +6,7 @@ import json
 import logging
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .db import Database
@@ -45,6 +46,7 @@ class Indexer:
                 self._index_into(connection, path, stats, seen_ids)
 
             self._set_last_indexed(connection)
+            self._set_sync_stats(connection, stats)
             connection.commit()
 
         return stats
@@ -103,6 +105,7 @@ class Indexer:
                     stats.deleted += 1
 
             self._set_last_indexed(connection)
+            self._set_sync_stats(connection, stats)
             connection.commit()
 
         return stats
@@ -260,6 +263,34 @@ class Indexer:
         connection.execute(
             "INSERT INTO index_meta(key, value) VALUES ('last_indexed_at', datetime('now')) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+        )
+
+    def _set_sync_stats(
+        self,
+        connection: sqlite3.Connection,
+        stats: IndexStats,
+    ) -> None:
+        errors: list[dict[str, str]] = []
+        for item in stats.errors:
+            path, _, message = item.partition(": ")
+            errors.append(
+                {
+                    "path": path or "unknown",
+                    "error": message or item,
+                }
+            )
+        values = {
+            "last_sync_at": datetime.now(timezone.utc).isoformat(),
+            "last_sync_files_seen": str(stats.files_seen),
+            "last_sync_indexed": str(stats.indexed),
+            "last_sync_unchanged": str(stats.unchanged),
+            "last_sync_deleted": str(stats.deleted),
+            "last_sync_errors": json.dumps(errors, ensure_ascii=False),
+        }
+        connection.executemany(
+            "INSERT INTO index_meta(key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            list(values.items()),
         )
 
     def _relative(self, path: Path) -> str | None:

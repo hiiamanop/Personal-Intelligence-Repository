@@ -18,6 +18,9 @@ WRITE_TOOLS = {
     "submit_feedback",
     "save_research_reference",
     "create_project",
+    "append_work_log",
+    "capture_note",
+    "capture_inbox",
 }
 READ_MEMORY_TOOLS = {"review_pending_memories", "get_memory_history"}
 

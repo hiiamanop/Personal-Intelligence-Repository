@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .capture import capture_inbox, capture_note, capture_status
 from .db import Database
 from .evidence import EvidenceService
 from .indexer import Indexer
@@ -232,6 +233,87 @@ class LocalBackend:
             "dashboard_link": result.dashboard_link,
             "repo": result.repo,
         }
+
+    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        if self.runtime.vault_path is None or self.runtime.indexer is None:
+            raise RuntimeError("PIR capture runtime is not initialized.")
+        result = capture_note(
+            self.runtime.vault_path,
+            db,
+            self.runtime.indexer,
+            path=payload["path"],
+            domain=payload.get("domain"),
+            record_type=payload.get("record_type"),
+            sensitivity=payload.get("sensitivity"),
+            confidence=payload.get("confidence"),
+            title=payload.get("title"),
+            record_id=payload.get("record_id"),
+            tags=payload.get("tags") or [],
+            related=payload.get("related") or [],
+            dry_run=bool(payload.get("dry_run", False)),
+            actor="agent",
+        )
+        self._audit(
+            db,
+            tool,
+            {
+                "source": result.source,
+                "record_id": result.record_id,
+                "domain": result.domain,
+                "record_type": result.record_type,
+                "status": result.status,
+            },
+        )
+        return asdict(result)
+
+    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        if self.runtime.vault_path is None or self.runtime.indexer is None:
+            raise RuntimeError("PIR capture runtime is not initialized.")
+        result = capture_inbox(
+            self.runtime.vault_path,
+            db,
+            self.runtime.indexer,
+            domain=payload.get("domain"),
+            record_type=payload.get("record_type"),
+            sensitivity=payload.get("sensitivity"),
+            confidence=payload.get("confidence"),
+            tags=payload.get("tags") or [],
+            related=payload.get("related") or [],
+            dry_run=bool(payload.get("dry_run", False)),
+            actor="agent",
+        )
+        self._audit(
+            db,
+            tool,
+            {
+                "captured": len(result.captured),
+                "failed": len(result.failed),
+                "skipped": len(result.skipped),
+            },
+        )
+        return asdict(result)
+
+    def capture_status(self, tool: str) -> dict[str, Any]:
+        _, db = self._objects()
+        if self.runtime.vault_path is None:
+            raise RuntimeError("PIR capture runtime is not initialized.")
+        result = capture_status(
+            self.runtime.vault_path,
+            db,
+            indexer=self.runtime.indexer,
+            refresh=False,
+        )
+        self._audit(
+            db,
+            tool,
+            {
+                "inbox_count": result["inbox_count"],
+                "index_errors": len(result["index_errors"]),
+            },
+        )
+        return result
 
     def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
         _, db = self._objects()

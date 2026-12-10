@@ -190,3 +190,4 @@ Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluatio
 - `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval evaluation, and project coverage.
 - `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.
 - `reports/MAINTENANCE-2026-12-10-session-bootstrap.md` covers the automatic session bootstrap and capture reminders.
+- `reports/MAINTENANCE-2026-12-10-inbox-capture.md` covers Obsidian inbox capture, index health, and periodic reconciliation.

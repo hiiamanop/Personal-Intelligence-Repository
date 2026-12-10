@@ -16,6 +16,12 @@ from . import __version__
 from .config import Settings, get_settings
 from .db import Database
 from .indexer import Indexer
+from .capture import (
+    CaptureError,
+    capture_inbox,
+    capture_note,
+    capture_status,
+)
 from .memory import MemoryError, MemoryService
 from .projects import (
     ProjectError,
@@ -231,6 +237,69 @@ def command_log(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def command_capture(args: argparse.Namespace, settings: Settings) -> int:
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+
+    if args.capture_command == "note":
+        try:
+            result = capture_note(
+                settings.vault_path,
+                db,
+                indexer,
+                path=args.path,
+                domain=args.domain,
+                record_type=args.record_type,
+                sensitivity=args.sensitivity,
+                confidence=args.confidence,
+                title=args.title,
+                record_id=args.record_id,
+                tags=args.tags,
+                related=args.related,
+                dry_run=args.dry_run,
+                actor="owner",
+            )
+        except CaptureError as exc:
+            print(f"ERROR {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(asdict(result), indent=2))
+        return 0
+
+    if args.capture_command == "all":
+        result = capture_inbox(
+            settings.vault_path,
+            db,
+            indexer,
+            domain=args.domain,
+            record_type=args.record_type,
+            sensitivity=args.sensitivity,
+            confidence=args.confidence,
+            tags=args.tags,
+            related=args.related,
+            dry_run=args.dry_run,
+            actor="owner",
+        )
+        print(json.dumps(asdict(result), indent=2))
+        return 1 if result.failed else 0
+
+    if args.capture_command == "status":
+        indexer.sync()
+        result = capture_status(
+            settings.vault_path,
+            db,
+            indexer,
+            refresh=True,
+            force=True,
+        )
+        print(json.dumps(result, indent=2))
+        return 0
+
+    print("unknown capture command", file=sys.stderr)
+    return 2
+
+
 def command_project(args: argparse.Namespace, settings: Settings) -> int:
     settings.ensure_directories()
     db = Database(settings.db_path)
@@ -359,6 +428,32 @@ def build_parser() -> argparse.ArgumentParser:
     project_attention = project_sub.add_parser("attention")
     project_attention.add_argument("--directory", default=None)
 
+    capture = subparsers.add_parser("capture", help="Capture Obsidian inbox notes")
+    capture_sub = capture.add_subparsers(dest="capture_command", required=True)
+
+    capture_note_command = capture_sub.add_parser("note")
+    capture_note_command.add_argument("path")
+    capture_note_command.add_argument("--domain", default=None)
+    capture_note_command.add_argument("--type", dest="record_type", default=None)
+    capture_note_command.add_argument("--sensitivity", default=None)
+    capture_note_command.add_argument("--confidence", default=None)
+    capture_note_command.add_argument("--title", default=None)
+    capture_note_command.add_argument("--id", dest="record_id", default=None)
+    capture_note_command.add_argument("--tag", dest="tags", action="append", default=[])
+    capture_note_command.add_argument("--related", action="append", default=[])
+    capture_note_command.add_argument("--dry-run", action="store_true")
+
+    capture_all = capture_sub.add_parser("all")
+    capture_all.add_argument("--domain", default=None)
+    capture_all.add_argument("--type", dest="record_type", default=None)
+    capture_all.add_argument("--sensitivity", default=None)
+    capture_all.add_argument("--confidence", default=None)
+    capture_all.add_argument("--tag", dest="tags", action="append", default=[])
+    capture_all.add_argument("--related", action="append", default=[])
+    capture_all.add_argument("--dry-run", action="store_true")
+
+    capture_sub.add_parser("status")
+
     log = subparsers.add_parser("log", help="Append a work log entry to a project")
     log_sub = log.add_subparsers(dest="log_command", required=True)
 
@@ -396,6 +491,8 @@ def main(argv: list[str] | None = None) -> int:
         return command_project(args, settings)
     if args.command == "log":
         return command_log(args, settings)
+    if args.command == "capture":
+        return command_capture(args, settings)
 
     parser.error("unknown command")
     return 2
