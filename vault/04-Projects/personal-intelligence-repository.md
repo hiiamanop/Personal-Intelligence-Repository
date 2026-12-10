@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 7
+version: 8
 ---
 
 # Personal Intelligence Repository
@@ -36,7 +36,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture is part of every project session. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture and Obsidian inbox capture are active. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
 
 ## Architecture decisions
 
@@ -92,6 +92,28 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-10 — Obsidian inbox capture
+
+- Goal. Turn free-form Obsidian notes into valid PIR records and make indexing gaps visible.
+- Actions.
+  - Added vault/Inbox, pir capture note, pir capture all, and pir capture status.
+  - Added capture_note, capture_inbox, and capture_status MCP tools plus HTTP routes.
+  - Added the generated inbox dashboard, last-sync error storage, health fields, and periodic reconciliation.
+  - Configured native Obsidian Templates and Daily Notes, and added dynamic templates.
+  - Added the capture spec, tests, and maintenance report.
+- Decisions.
+  - Keep Inbox outside the index until capture.
+  - Treat user-authored notes as unverified and pending.
+  - Default to knowledge records and allow overrides.
+  - Write the destination before removing the source.
+- Evidence.
+  - 69 tests passed.
+  - 22 records validated with no errors.
+  - The service runs version 0.11.0 with index_errors at zero and last_sync_at set.
+  - A temporary note was detected by the plugin as PIR inbox 1 notes waiting for capture.
+  - Commit bec1e39 is pushed to main.
+- Next. Use Inbox for free-form notes and capture them regularly.
 
 ### 2026-12-10 — Watcher atomic replace fix
 
