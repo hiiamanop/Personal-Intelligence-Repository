@@ -39,6 +39,17 @@ User-authored notes start as `confidence: unverified` and `verification: pending
 
 Defaults are `03-Knowledge`, `knowledge`, `private`. The owner can override domain, type, sensitivity, confidence, title, id, tags, and related records.
 
+## Automatic capture
+
+Capture runs automatically in two places.
+
+- The PIR service captures stable inbox notes on startup when `auto_capture_inbox` is enabled. The default minimum age is 60 seconds.
+- The OpenCode plugin captures stable inbox notes when it loads and when a new session is created.
+
+The automatic path skips notes modified within the minimum age and today's daily note under `Inbox/Daily/`. Older daily notes are captured as `07-Memory` memory records. Failed notes stay in the inbox and appear in the dashboard.
+
+The plugin reports auto-captured notes in the session bootstrap. Manual capture remains available for notes that are still being written or need explicit metadata.
+
 ## Inbox dashboard
 
 `09-Dashboards/inbox.md` lists notes waiting for capture with their suggested destination. It also lists the last indexing errors and the capture commands. The dashboard is generated when the inbox has notes or when there are indexing errors. It is not edited by hand.
@@ -70,15 +81,18 @@ Obsidian's native Daily Notes plugin writes to `Inbox/Daily/` using the quick ca
 
 ## Verification
 
-- The test suite passed with 69 tests.
-- The capture tests cover plain notes, existing frontmatter, overrides, dry run, path rejection, restricted permissions, partial batch failure, status, dashboard refresh, and sync error storage.
+- The test suite passed with 71 tests.
+- The capture tests cover plain notes, existing frontmatter, overrides, dry run, path rejection, restricted permissions, partial batch failure, status, dashboard refresh, sync error storage, recent-note skipping, and current-day daily note skipping.
+- Automatic capture is covered by the minimum-age and daily-note tests.
 - The API tests cover capture authentication, status, and a capture round trip.
 - The MCP test covers `capture_status` and `capture_note`.
 - A temporary CLI vault captured a note to `03-Knowledge/knowledge-cli-capture.md` and preserved the body.
 - `pir project audit` remains clean.
-- The service restarted at version 0.11.0 with 22 records, the watcher running, MCP ready, and `index_errors` at zero.
-- A temporary inbox note made the OpenCode plugin log `PIR inbox 1 notes waiting for capture`.
-- The temporary note and the test session were removed after verification.
+- The service restarted at version 0.12.0 with 22 records, the watcher running, MCP ready, and `index_errors` at zero.
+- A temporary service with a stable note auto-captured it on startup and logged `auto-captured 1 inbox notes`. Today's daily note stayed in `Inbox/Daily/`.
+- The OpenCode plugin auto-captured a stable note on session creation and logged `PIR auto-captured 1 notes`.
+- A temporary inbox note made the OpenCode plugin log `PIR inbox 1 notes waiting for capture` before auto-capture was enabled.
+- The temporary records, notes, and test sessions were removed after verification.
 
 ## Decisions
 
@@ -88,6 +102,7 @@ Obsidian's native Daily Notes plugin writes to `Inbox/Daily/` using the quick ca
 - Write the destination before deleting the source. A failed index leaves the source in place.
 - Generate the inbox dashboard only when there is content or an indexing error. An empty dashboard would add noise.
 - Run reconciliation in a worker thread. The synchronous indexer must not block the event loop.
+- Skip notes modified within the minimum age and today's daily note in automatic capture. Stable notes are captured, active notes are not.
 
 ## Boundaries
 
@@ -97,6 +112,7 @@ Obsidian's native Daily Notes plugin writes to `Inbox/Daily/` using the quick ca
 - No remote capture.
 - The inbox dashboard is derived data. Do not edit the table by hand.
 - The periodic scan is a safety net, not a replacement for the watcher.
+- Automatic capture is conservative. It does not capture a note that is still being written, and it does not move today's daily note.
 
 ## Next
 

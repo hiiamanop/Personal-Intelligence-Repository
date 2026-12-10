@@ -144,6 +144,23 @@ The health endpoint adds `index_errors` and `last_sync_at`.
 - After a scan with changes or errors, the service regenerates the inbox dashboard if its content changed.
 - The project register is not regenerated on every scan. It remains event-driven and manually refreshable.
 
+## Automatic capture
+
+Capture runs automatically in two places.
+
+- The PIR service captures stable inbox notes on startup when `auto_capture_inbox` is enabled. The environment variables are `PIR_AUTO_CAPTURE_INBOX` and `PIR_AUTO_CAPTURE_MIN_AGE_SECONDS`.
+- The OpenCode plugin captures stable inbox notes when it loads and when a new session is created. The plugin options are `autoCaptureInbox` and `autoCaptureMinAgeSeconds`.
+
+The automatic path uses these safeguards.
+
+- A note modified within the last 60 seconds is skipped. The default is configurable.
+- Today's daily note under `Inbox/Daily/` is skipped because it is still active. Older daily notes are captured.
+- Daily notes default to `07-Memory` and `memory` instead of `03-Knowledge`.
+- Failed notes stay in the inbox and appear in the dashboard.
+- The plugin reports what it auto-captured in the session bootstrap.
+
+Manual capture remains available for notes that are still being written or need explicit metadata.
+
 ## Inbox dashboard
 
 Path is `vault/09-Dashboards/inbox.md`.

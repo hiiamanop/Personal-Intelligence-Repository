@@ -278,6 +278,7 @@ def command_capture(args: argparse.Namespace, settings: Settings) -> int:
             confidence=args.confidence,
             tags=args.tags,
             related=args.related,
+            min_age_seconds=args.min_age_seconds,
             dry_run=args.dry_run,
             actor="owner",
         )
@@ -450,6 +451,7 @@ def build_parser() -> argparse.ArgumentParser:
     capture_all.add_argument("--confidence", default=None)
     capture_all.add_argument("--tag", dest="tags", action="append", default=[])
     capture_all.add_argument("--related", action="append", default=[])
+    capture_all.add_argument("--min-age-seconds", type=int, default=0)
     capture_all.add_argument("--dry-run", action="store_true")
 
     capture_sub.add_parser("status")

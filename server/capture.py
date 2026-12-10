@@ -7,6 +7,8 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -45,6 +47,7 @@ TYPE_PREFIXES = {
     "decision": "decision",
     "standard": "standard",
 }
+CAPTURE_LOCK = threading.Lock()
 
 
 class CaptureError(Exception):
@@ -187,14 +190,68 @@ def capture_inbox(
     confidence: str | None = None,
     tags: list[str] | None = None,
     related: list[str] | None = None,
+    min_age_seconds: int = 0,
     dry_run: bool = False,
     actor: str = "owner",
+) -> CaptureBatchResult:
+    with CAPTURE_LOCK:
+        return _capture_inbox_locked(
+            vault_path,
+            db,
+            indexer,
+            domain=domain,
+            record_type=record_type,
+            sensitivity=sensitivity,
+            confidence=confidence,
+            tags=tags,
+            related=related,
+            min_age_seconds=min_age_seconds,
+            dry_run=dry_run,
+            actor=actor,
+        )
+
+
+def _capture_inbox_locked(
+    vault_path: Path,
+    db: Database,
+    indexer: Indexer,
+    domain: str | None,
+    record_type: str | None,
+    sensitivity: str | None,
+    confidence: str | None,
+    tags: list[str] | None,
+    related: list[str] | None,
+    min_age_seconds: int,
+    dry_run: bool,
+    actor: str,
 ) -> CaptureBatchResult:
     captured: list[CaptureResult] = []
     failed: list[CaptureResult] = []
     skipped: list[CaptureResult] = []
+    today = date.today().isoformat()
+    now = time.time()
 
     for source in iter_inbox_files(vault_path):
+        if _is_active_daily_note(vault_path, source, today):
+            skipped.append(
+                _skipped(
+                    vault_path,
+                    source,
+                    "today's daily note is still active",
+                )
+            )
+            continue
+        if min_age_seconds > 0:
+            age = now - source.stat().st_mtime
+            if age < min_age_seconds:
+                skipped.append(
+                    _skipped(
+                        vault_path,
+                        source,
+                        f"modified less than {min_age_seconds} seconds ago",
+                    )
+                )
+                continue
         try:
             result = capture_note(
                 vault_path,
@@ -212,34 +269,10 @@ def capture_inbox(
             )
             captured.append(result)
         except CaptureError as exc:
-            failed.append(
-                CaptureResult(
-                    source=_relative(vault_path, source),
-                    record_id="",
-                    path="",
-                    title=source.stem,
-                    domain="",
-                    record_type="",
-                    sensitivity="",
-                    status="failed",
-                    error=str(exc),
-                )
-            )
+            failed.append(_failed(vault_path, source, str(exc)))
         except Exception as exc:
             logger.exception("failed to capture %s", source)
-            failed.append(
-                CaptureResult(
-                    source=_relative(vault_path, source),
-                    record_id="",
-                    path="",
-                    title=source.stem,
-                    domain="",
-                    record_type="",
-                    sensitivity="",
-                    status="failed",
-                    error=str(exc),
-                )
-            )
+            failed.append(_failed(vault_path, source, str(exc)))
 
     if not dry_run:
         try:
@@ -278,11 +311,16 @@ def inbox_notes(vault_path: Path) -> list[InboxNote]:
         text = path.read_text(encoding="utf-8")
         data, body, _ = _parse_optional_frontmatter(text)
         title = _title(path, data, body)
-        domain = data.get("domain") if data.get("domain") in DOMAINS else DEFAULT_DOMAIN
+        default_domain, default_type = _defaults_for_path(vault_path, path)
+        domain = (
+            data.get("domain")
+            if data.get("domain") in DOMAINS
+            else default_domain
+        )
         record_type = (
             data.get("record_type")
             if data.get("record_type") in RECORD_TYPES
-            else DEFAULT_RECORD_TYPE
+            else default_type
         )
         notes.append(
             InboxNote(
@@ -479,14 +517,15 @@ def _build_plan(
 ) -> CapturePlan:
     text = source.read_text(encoding="utf-8")
     data, body, warnings = _parse_optional_frontmatter(text)
+    default_domain, default_type = _defaults_for_path(vault_path, source)
 
     final_domain = domain or data.get("domain")
     if final_domain not in DOMAINS:
-        final_domain = DEFAULT_DOMAIN
+        final_domain = default_domain
 
     final_type = record_type or data.get("record_type")
     if final_type not in RECORD_TYPES:
-        final_type = DEFAULT_RECORD_TYPE
+        final_type = default_type
 
     final_confidence = confidence or data.get("confidence")
     if final_confidence not in CONFIDENCE_LEVELS:
@@ -677,6 +716,54 @@ def _result(plan: CapturePlan, status: str, error: str | None = None) -> Capture
         warnings=list(plan.warnings),
         error=error,
     )
+
+
+def _failed(vault_path: Path, source: Path, error: str) -> CaptureResult:
+    return CaptureResult(
+        source=_relative(vault_path, source),
+        record_id="",
+        path="",
+        title=source.stem,
+        domain="",
+        record_type="",
+        sensitivity="",
+        status="failed",
+        error=error,
+    )
+
+
+def _skipped(vault_path: Path, source: Path, reason: str) -> CaptureResult:
+    return CaptureResult(
+        source=_relative(vault_path, source),
+        record_id="",
+        path="",
+        title=source.stem,
+        domain="",
+        record_type="",
+        sensitivity="",
+        status="skipped",
+        error=reason,
+    )
+
+
+def _is_active_daily_note(vault_path: Path, source: Path, today: str) -> bool:
+    try:
+        relative = source.relative_to(vault_path / INBOX_DIR).as_posix()
+    except ValueError:
+        return False
+    if not relative.startswith("Daily/"):
+        return False
+    return source.stem == today
+
+
+def _defaults_for_path(vault_path: Path, source: Path) -> tuple[str, str]:
+    try:
+        relative = source.relative_to(vault_path / INBOX_DIR).as_posix()
+    except ValueError:
+        return DEFAULT_DOMAIN, DEFAULT_RECORD_TYPE
+    if relative.startswith("Daily/"):
+        return "07-Memory", "memory"
+    return DEFAULT_DOMAIN, DEFAULT_RECORD_TYPE
 
 
 def _cell(text: str) -> str:

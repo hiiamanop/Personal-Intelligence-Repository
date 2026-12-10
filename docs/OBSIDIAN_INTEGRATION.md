@@ -41,6 +41,8 @@ Obsidian produces free-form Markdown. PIR records require valid frontmatter and 
 
 `Inbox/` is skipped by the indexer until capture. The generated dashboard at `09-Dashboards/inbox.md` lists waiting notes and indexing errors.
 
+Capture also runs automatically when PIR starts and when a new OpenCode session is created. The automatic path skips notes modified within the last 60 seconds and skips today's daily note. Older daily notes are captured as `07-Memory` memory records.
+
 User-authored notes start as `unverified` and `pending`. They are not agent proposals and do not require memory approval. The owner can review or edit them later.
 
 ## Markdown and frontmatter

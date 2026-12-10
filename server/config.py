@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     port: int = 8765
     watcher_enabled: bool = True
     reconcile_interval_seconds: int = 300
+    auto_capture_inbox: bool = True
+    auto_capture_min_age_seconds: int = 60
     log_level: str = "INFO"
     api_token: str | None = None
     search_provider: str = "bing"

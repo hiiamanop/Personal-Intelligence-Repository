@@ -281,6 +281,7 @@ class LocalBackend:
             confidence=payload.get("confidence"),
             tags=payload.get("tags") or [],
             related=payload.get("related") or [],
+            min_age_seconds=int(payload.get("min_age_seconds", 0)),
             dry_run=bool(payload.get("dry_run", False)),
             actor="agent",
         )

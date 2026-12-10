@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import os
 import stat
+import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -187,6 +190,49 @@ def test_capture_all_reports_partial_failure(tmp_path: Path) -> None:
     assert len(result.failed) == 1
     assert "already exists" in (result.failed[0].error or "")
     assert (vault / "Inbox" / "bad.md").exists()
+
+
+def test_capture_all_skips_recent_notes(tmp_path: Path) -> None:
+    db, indexer, vault = make_store(tmp_path)
+    recent = vault / "Inbox" / "recent.md"
+    old = vault / "Inbox" / "old.md"
+    recent.write_text("# Recent\n\nStill editing.\n", encoding="utf-8")
+    old.write_text("# Old\n\nReady.\n", encoding="utf-8")
+    now = time.time()
+    os.utime(recent, (now, now))
+    os.utime(old, (now - 120, now - 120))
+
+    result = capture_inbox(vault, db, indexer, min_age_seconds=60)
+
+    assert len(result.captured) == 1
+    assert result.captured[0].source == "Inbox/old.md"
+    assert len(result.skipped) == 1
+    assert result.skipped[0].source == "Inbox/recent.md"
+    assert "modified less than 60 seconds" in (result.skipped[0].error or "")
+    assert recent.exists()
+    assert not old.exists()
+
+
+def test_capture_all_skips_todays_daily_note(tmp_path: Path) -> None:
+    db, indexer, vault = make_store(tmp_path)
+    daily = vault / "Inbox" / "Daily"
+    daily.mkdir(parents=True)
+    today = daily / f"{date.today().isoformat()}.md"
+    yesterday = daily / f"{(date.today() - timedelta(days=1)).isoformat()}.md"
+    today.write_text("# Today\n\nStill writing.\n", encoding="utf-8")
+    yesterday.write_text("# Yesterday\n\nDone.\n", encoding="utf-8")
+
+    result = capture_inbox(vault, db, indexer)
+
+    assert len(result.skipped) == 1
+    assert result.skipped[0].source == f"Inbox/Daily/{date.today().isoformat()}.md"
+    assert len(result.captured) == 1
+    captured = result.captured[0]
+    assert captured.domain == "07-Memory"
+    assert captured.record_type == "memory"
+    assert captured.path.startswith("07-Memory/memory-")
+    assert today.exists()
+    assert not yesterday.exists()
 
 
 def test_capture_status_and_inbox_dashboard(tmp_path: Path) -> None:

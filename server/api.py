@@ -118,6 +118,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             refresh_inbox_dashboard(active.vault_path, db, indexer)
         except Exception:
             logger.exception("failed to refresh the inbox dashboard")
+        if active.auto_capture_inbox:
+            try:
+                auto_result = await asyncio.to_thread(
+                    capture_inbox,
+                    active.vault_path,
+                    db,
+                    indexer,
+                    min_age_seconds=active.auto_capture_min_age_seconds,
+                    actor="service",
+                )
+                if auto_result.captured:
+                    logger.info(
+                        "auto-captured %d inbox notes",
+                        len(auto_result.captured),
+                    )
+                if auto_result.failed:
+                    logger.warning(
+                        "inbox auto-capture failed for %d notes",
+                        len(auto_result.failed),
+                    )
+            except Exception:
+                logger.exception("inbox auto-capture failed")
         retriever = Retriever(db)
         memory = MemoryService(active.vault_path, db, indexer)
         provider = BingRssProvider() if active.search_provider == "bing" else NullProvider()
@@ -566,6 +588,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payload: CaptureNoteRequest,
         request: Request,
     ) -> CaptureNoteResponse:
+        actor = "agent" if request.headers.get("x-pir-tool") else "owner"
         try:
             result = capture_note(
                 app.state.settings.vault_path,
@@ -581,7 +604,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 tags=payload.tags,
                 related=payload.related,
                 dry_run=payload.dry_run,
-                actor="owner",
+                actor=actor,
             )
         except CaptureError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -593,6 +616,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payload: CaptureInboxRequest,
         request: Request,
     ) -> CaptureBatchResponse:
+        actor = "agent" if request.headers.get("x-pir-tool") else "owner"
         result = capture_inbox(
             app.state.settings.vault_path,
             app.state.db,
@@ -603,8 +627,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             confidence=payload.confidence,
             tags=payload.tags,
             related=payload.related,
+            min_age_seconds=payload.min_age_seconds,
             dry_run=payload.dry_run,
-            actor="owner",
+            actor=actor,
         )
         _audit_request(
             request,

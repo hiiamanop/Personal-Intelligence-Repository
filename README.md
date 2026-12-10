@@ -202,6 +202,8 @@ User-authored notes start as `confidence: unverified` and `verification: pending
 
 `09-Dashboards/inbox.md` lists waiting notes and indexing errors. The native Obsidian Templates plugin points to `Templates/`, and Daily Notes write to `Inbox/Daily/`.
 
+Capture runs automatically when PIR starts and when a new OpenCode session is created. Notes modified within the last 60 seconds are skipped, and today's daily note stays in `Inbox/Daily/`. Older daily notes are captured into `07-Memory`. Configure the plugin with `autoCaptureInbox` and `autoCaptureMinAgeSeconds` when needed.
+
 The service reconciles the vault every 300 seconds by default. Configure it with `PIR_RECONCILE_INTERVAL_SECONDS`. The health endpoint reports `index_errors` and `last_sync_at`.
 
 Agents can call `capture_note`, `capture_inbox`, and `capture_status` through MCP.

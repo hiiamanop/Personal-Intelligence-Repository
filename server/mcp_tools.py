@@ -417,9 +417,10 @@ def build_mcp_server(
             confidence: str | None = None,
             tags: list[str] | None = None,
             related: list[str] | None = None,
+            min_age_seconds: int = 0,
             dry_run: bool = False,
         ) -> str:
-            """Capture every note in vault/Inbox. Failed notes stay in place."""
+            """Capture every stable note in vault/Inbox. Failed notes stay in place."""
             result = backend.capture_inbox(
                 {
                     "domain": domain,
@@ -428,6 +429,7 @@ def build_mcp_server(
                     "confidence": confidence,
                     "tags": tags or [],
                     "related": related or [],
+                    "min_age_seconds": min_age_seconds,
                     "dry_run": dry_run,
                 },
                 "capture_inbox",

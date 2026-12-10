@@ -118,6 +118,10 @@ uv run pir capture status
 
 Capture writes valid frontmatter, moves the note to `vault/<domain>/<record-id>.md`, indexes it, and removes the inbox source. The body is preserved. Failed notes stay in place. The status command refreshes `09-Dashboards/inbox.md`.
 
+Capture also runs automatically when the PIR service starts and when the OpenCode plugin loads or a new session is created. The automatic path skips notes modified within `PIR_AUTO_CAPTURE_MIN_AGE_SECONDS`, default 60 seconds, and skips today's daily note under `Inbox/Daily/`. Older daily notes default to `07-Memory` and `memory`.
+
+The service setting `PIR_AUTO_CAPTURE_INBOX`, default true, controls the startup path. The plugin options `autoCaptureInbox` and `autoCaptureMinAgeSeconds` control the OpenCode path.
+
 User-authored notes start as `confidence: unverified` and `verification: pending`. They do not go through memory approval because they are not agent proposals.
 
 ## Index maintenance

@@ -306,6 +306,7 @@ class CaptureInboxRequest(BaseModel):
     confidence: Confidence | None = None
     tags: list[str] = Field(default_factory=list)
     related: list[str] = Field(default_factory=list)
+    min_age_seconds: int = Field(default=0, ge=0, le=86400)
     dry_run: bool = False
 
 

@@ -48,6 +48,21 @@ type CaptureStatus = {
   index_errors?: Array<{ path: string; error: string }>
 }
 
+type CaptureItem = {
+  source: string
+  record_id: string
+  path?: string
+  title: string
+  status: string
+  error?: string | null
+}
+
+type CaptureBatch = {
+  captured?: CaptureItem[]
+  failed?: CaptureItem[]
+  skipped?: CaptureItem[]
+}
+
 type SessionState = {
   block: string
   projectTitle: string | null
@@ -336,13 +351,65 @@ async function captureStatus(
   }
 }
 
+async function autoCaptureInbox(
+  baseUrl: string,
+  timeoutMs: number,
+  minAgeSeconds: number,
+): Promise<CaptureBatch | null> {
+  const token = readToken()
+  if (!token) return null
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(`${baseUrl}/capture/inbox`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${token}`,
+        "x-pir-tool": "auto_capture_inbox",
+      },
+      body: JSON.stringify({
+        min_age_seconds: Math.max(0, minAgeSeconds),
+        dry_run: false,
+      }),
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      log(`PIR auto-capture status ${response.status}`)
+      return null
+    }
+    const data = (await response.json()) as CaptureBatch
+    const captured = Array.isArray(data.captured) ? data.captured : []
+    const failed = Array.isArray(data.failed) ? data.failed : []
+    const skipped = Array.isArray(data.skipped) ? data.skipped : []
+    if (captured.length > 0) log(`PIR auto-captured ${captured.length} notes`)
+    if (failed.length > 0) log(`PIR auto-capture failed ${failed.length} notes`)
+    if (skipped.length > 0) log(`PIR auto-capture skipped ${skipped.length} notes`)
+    return { captured, failed, skipped }
+  } catch (error) {
+    log(`PIR auto-capture failed ${String(error)}`)
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function buildSessionState(
   directory: string | null,
   isSubagent: boolean,
   baseUrl: string,
   timeoutMs: number,
+  autoCapture: boolean,
+  autoCaptureMinAgeSeconds: number,
 ): Promise<SessionState | null> {
   if (isSubagent) return null
+
+  const captureRun = autoCapture
+    ? await autoCaptureInbox(baseUrl, timeoutMs, autoCaptureMinAgeSeconds)
+    : null
+  const autoCaptured = captureRun?.captured ?? []
+  const autoFailed = captureRun?.failed ?? []
 
   const [pending, attention, capture] = await Promise.all([
     pendingCandidates(baseUrl, timeoutMs),
@@ -361,7 +428,9 @@ async function buildSessionState(
     pending.length === 0 &&
     attentionItems.length === 0 &&
     inboxCount === 0 &&
-    indexErrors === 0
+    indexErrors === 0 &&
+    autoCaptured.length === 0 &&
+    autoFailed.length === 0
   ) {
     return null
   }
@@ -398,6 +467,21 @@ async function buildSessionState(
     for (const item of attentionItems.slice(0, 5)) {
       lines.push(`- ${item.title}: ${(item.issues ?? []).join(", ") || "review needed"}`)
     }
+  }
+
+  if (autoCaptured.length > 0) {
+    lines.push("")
+    lines.push(`Auto-captured ${autoCaptured.length} Inbox notes.`)
+    for (const item of autoCaptured.slice(0, 3)) {
+      lines.push(`- ${oneLine(item.title, 100)} -> ${item.path ?? "recorded"}`)
+    }
+  }
+
+  if (autoFailed.length > 0) {
+    lines.push("")
+    lines.push(
+      `Inbox auto-capture failed for ${autoFailed.length} notes. See 09-Dashboards/inbox.md for the reasons.`,
+    )
   }
 
   if (inboxCount > 0) {
@@ -480,6 +564,11 @@ export default Plugin.define({
     const maxRecords = Math.min(10, Math.max(1, Number(options.maxRecords ?? 5)))
     const timeoutMs = Math.min(10_000, Math.max(500, Number(options.timeoutMs ?? 2000)))
     const includeRestricted = options.includeRestricted === true
+    const autoCapture = options.autoCaptureInbox !== false
+    const autoCaptureMinAge = Math.max(
+      0,
+      Number(options.autoCaptureMinAgeSeconds ?? 60),
+    )
 
     async function sessionMeta(
       sessionID: string,
@@ -576,6 +665,9 @@ export default Plugin.define({
 
     log("PIR always-on plugin loaded")
     void startupCheck(baseUrl, timeoutMs)
+    if (autoCapture) {
+      void autoCaptureInbox(baseUrl, timeoutMs, autoCaptureMinAge)
+    }
 
     const controller = new AbortController()
     if (typeof ctx.event?.subscribe === "function") {
@@ -608,6 +700,8 @@ export default Plugin.define({
               false,
               baseUrl,
               timeoutMs,
+              autoCapture,
+              autoCaptureMinAge,
             )
             if (!state) continue
             rememberSession(data.sessionID, state)
@@ -637,6 +731,8 @@ export default Plugin.define({
           meta.isSubagent,
           baseUrl,
           timeoutMs,
+          autoCapture,
+          autoCaptureMinAge,
         )
         if (state) {
           rememberSession(event.sessionID, state)
