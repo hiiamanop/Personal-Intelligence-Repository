@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 12
+version: 13
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,30 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Improve context budget control and evaluate answer quality
+
+- Goal. Reduce unnecessary reranked context using measured evidence and evaluate whether PIR context improves answer quality over model-only and manual-brief baselines.
+- Actions.
+  - Created isolated worktree /Users/ahmad/Projects/.worktrees/pir-sprint-3 on branch learning/sprint-3 from main revision 44e130c.
+  - Measured context composition and found three project records at 51.4 percent of reranked English context, with Work log sections at 78.9 to 90.5 percent of those record bodies.
+  - Added a failing reranker regression test, then changed the default domain_weight from 1.2 to 0.4 in server/ranking.py.
+  - Ran all 78 tests and before and after English and Indonesian retrieval evaluations.
+  - Produced 48 answer-level outputs for 8 tasks, 3 configurations, and 2 repetitions and scored them against PIR reasoning and writing rubrics without adding a model provider to the PIR core.
+  - Committed branch change d4e90d4, pushed learning/sprint-3, and opened pull request 2 for owner review.
+- Decisions.
+  - Accept domain_weight 0.4 on the branch because English context falls 4.7 percent while hit rate, recall, precision, and MRR are unchanged.
+  - Keep full Markdown records and Work log sections as source-of-truth data. Do not truncate content in this PR.
+  - Do not claim PIR context beats a manual brief. Evaluate section-aware context projection next against the same rubric and brief baseline.
+  - Keep the change out of main until pull request 2 is approved by the owner.
+- Evidence.
+  - Before context control, English reranked average context was 14,560.80 characters. After the branch change it is 13,881.45. Indonesian average context fell from 13,808.70 to 13,780.50. All ranking metrics are unchanged.
+  - English no-rerank metrics and context are unchanged at hit rate 0.90, recall@5 0.85, precision@5 0.23, MRR 0.8125, and 10,381.85 characters.
+  - Context analysis found project-pir at 22.0 percent, project-ai-engineering-journey at 17.0 percent, and project-markisha at 12.5 percent of reranked English context.
+  - Answer evaluation means were model-only 23.50, manual brief 30.81, and PIR context 30.25 out of 35. Mean context characters were 0, 564.25, and 39,935.12.
+  - Branch tests pass with 78 tests. Pull request https://github.com/hiiamanop/personal-intelligence/pull/2 is open and mergeable at commit d4e90d4.
+  - Learning evidence is committed as 152e5d6 in /Users/ahmad/Projects/ai-engineering-journey.
+- Next. Review and merge pull request 2 when approved, then run tests and restart the LaunchAgent. Next measured work is section-aware Work log projection or Sprint 4 security hardening.
 
 ### 2026-12-19 — Document worktree and PR workflow and publish pending work
 

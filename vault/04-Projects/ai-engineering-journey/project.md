@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 6
+version: 7
 ---
 
 # AI Engineering Journey
@@ -57,12 +57,42 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 - Literal plural handling caused the `ret-003` reranker miss, but the fix belongs in reranker tokens and domain inference. Adding variants to FTS changed unrelated context and was rejected.
 - FTS candidate presence does not imply reranker promotion. Check candidate rank and reranker signals before broadening query expansion.
 - Possessive apostrophes and Indonesian source terms need explicit protection in query normalization.
+- Context budget matters more than the available window. In Sprint 3, three project records supplied 51.4 percent of reranked English context and their Work log sections were 78.9 to 90.5 percent of record bodies.
+- PIR context did not beat a concise manual brief in the Sprint 3 answer evaluation and used 70.8 times the brief context characters. Do not claim answer-quality improvement without the same-rubric comparison.
+- Lowering the reranker domain weight from 1.2 to 0.4 preserved all ranking metrics and reduced English average context by 4.7 percent. The change is in pull request 2 for owner review.
 
 ## Next milestone
 
-Run Sprint 3 by measuring how returned records contribute to the 12,672.40-character English reranked context, building a small transformer outside PIR, designing an 8 to 10 task answer evaluation with the existing rubrics, and testing one context-control hypothesis separately.
+Start Sprint 4 by auditing security and memory boundaries, writing at least 10 adversarial cases, adding or fixing tests for real gaps, and verifying agent compatibility and audit logging. Keep pull request 2 separate until the owner approves it.
 
 ## Work log
+
+### 2026-12-19 — Complete Sprint 3 context budget and answer evaluation
+
+- Goal. Complete Sprint 3 by measuring PIR context composition, testing one reranker context-control hypothesis, running an eight-task answer evaluation with manual scoring, and documenting LLM context budget rules.
+- Actions.
+  - Created linked worktree /Users/ahmad/Projects/.worktrees/pir-sprint-3 on branch learning/sprint-3 from clean main revision 44e130c with isolated database path.
+  - Captured before retrieval metrics and measured context contribution by record, task, section, and Work log share.
+  - Wrote and ran a failing regression test first for the reranker domain-weight case, then changed domain_weight from 1.2 to 0.4 and verified 78 passing tests.
+  - Recorded before and after English and Indonesian retrieval evaluations and a domain-weight sweep.
+  - Created 8 answer tasks, ran 3 configurations with 2 repetitions each for 48 non-empty responses using an isolated tool-denied model agent, and completed manual rubric scoring.
+  - Wrote reports/sprint-03-context-and-answer-eval.md and reports/sprint-03-llm-context-note.md, and added labs/tiny_transformer.py with passing causal mask, context window, and normalization checks.
+  - Committed learning evidence as 152e5d6 and updated PROGRESS.md, README.md, TIMELINE.md, and the PIR project record.
+  - Committed branch code d4e90d4, pushed learning/sprint-3, and opened pull request 2 without merging.
+- Decisions.
+  - Accept domain_weight 0.4 on the branch because all ranking metrics are unchanged and English average context falls 4.7 percent.
+  - Do not claim PIR context improves answer quality over a manual brief. PIR context scored 30.25 of 35, manual brief 30.81, and model-only 23.50.
+  - Treat Work log sections as the main context-budget follow-up and design a section-aware context projection before changing defaults.
+  - Keep answer evaluation evidence in the learning repository and add no model provider dependency to the PIR core.
+  - Keep pull request 2 open for owner review and do not merge it without explicit approval.
+- Evidence.
+  - English reranked metrics before and after are hit rate 0.95, recall@5 0.90, precision@5 0.24, and MRR 0.85. Average context falls from 14,560.80 to 13,881.45 characters. Indonesian average context falls from 13,808.70 to 13,780.50 with all metrics unchanged.
+  - Three project records supplied 51.4 percent of reranked English context. Work log shares were 78.9 percent for project-pir, 80.1 percent for project-ai-engineering-journey, and 90.5 percent for project-markisha.
+  - The 8-task answer evaluation scored model-only 23.50 out of 35, manual brief 30.81, and PIR context 30.25. Mean context was 0, 564.25, and 39,935.12 characters. Mean input tokens were 412.9, 517.8, and 11,300.2.
+  - The branch has 78 passing tests and pull request https://github.com/hiiamanop/personal-intelligence/pull/2 is open and mergeable at commit d4e90d4.
+  - The live PIR service remains on main revision 0a1b1d9 with 23 indexed records and zero index errors.
+  - Learning commit 152e5d6 contains the reports, context analysis, retrieval results, answer tasks, raw model outputs, manual scores, and tiny transformer lab.
+- Next. Review and merge pull request 2 when ready, then update main, run tests, and restart the LaunchAgent. Start Sprint 4 security and memory-integrity work after the context-control decision is settled.
 
 ### 2026-12-19 — Keep progress snapshot independent of vault log commits
 

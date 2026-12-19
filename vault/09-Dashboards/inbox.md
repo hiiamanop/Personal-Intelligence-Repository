@@ -19,7 +19,7 @@ tags:
 - dashboard
 - inbox
 - capture
-version: 163
+version: 164
 ---
 
 # Inbox
@@ -44,4 +44,4 @@ uv run pir capture status
 
 Capture writes the frontmatter, moves the note into its domain folder, indexes it, and removes the inbox source. The body is preserved.
 
-Last sync: 2026-12-19T03:38:21.536876+00:00
+Last sync: 2026-12-19T04:13:22.572412+00:00
