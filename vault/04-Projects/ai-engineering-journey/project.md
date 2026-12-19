@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 3
+version: 4
 ---
 
 # AI Engineering Journey
@@ -53,14 +53,43 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 ## Lessons
 
 - Stored evaluation metrics age with the vault. Refresh the baseline before interpreting drift.
-- The active reranker improves English MRR by 0.0083 through one rank change while increasing average context by 28.84 percent through promotion of long project records.
-- Literal plural token handling is the first testable cause for the `ret-003` miss. The `ret-012` miss and the reranker context-bloat redesign are separate experiments.
+- The active reranker improves English MRR through promotion of long project records while adding substantial context cost. Keep average context as an acceptance guardrail.
+- Literal plural handling caused the `ret-003` reranker miss, but the fix belongs in reranker tokens and domain inference. Adding variants to FTS changed unrelated context and was rejected.
+- FTS candidate presence does not imply reranker promotion. Check candidate rank and reranker signals before broadening query expansion.
+- Possessive apostrophes and Indonesian source terms need explicit protection in query normalization.
 
 ## Next milestone
 
-Run Sprint 2 by testing conservative English plural normalization for `ret-003` across query tokenization, reranker overlap, and domain inference. Keep the change only if `ret-003` recovers without regression in hit rate, recall, MRR, or average context.
+Run Sprint 3 by measuring how returned records contribute to the 12,672.40-character English reranked context, building a small transformer outside PIR, designing an 8 to 10 task answer evaluation with the existing rubrics, and testing one context-control hypothesis separately.
 
 ## Work log
+
+### 2026-12-19 — Complete Sprint 2 plural normalization experiment
+
+- Goal. Test the Sprint 1 priority hypothesis for ret-003 with conservative English plural normalization, keep only a change that passes quality and context guardrails, and record the result in the learning repository.
+- Actions.
+  - Captured before baseline on the isolated Sprint 2 worktree database at commit 74391f0.
+  - Added failing tests first for ret-003 normalization, protected non-plural s-endings, domain inference, and possessive tokens.
+  - Tested a broad implementation that also added singular variants to FTS query tokens.
+  - Rejected the broad implementation after English no-rerank average context rose from 9,335.40 to 9,853.55 characters and ret-018 changed through the possessive Ahmad's.
+  - Narrowed the change to reranker tokens and domain inference, kept FTS tokens unchanged, and protected possessive raw tokens.
+  - Verified 77 passing tests, reran all three evaluations, merged commit 0a1b1d9 fast-forward to main, and restarted the live PIR service.
+  - Wrote reports/sprint-02-retrieval.md with before, attempt1, and after results and committed the learning repository evidence as 2f72b1f.
+  - Updated README.md, TIMELINE.md, and the PIR project record for Sprint 2 completion and the Sprint 3 milestone.
+- Decisions.
+  - Keep the narrowed reranking-only change because it passes all quality and context guardrails.
+  - Reject FTS plural expansion because the expected ret-003 record was already in the reranker candidate set and FTS expansion caused unrelated context regression.
+  - Protect possessive raw tokens and Indonesian bilingual keys from English plural normalization.
+  - Deploy commit 0a1b1d9 to main and restart the live PIR service.
+- Evidence.
+  - Before English reranked metrics were hit rate 0.90, recall 0.85, precision 0.23, MRR 0.8250, and average context 12,677.35 characters.
+  - After English reranked metrics are hit rate 0.95, recall 0.90, precision 0.24, MRR 0.8500, and average context 12,672.40 characters.
+  - ret-003 moved from absent to rank 2, with recall 1.0, reciprocal rank 0.5, and context 7,682 characters.
+  - English no-rerank metrics and context are unchanged. All 10 Indonesian tasks are unchanged.
+  - All 77 tests pass and vault validation reports 23 records with no errors.
+  - PIR service health after restart reports status ok, 23 records, watcher running, MCP ready, and zero index errors.
+  - Learning repository report is at /Users/ahmad/Projects/ai-engineering-journey/reports/sprint-02-retrieval.md with raw results under reports/evaluations/2026-12-19/sprint-2/ and commit 2f72b1f.
+- Next. Start Sprint 3 by measuring context contributions after the Sprint 2 change, building a small transformer outside PIR, and preparing the answer-level comparison with the existing rubrics.
 
 ### 2026-12-19 — Establish Sprint 1 baseline and failure analysis
 

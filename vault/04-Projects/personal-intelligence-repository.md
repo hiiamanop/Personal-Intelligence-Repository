@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 10
+version: 11
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,27 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Improve reranking with conservative plural normalization
+
+- Goal. Fix the ret-003 retrieval miss by adding conservative English plural variants to reranker tokens and domain inference without regressing quality or context.
+- Actions.
+  - Implemented singular_variant and plural_variants in server/query_expansion.py with protected endings, non-plural exceptions, and bilingual-key protection.
+  - Updated server/ranking.py to add plural variants to tokens used by reranker overlap and domain inference, excluding raw possessive tokens.
+  - Added regression and unit tests in tests/test_query_expansion.py and tests/test_ranking.py, increasing the suite from 71 to 77 passing tests.
+  - Ran the full English baseline, English reranked, and Indonesian reranked evaluations before and after each implementation attempt.
+  - Merged commit 0a1b1d9 fast-forward to main and restarted the LaunchAgent service.
+- Decisions.
+  - Keep plural normalization in reranker tokens and domain inference only. FTS tokenization remains unchanged.
+  - Reject FTS plural expansion because it increased English no-rerank average context by 518.15 characters and caused unrelated task changes.
+  - Skip ies forms and non-plural s endings, and preserve Indonesian bilingual source keys and possessive apostrophe tokens.
+- Evidence.
+  - English reranked hit rate improved from 0.90 to 0.95, recall@5 from 0.85 to 0.90, precision@5 from 0.23 to 0.24, and MRR from 0.8250 to 0.8500.
+  - English reranked average context fell from 12,677.35 to 12,672.40 characters.
+  - Only ret-003 changed in the English reranked results. English no-rerank and Indonesian results are unchanged.
+  - All 77 tests pass, the vault validates 23 records with no errors, and service health after restart reports zero index errors.
+  - Learning evidence is committed as 2f72b1f in /Users/ahmad/Projects/ai-engineering-journey with report reports/sprint-02-retrieval.md.
+- Next. Keep the change live and return to evaluation-driven maintenance. The next learning sprint will measure context contributions and answer-level quality before considering broader retrieval or reranker changes.
 
 ### 2026-12-19 — Reconcile vault working tree before Sprint 2
 
