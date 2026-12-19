@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -349,10 +350,175 @@ def test_restricted_record_requires_opt_in(tmp_path: Path) -> None:
         assert default.status_code == 200
         assert default.json()["count"] == 0
 
-        opted_in = client.post(
+        denied = client.post(
             "/retrieve",
             json={"query": "confidential", "include_restricted": True},
             headers=AUTH,
         )
+        assert denied.status_code == 403
+        assert "Admin scope" in denied.json()["detail"]
+
+        denied_record = client.get(
+            "/records/restricted-record",
+            params={"include_restricted": "true"},
+            headers=AUTH,
+        )
+        assert denied_record.status_code == 403
+
+    admin_settings = Settings(
+        vault_path=settings.vault_path,
+        db_path=settings.db_path,
+        watcher_enabled=False,
+        api_token=None,
+        search_provider="none",
+    )
+    token_path = admin_settings.db_path.parent / "api_token"
+    token_path.write_text(
+        json.dumps({"token": "admin-token", "scopes": ["read", "write", "admin"]}),
+        encoding="utf-8",
+    )
+    admin_app = create_app(admin_settings)
+    with TestClient(admin_app) as client:
+        admin_headers = {"Authorization": "Bearer admin-token"}
+        opted_in = client.post(
+            "/retrieve",
+            json={"query": "confidential", "include_restricted": True},
+            headers=admin_headers,
+        )
         assert opted_in.status_code == 200
         assert opted_in.json()["count"] == 1
+
+        record = client.get(
+            "/records/restricted-record",
+            params={"include_restricted": "true"},
+            headers=admin_headers,
+        )
+        assert record.status_code == 200
+        assert record.json()["record"]["id"] == "restricted-record"
+
+    with Database(settings.db_path).connect() as connection:
+        denied_events = connection.execute(
+            "SELECT COUNT(*) AS count FROM audit_log WHERE event_type = 'restricted_access_denied'"
+        ).fetchone()["count"]
+    assert denied_events == 2
+
+
+def test_auth_events_are_audited_without_secrets(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        bad = client.get(
+            "/records",
+            headers={"Authorization": "Bearer wrong-secret-token"},
+        )
+        assert bad.status_code == 401
+
+        good = client.post(
+            "/retrieve",
+            json={"query": "principal", "fallback": False},
+            headers=AUTH,
+        )
+        assert good.status_code == 200
+
+    with Database(settings.db_path).connect() as connection:
+        failed = connection.execute(
+            "SELECT event_type, details FROM audit_log WHERE event_type = 'auth_failed'"
+        ).fetchall()
+        succeeded = connection.execute(
+            "SELECT event_type, details FROM audit_log WHERE event_type = 'auth_succeeded'"
+        ).fetchall()
+    assert len(failed) == 1
+    assert "/records" in failed[0]["details"]
+    assert "wrong-secret-token" not in failed[0]["details"]
+    assert succeeded
+    assert all("test-token" not in row["details"] for row in succeeded + failed)
+
+
+def test_feedback_whitespace_and_short_text(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        whitespace = client.post(
+            "/memory/feedback",
+            json={"text": "   \n\t "},
+            headers=AUTH,
+        )
+        assert whitespace.status_code == 400
+
+        short = client.post(
+            "/memory/feedback",
+            json={"text": "ok"},
+            headers=AUTH,
+        )
+        assert short.status_code == 200
+        assert short.json()["title"].startswith("Feedback")
+
+
+def test_restricted_memory_candidates_require_admin_scope(tmp_path: Path) -> None:
+    settings = make_settings(tmp_path)
+    app = create_app(settings)
+    with TestClient(app) as client:
+        proposed = client.post(
+            "/memory/candidates",
+            json={
+                "title": "Restricted Pending Candidate",
+                "domain": "07-Memory",
+                "record_type": "memory",
+                "content": "Restricted candidate body marker qxzv.",
+                "sensitivity": "restricted",
+            },
+            headers=AUTH,
+        )
+        assert proposed.status_code == 200
+        candidate_id = proposed.json()["id"]
+
+        listed = client.get(
+            "/memory/candidates",
+            params={"status": "pending"},
+            headers=AUTH,
+        )
+        assert listed.status_code == 200
+        assert all(c["id"] != candidate_id for c in listed.json()["candidates"])
+
+        denied = client.get(f"/memory/candidates/{candidate_id}", headers=AUTH)
+        assert denied.status_code == 403
+
+        history = client.get("/memory/history", headers=AUTH)
+        assert history.status_code == 200
+        assert candidate_id not in history.text
+        assert "Restricted Pending Candidate" not in history.text
+
+    admin_settings = Settings(
+        vault_path=settings.vault_path,
+        db_path=settings.db_path,
+        watcher_enabled=False,
+        api_token=None,
+        search_provider="none",
+    )
+    (admin_settings.db_path.parent / "api_token").write_text(
+        json.dumps({"token": "admin-token", "scopes": ["read", "write", "admin"]}),
+        encoding="utf-8",
+    )
+    admin_headers = {"Authorization": "Bearer admin-token"}
+    with TestClient(create_app(admin_settings)) as client:
+        listed = client.get(
+            "/memory/candidates",
+            params={"status": "pending"},
+            headers=admin_headers,
+        )
+        assert listed.status_code == 200
+        rows = listed.json()["candidates"]
+        assert any(row["id"] == candidate_id for row in rows)
+
+        fetched = client.get(
+            f"/memory/candidates/{candidate_id}",
+            headers=admin_headers,
+        )
+        assert fetched.status_code == 200
+        assert "qxzv" in fetched.json()["content"]
+
+        admin_history = client.get("/memory/history", headers=admin_headers)
+        assert admin_history.status_code == 200
+        assert candidate_id in admin_history.text

@@ -101,7 +101,7 @@ Approval writes the Markdown record, indexes it, and marks the candidate consoli
 
 The always-on plugin checks pending candidates once per new session and injects a short summary. The model mentions the candidates and suggests the review command. It does not approve or reject them.
 
-The owner can override the record id with `--id` and choose the confidence with `--confidence`. Restricted candidates are written under the restricted area with owner-only permissions.
+The owner can override the record id with `--id` and choose the confidence with `--confidence`. Restricted candidates are omitted from pending candidate lists and memory history returned through API or MCP without the admin scope. Restricted candidates are written under the restricted area with owner-only permissions.
 
 ## Consolidation
 

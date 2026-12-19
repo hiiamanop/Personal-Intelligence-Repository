@@ -171,25 +171,29 @@ def assess_source(url: str) -> SourceAssessment:
 
 
 def validate_public_url(url: str) -> str:
-    parsed = urlparse(url)
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        raise EvidenceValidationError("URL is invalid.") from exc
     if parsed.scheme not in {"http", "https"}:
         raise EvidenceValidationError("Only http and https URLs are allowed.")
     if parsed.username or parsed.password:
         raise EvidenceValidationError("URLs with credentials are not allowed.")
-    if not parsed.hostname:
+    if not hostname:
         raise EvidenceValidationError("URL has no hostname.")
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
     if port not in {80, 443}:
         raise EvidenceValidationError("Only ports 80 and 443 are allowed.")
 
     try:
         addresses = socket.getaddrinfo(
-            parsed.hostname,
+            hostname,
             port,
             type=socket.SOCK_STREAM,
         )
-    except socket.gaierror as exc:
-        raise EvidenceValidationError(f"Cannot resolve host: {parsed.hostname}") from exc
+    except (socket.gaierror, UnicodeError) as exc:
+        raise EvidenceValidationError(f"Cannot resolve host: {hostname}") from exc
 
     for address in addresses:
         ip = ipaddress.ip_address(address[4][0])

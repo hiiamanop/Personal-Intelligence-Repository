@@ -115,7 +115,22 @@ def capture_note(
     dry_run: bool = False,
     actor: str = "owner",
 ) -> CaptureResult:
-    source = resolve_inbox_path(vault_path, path)
+    try:
+        source = resolve_inbox_path(vault_path, path)
+    except CaptureError as exc:
+        db.log_event(
+            "capture_path_rejected",
+            None,
+            actor,
+            json.dumps(
+                {
+                    "path": str(path)[:300],
+                    "error": str(exc)[:300],
+                },
+                ensure_ascii=False,
+            ),
+        )
+        raise
     plan = _build_plan(
         vault_path,
         source,
@@ -349,6 +364,14 @@ def iter_inbox_files(vault_path: Path) -> list[Path]:
             continue
         if path.name.endswith(".tmp"):
             continue
+        if path.is_symlink():
+            continue
+        try:
+            resolved = path.resolve(strict=True)
+        except OSError:
+            continue
+        if not resolved.is_relative_to(root) or not resolved.is_file():
+            continue
         files.append(path)
     return files
 
@@ -361,6 +384,8 @@ def resolve_inbox_path(vault_path: Path, path: str | Path) -> Path:
             candidate = vault_path / candidate
         else:
             candidate = root / candidate
+    if candidate.is_symlink():
+        raise CaptureError("Symbolic links are not allowed in Inbox capture.")
     try:
         resolved = candidate.resolve()
     except OSError as exc:

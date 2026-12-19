@@ -187,12 +187,18 @@ class MemoryService:
         request: FeedbackRequest,
         actor: str = "agent",
     ) -> MemoryCandidate:
-        title = request.text.strip().splitlines()[0][:80]
+        content = request.text.strip()
+        if not content:
+            raise MemoryValidationError("Feedback text is required.")
+        first_line = " ".join(content.splitlines()[0].split())
+        title = first_line[:80]
+        if len(title) < 3:
+            title = f"Feedback {title}".strip()[:80]
         proposal = MemoryProposal(
             title=title,
             domain="06-Feedback",
             record_type="feedback",
-            content=request.text,
+            content=content,
             confidence="observed",
             sensitivity=request.sensitivity,
             source=request.source,
@@ -224,18 +230,29 @@ class MemoryService:
             raise MemoryNotFoundError(f"Candidate not found: {candidate_id}")
         return self._from_row(row)
 
-    def history(self, limit: int = 50) -> list[MemoryHistoryEvent]:
+    def history(
+        self, limit: int = 50, include_restricted: bool = True
+    ) -> list[MemoryHistoryEvent]:
+        sql = """
+            SELECT id, event_type, record_id, actor, timestamp, details
+            FROM audit_log
+            WHERE event_type LIKE 'memory_%'
+        """
+        params: list[Any] = []
+        if not include_restricted:
+            sql += """
+                AND (
+                    record_id IS NULL
+                    OR record_id NOT IN (
+                        SELECT id FROM memory_candidates
+                        WHERE sensitivity = 'restricted'
+                    )
+                )
+            """
+        sql += " ORDER BY id DESC LIMIT ?"
+        params.append(max(1, min(limit, 200)))
         with self.db.connect() as connection:
-            rows = connection.execute(
-                """
-                SELECT id, event_type, record_id, actor, timestamp, details
-                FROM audit_log
-                WHERE event_type LIKE 'memory_%'
-                ORDER BY id DESC
-                LIMIT ?
-                """,
-                (max(1, min(limit, 200)),),
-            ).fetchall()
+            rows = connection.execute(sql, params).fetchall()
         return [
             MemoryHistoryEvent(
                 id=row["id"],

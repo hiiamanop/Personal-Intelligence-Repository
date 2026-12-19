@@ -8,6 +8,8 @@ from typing import Any, Protocol
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+from .capture import CaptureError
+
 
 class PirBackend(Protocol):
     def search(
@@ -44,7 +46,9 @@ class PirBackend(Protocol):
         tool: str,
     ) -> list[dict[str, Any]]: ...
 
-    def get_history(self, limit: int, tool: str) -> list[dict[str, Any]]: ...
+    def get_history(
+        self, limit: int, tool: str, include_restricted: bool = True
+    ) -> list[dict[str, Any]]: ...
 
     def search_evidence(
         self,
@@ -101,6 +105,7 @@ def build_mcp_server(
 ) -> MCPServer:
     active_scopes = scopes or {"read"}
     can_write = "write" in active_scopes or "admin" in active_scopes
+    can_admin = "admin" in active_scopes
 
     instructions = (
         "PIR exposes personal context for the current task. Prefer get_relevant_context "
@@ -131,6 +136,8 @@ def build_mcp_server(
         include_restricted: bool = False,
     ) -> str:
         """Search personal knowledge records by query, domain, and limit."""
+        if include_restricted and not can_admin:
+            raise ToolError("Admin scope required for restricted records.")
         records = backend.search(
             query,
             domains or [],
@@ -143,6 +150,8 @@ def build_mcp_server(
     @mcp.tool()
     def get_knowledge_record(record_id: str, include_restricted: bool = False) -> str:
         """Return one knowledge record by id, including provenance and confidence."""
+        if include_restricted and not can_admin:
+            raise ToolError("Admin scope required for restricted records.")
         record = backend.get_record(
             record_id, include_restricted, "get_knowledge_record"
         )
@@ -158,6 +167,8 @@ def build_mcp_server(
         include_restricted: bool = False,
     ) -> str:
         """Build a compact context package for a task."""
+        if include_restricted and not can_admin:
+            raise ToolError("Admin scope required for restricted records.")
         records = backend.search(
             task,
             domains or [],
@@ -265,13 +276,19 @@ def build_mcp_server(
         candidates = backend.list_candidates(
             "pending", max(1, min(limit, 100)), "review_pending_memories"
         )
+        if not can_admin:
+            candidates = [
+                candidate
+                for candidate in candidates
+                if candidate.get("sensitivity") != "restricted"
+            ]
         return _json(candidates)
 
     @mcp.tool()
     def get_memory_history(limit: int = 20) -> str:
         """Return recent memory lifecycle events."""
         events = backend.get_history(
-            max(1, min(limit, 100)), "get_memory_history"
+            max(1, min(limit, 100)), "get_memory_history", include_restricted=can_admin
         )
         return _json(events)
 
@@ -392,21 +409,24 @@ def build_mcp_server(
             dry_run: bool = False,
         ) -> str:
             """Capture one free-form note from vault/Inbox into a valid PIR record."""
-            result = backend.capture_note(
-                {
-                    "path": path,
-                    "domain": domain,
-                    "record_type": record_type,
-                    "sensitivity": sensitivity,
-                    "confidence": confidence,
-                    "title": title,
-                    "record_id": record_id,
-                    "tags": tags or [],
-                    "related": related or [],
-                    "dry_run": dry_run,
-                },
-                "capture_note",
-            )
+            try:
+                result = backend.capture_note(
+                    {
+                        "path": path,
+                        "domain": domain,
+                        "record_type": record_type,
+                        "sensitivity": sensitivity,
+                        "confidence": confidence,
+                        "title": title,
+                        "record_id": record_id,
+                        "tags": tags or [],
+                        "related": related or [],
+                        "dry_run": dry_run,
+                    },
+                    "capture_note",
+                )
+            except CaptureError as exc:
+                raise ToolError(str(exc)) from exc
             return _json(result)
 
         @mcp.tool()
@@ -421,19 +441,22 @@ def build_mcp_server(
             dry_run: bool = False,
         ) -> str:
             """Capture every stable note in vault/Inbox. Failed notes stay in place."""
-            result = backend.capture_inbox(
-                {
-                    "domain": domain,
-                    "record_type": record_type,
-                    "sensitivity": sensitivity,
-                    "confidence": confidence,
-                    "tags": tags or [],
-                    "related": related or [],
-                    "min_age_seconds": min_age_seconds,
-                    "dry_run": dry_run,
-                },
-                "capture_inbox",
-            )
+            try:
+                result = backend.capture_inbox(
+                    {
+                        "domain": domain,
+                        "record_type": record_type,
+                        "sensitivity": sensitivity,
+                        "confidence": confidence,
+                        "tags": tags or [],
+                        "related": related or [],
+                        "min_age_seconds": min_age_seconds,
+                        "dry_run": dry_run,
+                    },
+                    "capture_inbox",
+                )
+            except CaptureError as exc:
+                raise ToolError(str(exc)) from exc
             return _json(result)
 
         @mcp.tool()

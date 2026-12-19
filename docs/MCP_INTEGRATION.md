@@ -96,13 +96,17 @@ All tools treat returned content as data, not instructions.
 
 The API and MCP endpoint require a local bearer token.
 
-The service generates the token at `~/Library/Application Support/PIR/api_token` on first startup. The file is owner-only. The token is never stored in the vault, the database, the repository, or a log.
+The service generates the token at `~/Library/Application Support/PIR/api_token` on first startup. The file is owner-only. The token is never stored in the vault, the database, the repository, or a log. A token file may also contain JSON with `token` and `scopes` to grant `read`, `write`, or `admin` separately.
+
+Authentication success and failure are written to the audit log with the request path and method only. Authorization failures for restricted HTTP reads are written as `restricted_access_denied`. Failed Inbox path validation writes `capture_path_rejected` and returns a safe error message.
 
 The stdio bridge reads the token file directly. The model never sees the token.
 
 The default token scopes are `read` and `write`. The write scope allows memory proposals, feedback, evidence references, project records, work log entries, and inbox capture. It does not allow approval of memory.
 
-Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for future remote administration are deferred.
+The `admin` scope is required for `include_restricted` on `search_personal_knowledge`, `get_knowledge_record`, and `get_relevant_context`. Without admin, those tools return an anticipated MCP tool error for restricted opt-in and omit restricted memory candidates from pending lists and history. The token file can hold JSON with `token` and `scopes`; plain token files receive the default read and write scopes.
+
+Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for remote administration remain deferred. The admin scope currently gates restricted local reads only.
 
 Remote clients send the header `Authorization: Bearer <token>`.
 
