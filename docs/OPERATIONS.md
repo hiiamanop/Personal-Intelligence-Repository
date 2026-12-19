@@ -236,12 +236,67 @@ launchctl kickstart -k gui/$UID/com.ahmad.pir
 
 Do not start a second PIR process while the LaunchAgent is running.
 
+## Reliability baseline
+
+The Sprint 5 baseline was measured on 2026-12-19 on an Apple M1 Pro with 32 GB RAM and 10 logical CPUs, macOS 26.3.1, Python 3.15.2, and 23 indexed records. The dataset was the 30 golden retrieval tasks, 20 English and 10 Indonesian, using `rerank=true`, `fallback=false`, and `limit=5`. Samples were sequential after two warmup passes. Latency is in milliseconds.
+
+| Path | Samples | p50 | p95 | p99 | Mean |
+| --- | --- | --- | --- | --- | --- |
+| In-process `Retriever.search` | 3,000 | 0.811 | 0.964 | 1.158 | 0.832 |
+| HTTP `POST /retrieve` on isolated service | 300 | 1.820 | 2.215 | 5.475 | 1.901 |
+
+English reranked context averaged 16,138.2 characters, with a median of 7,729 and a maximum of 63,852. The distribution is heavy-tailed because long project records can enter the top five. Re-measure after major vault growth, ranking changes, or hardware changes. These measurements are a local baseline, not a production guarantee.
+
+The initial local reliability target is HTTP retrieval p95 at or below 10 ms on this baseline setup, a healthy `/health` response, watcher running, and zero index errors. The target is not yet enforced by continuous metrics or alerting.
+
+## Restore drill
+
+Use a temporary directory and isolated database paths. Never rebuild over the live database during a drill.
+
+```sh
+tmp=$(mktemp -d)
+cp -R vault "$tmp/vault"
+PIR_VAULT_PATH="$tmp/vault" PIR_DB_PATH="$tmp/pir.sqlite3" uv run pir index
+PIR_VAULT_PATH="$tmp/vault" PIR_DB_PATH="$tmp/pir.sqlite3" uv run pir doctor
+PIR_VAULT_PATH="$tmp/vault" PIR_DB_PATH="$tmp/pir.sqlite3" uv run python evaluations/runner.py --rerank --label restore-check
+rm -rf "$tmp"
+```
+
+Compare the restored record count and retrieval metrics against a fresh baseline from the same vault. The 2026-12-19 drill rebuilt 23 records in about 199 ms into a 438 KB database, exited `pir doctor` cleanly, and matched all three retrieval configurations exactly, including every returned record id and context size.
+
+Git archives do not preserve directory permission 0700. A fresh Git restore produced `vault/07-Memory/restricted` at 0755 and its README at 0644. After restoring from Git, run the following before starting the service.
+
+```sh
+chmod 700 vault/07-Memory/restricted
+find vault/07-Memory/restricted -type f -exec chmod 600 {} +
+```
+
+## Failure modes and operator actions
+
+| Failure | Detection | Operator action |
+| --- | --- | --- |
+| Service is not listening | `curl /health` fails or `launchctl print gui/$UID/com.ahmad.pir` is inactive | Read `~/Library/Logs/PIR/pir.err.log`, fix the cause, then `launchctl kickstart -k gui/$UID/com.ahmad.pir`. Do not start a second core process. |
+| Index is stale or sync errors appeared | `/health` shows index_errors above zero or old last_sync_at | Read the error, fix the vault file, run `uv run pir doctor`, then `uv run pir index`. |
+| SQLite database is locked or corrupt | Write or index failures and lock/corruption messages in the error log | Stop the service, preserve the database file, restore from backup or rebuild from the vault with an isolated database first, then swap it in and restart. |
+| Disk or permissions problem | `pir doctor` reports a missing path or wrong restricted permission, or the disk is full | Free space and restore owner-only permissions for the token, database, and restricted vault files. Re-run `pir doctor`. |
+| Authentication or restricted access is rejected | API returns 401 or 403, or audit_log has auth_failed or restricted_access_denied | Verify the token file, token scopes, and request header. Do not paste tokens into chat or logs. Revoke and regenerate the token if exposure is suspected. |
+| External evidence provider fails | Evidence search returns errors while local results still work | Continue with local retrieval and stored evidence. Check the provider or network, and record the failed search when it affects a claim. |
+| Logs, audit rows, or context grow without bound | Log files, database size, or per-task context chars rise across drills | Review retention and context size. Rotate logs manually while the service is stopped or restarted, and re-run the context evaluation before changing ranking or context policy. |
+
 ## Backup
 
 - The vault is tracked in Git.
 - The SQLite database is backed up or rebuilt from the vault.
-- Before a migration, create a backup and verify the restore path.
-- Logs are rotated and kept for a defined period.
+- Before a migration, create a backup and verify the restore path using the restore drill above.
+- Logs are monitored and rotated manually using the retention procedure below. Automatic rotation is not configured.
+
+## Log and audit retention
+
+The LaunchAgent writes standard output and standard error to `~/Library/Logs/PIR/pir.out.log` and `pir.err.log`. `plugin.log` is written by the always-on plugin. launchd does not rotate these files automatically. Review their sizes monthly or when combined logs exceed 10 MiB.
+
+To rotate logs manually, archive the current files, start a new log generation, and restart the service so launchd reopens its output files. Keep the recent history long enough to investigate an incident, compress old files after reviewing them, and delete archives beyond the chosen retention window. Do not delete audit rows to make space without taking a database backup and recording the retention decision.
+
+The SQLite `audit_log` grows with successful tool calls and with authentication and restricted-access events. Track database size during drills. The 2026-12-19 review found 1,563 audit rows and a live database of about 888 KB, with about 540 KB of standard output logs and 23 KB of error logs. Those sizes were small, but no automatic rotation or pruning exists.
 
 ## Troubleshooting
 
