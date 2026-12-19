@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 15
+version: 16
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,29 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Document restricted-read ADR and case study evidence
+
+- Goal. Close the core learning architecture review by recording the admin scope decision, correcting stale architecture and evaluation documentation, and preserving the pilot evidence.
+- Actions.
+  - Pulled merged Operations documentation from pull request 4 at 2c125ed, ran 88 passing tests, and validated 23 records. No service code changed.
+  - Created isolated worktree /Users/ahmad/Projects/.worktrees/pir-sprint-6 on branch learning/sprint-6.
+  - Added docs/ADR/0007-admin-scope-for-restricted-reads.md documenting the owner-only restricted read decision from Sprint 4.
+  - Updated docs/ARCHITECTURE.md to list ADRs 0005 through 0007 and describe the enabled reranker with domain weight 0.4.
+  - Updated README.md, docs/EVALUATION.md, and docs/RETRIEVAL_DESIGN.md to label stored metrics as historical vault-state-dependent snapshots and require dated rerun context.
+  - Updated docs/MCP_INTEGRATION.md future work to remove stale Phase 6 items and distinguish restricted-read admin gating from deferred remote administration.
+  - Committed documentation e21e7f3, pushed learning/sprint-6, and opened pull request 5 without merging.
+- Decisions.
+  - Record the restricted-read authorization model formally in ADR 0007. Admin scope gates restricted indexed records, pending candidates, and memory history; agent approval remains unavailable.
+  - Do not present stored retrieval numbers as current because growing project work logs change both quality and context size.
+  - Keep documentation pull request 5 open for owner review and do not merge it without explicit approval.
+- Evidence.
+  - README.md, docs/ARCHITECTURE.md, docs/EVALUATION.md, docs/RETRIEVAL_DESIGN.md, and docs/MCP_INTEGRATION.md changed together with new ADR 0007 in commit e21e7f3.
+  - The worktree passes 88 tests and vault validation checks 23 records with no errors.
+  - Pull request https://github.com/hiiamanop/personal-intelligence/pull/5 is open for review.
+  - The retrospective adoption audit found 50 deliberate agent MCP calls among 1,519 MCP tool rows because 1,469 were automatic Inbox capture checks, and all 4 memory proposals were rejected.
+  - Learning evidence is committed as 82af10c in /Users/ahmad/Projects/ai-engineering-journey.
+- Next. Review pull request 5 when ready. Do not start a new phase without a measured need. Next operational or quality work would be section-aware context projection and reducing automatic Inbox audit noise.
 
 ### 2026-12-19 — Document reliability baseline and restore procedures
 

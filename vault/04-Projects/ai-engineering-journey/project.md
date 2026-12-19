@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 9
+version: 10
 ---
 
 # AI Engineering Journey
@@ -68,13 +68,42 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 - Context is heavy-tailed. English reranked context averaged 16,138.2 characters with median 7,729 and maximum 63,852, and long Work log sections keep increasing the average.
 - A restore drill rebuilt 23 records in 198.96 ms and matched every baseline metric and per-task result. A fresh Git restore lost restricted directory and file modes, so operators must chmod 700 the directory and 600 the files inside.
 - Logs and audit rows are not automatically rotated or pruned. Review size monthly, archive before deletion, and keep manual rotation in operations.
-- Sprint 5 operations documentation is in pull request 4 and has not been merged yet.
+- Sprint 5 operations documentation was accepted and merged in pull request 4 at `2c125ed`.
+- Sprint 6 completed the core deliverables with a documented pilot substitution. No prospective two-week external trial ran. An 11-day retrospective usage audit plus controlled before-and-after benchmarks was completed instead.
+- Actual PIR usage from 2026-12-08 to 2026-12-19 was 11 active days, 23 records, 6 project records, 33 work log appends, and 50 deliberate agent MCP calls. Automatic Inbox capture checks produced 1,469 of 1,519 MCP tool audit rows. Four memory proposals were all rejected.
+- The controlled pilot shows PIR context improves over model only but does not beat a concise manual brief and uses 70.8 times its context characters. Do not claim productivity savings or answer-quality superiority.
+- Architecture review found documentation drift in reranker defaults, retrieval metrics, and MCP future work. ADR 0007 records admin scope for restricted reads; documentation changes are in pull request 5 for owner review.
 
 ## Next milestone
 
-Start Sprint 6 by reviewing the PIR architecture and decisions from the previous five sprints, running a real usage pilot with a measured baseline, writing an English case study with before and after numbers, creating a five-minute demo and one-page summary for a non-technical reader, and recording the work log and portfolio evidence.
+The 24-week core path deliverables are complete. The optional FDE extension starts only with a real external user and a measured workflow baseline. Otherwise continue evaluation-driven maintenance with section-aware Work log context projection as the main quality-cost experiment and reduce automatic Inbox audit noise.
 
 ## Work log
+
+### 2026-12-19 — Complete Sprint 6 architecture review and case study
+
+- Goal. Finish the 24-week core learning path with an architecture and decision review, pilot evidence, an English case study, a five-minute demo, and a non-technical one-page summary.
+- Actions.
+  - Fast-forwarded local main to merged pull request 4 at 2c125ed, ran 88 passing tests, and validated 23 vault records. The merge was documentation only, so no LaunchAgent restart was required.
+  - Created linked worktree /Users/ahmad/Projects/.worktrees/pir-sprint-6 on branch learning/sprint-6 with isolated database and vault paths.
+  - Reviewed architecture, retrieval, evaluation, and MCP documents and found stale reranker defaults, historical metrics presented as current, and outdated future-work items.
+  - Added ADR 0007 for admin-scoped restricted reads, updated the architecture ADR index, corrected retrieval and evaluation docs, and opened documentation pull request 5 at e21e7f3 without merging.
+  - Audited live PIR use read-only and produced pilot_analysis.json covering 11 active days and controlled before-and-after benchmarks.
+  - Wrote reports/sprint-06-case-study.md, reports/sprint-06-demo.md, and reports/sprint-06-one-page-summary.md, and verified the live demo health and retrieval commands.
+  - Committed learning evidence and progress updates as 82af10c.
+- Decisions.
+  - Treat Sprint 6 as complete with a documented pilot substitution. No prospective two-week external user trial was run; the retrospective 11-day usage audit plus controlled benchmarks replace it and the limitation is stated repeatedly.
+  - Do not claim PIR beats a concise manual brief or saves measured time. The case study records both the improvement over no context and the failure to beat the brief.
+  - Keep PIR as an evaluation-driven personal laboratory. The next quality-cost experiment is section-aware Work log context projection against the same manual-brief benchmark.
+  - Do not start the optional FDE extension until a real external user and measured workflow baseline exist.
+  - Keep pull request 5 open for owner review and do not merge it without explicit approval.
+- Evidence.
+  - Live audit snapshot at 2026-12-19 05:01 UTC covered 11 active days, 23 records, 6 project records, 33 work log appends, 4 rejected memory candidates, 50 deliberate agent MCP calls, and 1,469 automatic Inbox capture rows.
+  - Controlled answer evaluation means were model only 23.50, manual brief 30.81, and PIR context 30.25 of 35. PIR context improved over no context by 19.3 points of 35 but used 70.8 times the brief context characters.
+  - Sprint 5 reliability evidence remained valid at in-process p95 0.964 ms, HTTP p95 2.215 ms, and restore rebuild 198.96 ms with identical results.
+  - Architecture documentation commit e21e7f3 is in https://github.com/hiiamanop/personal-intelligence/pull/5 and the worktree base passes 88 tests.
+  - Learning repository commit 82af10c contains the case study, demo, one-page summary, pilot analysis, and updated progress documents.
+- Next. Review and merge pull request 5 when ready. If a real external user is available, begin the optional FDE extension. Otherwise run the next measured section-aware context projection experiment and compare it with the manual brief.
 
 ### 2026-12-19 — Complete Sprint 5 reliability measurements and restore drill
 
