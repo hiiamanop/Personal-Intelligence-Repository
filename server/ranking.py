@@ -242,7 +242,7 @@ class Reranker:
         self,
         title_weight: float = 1.5,
         tag_weight: float = 0.8,
-        domain_weight: float = 1.2,
+        domain_weight: float = 0.4,
         confidence_weight: float = 0.3,
         preserve_top: bool = True,
     ) -> None:

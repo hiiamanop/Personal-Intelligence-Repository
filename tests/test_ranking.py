@@ -4,7 +4,13 @@ from server.models import RetrievalHit
 from server.ranking import Reranker, infer_domains, tokens
 
 
-def hit(record_id: str, title: str, domain: str, score: float) -> RetrievalHit:
+def hit(
+    record_id: str,
+    title: str,
+    domain: str,
+    score: float,
+    tags: list[str] | None = None,
+) -> RetrievalHit:
     return RetrievalHit(
         id=record_id,
         title=title,
@@ -13,6 +19,7 @@ def hit(record_id: str, title: str, domain: str, score: float) -> RetrievalHit:
         confidence="confirmed",
         sensitivity="private",
         verification="verified-by-owner",
+        tags=tags or [],
         path=f"{domain}/{record_id}.md",
         content="Example content.",
         score=score,
@@ -52,3 +59,33 @@ def test_reranker_does_not_strip_possessive_s() -> None:
     query_tokens = tokens("What is Ahmad's communication language preference?")
 
     assert "ahmad" not in query_tokens
+
+
+def test_default_domain_weight_keeps_small_evidence_dashboard_above_unrelated_project() -> None:
+    query = "What evidence do we have about FastAPI lifespan events?"
+    evidence = hit(
+        "evidence-fastapi-lifespan-events-4ffd9c",
+        "FastAPI Lifespan Events",
+        "08-Evidence",
+        -11.5864,
+        tags=["evidence", "fastapi", "lifespan"],
+    )
+    dashboard = hit(
+        "dashboard-research-log",
+        "Research Log",
+        "09-Dashboards",
+        -9.5583,
+        tags=["dashboard", "evidence", "research"],
+    )
+    project = hit(
+        "project-ai-engineering-journey",
+        "AI Engineering Journey",
+        "04-Projects",
+        0.0,
+        tags=["project"],
+    )
+
+    ranked = Reranker().rerank(query, [evidence, project, dashboard])
+    ids = [item.id for item in ranked]
+
+    assert ids.index("dashboard-research-log") < ids.index("project-ai-engineering-journey")
