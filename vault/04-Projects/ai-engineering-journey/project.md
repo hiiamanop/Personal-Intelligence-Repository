@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 8
+version: 9
 ---
 
 # AI Engineering Journey
@@ -63,13 +63,45 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 - Restricted records and restricted memory candidates require admin scope. Read/write tokens cannot opt in to restricted reads.
 - Inbox scans must skip symlinks and explicit capture must reject symlinks and path escapes with a `capture_path_rejected` audit event.
 - Auth success and failure and restricted HTTP denials are audited without tokens. Malformed URL ports and whitespace feedback must return validation errors, not uncaught exceptions.
-- Sprint 4 security hardening is in pull request 3 and has not been merged yet.
+- Sprint 4 security hardening was accepted and merged in pull request 3 at `8caf706`.
+- In Sprint 5, in-process retrieval p95 was 0.964 ms and HTTP p95 was 2.215 ms on the local 23-record baseline. The initial local target is HTTP p95 at or below 10 ms on this setup, not a production guarantee.
+- Context is heavy-tailed. English reranked context averaged 16,138.2 characters with median 7,729 and maximum 63,852, and long Work log sections keep increasing the average.
+- A restore drill rebuilt 23 records in 198.96 ms and matched every baseline metric and per-task result. A fresh Git restore lost restricted directory and file modes, so operators must chmod 700 the directory and 600 the files inside.
+- Logs and audit rows are not automatically rotated or pruned. Review size monthly, archive before deletion, and keep manual rotation in operations.
+- Sprint 5 operations documentation is in pull request 4 and has not been merged yet.
 
 ## Next milestone
 
-Start Sprint 5 by measuring retrieval p50 and p95 latency on a fixed dataset, measuring context size per task, running a restore drill in a temporary directory with an isolated database, reviewing logs and health for at least five failure modes, and writing a reliability report with one reliability risk.
+Start Sprint 6 by reviewing the PIR architecture and decisions from the previous five sprints, running a real usage pilot with a measured baseline, writing an English case study with before and after numbers, creating a five-minute demo and one-page summary for a non-technical reader, and recording the work log and portfolio evidence.
 
 ## Work log
+
+### 2026-12-19 — Complete Sprint 5 reliability measurements and restore drill
+
+- Goal. Measure retrieval latency and context size on an isolated baseline, verify index restore from the vault, review operational failure modes, document missing procedures, and update learning progress.
+- Actions.
+  - Fast-forwarded local main to merged pull request 3 at 8caf706, ran 88 passing tests, validated 23 vault records, and restarted the LaunchAgent with healthy service status.
+  - Created linked worktree /Users/ahmad/Projects/.worktrees/pir-sprint-5 on branch learning/sprint-5 with isolated database and vault paths.
+  - Measured 3,000 in-process reranked retrieval samples and 300 HTTP samples on 30 golden tasks after warmup.
+  - Measured English reranked context distribution by task and record and recorded the heavy-tailed result.
+  - Ran a restore drill from a copied vault into an empty database with PIR_VAULT_PATH and PIR_DB_PATH and compared all three evaluation configurations against baseline.
+  - Reviewed live health, logs, audit row counts, and database size, and mapped seven failure modes with operator actions.
+  - Updated docs/OPERATIONS.md in the worktree with reliability baseline, restore drill, Git permission repair, failure modes, and manual log and audit retention.
+  - Committed documentation cd3e9bc, pushed learning/sprint-5, opened pull request 4 without merging, and recorded evidence as bf79197.
+- Decisions.
+  - Accept the local reliability target of HTTP retrieval p95 at or below 10 ms on the measured setup, with healthy status, running watcher, and zero index errors.
+  - Do not add continuous metrics infrastructure yet because no sustained production failure was measured; keep snapshot health, logs, and audit as current observability.
+  - Document manual log rotation and audit growth review and correct the unsupported automatic rotation claim.
+  - Require chmod 700 on vault/07-Memory/restricted and chmod 600 on its files after a fresh Git archive restore.
+  - Keep pull request 4 open for owner review and do not merge it without explicit approval.
+- Evidence.
+  - In-process retrieval p50 0.811 ms, p95 0.964 ms, p99 1.158 ms over 3,000 samples. HTTP p50 1.820 ms, p95 2.215 ms, p99 5.475 ms over 300 samples.
+  - English reranked context mean 16,138.2 characters, median 7,729, maximum 63,852. Project-pir and project-ai-engineering-journey contributed 26.38 and 24.75 percent of context characters.
+  - Restore drill indexed 23 files with zero errors in 198.96 ms, doctor exited 0, and all metrics and per-task results matched baseline for three evaluation configurations.
+  - Fresh git archive checkout produced restricted directory mode 0755 and README mode 0644. Documentation now specifies chmod 700 and chmod 600.
+  - Live service remained healthy with 23 records and zero index errors. Out log had 6,539 200 responses, 26 404, 2 401, and 1 400 with no 5xx. Audit log had 1,563 rows at review.
+  - Pull request https://github.com/hiiamanop/personal-intelligence/pull/4 is open at commit cd3e9bc. Learning evidence commit is bf79197.
+- Next. Review and merge pull request 4 when ready. Start Sprint 6 with an architecture review, a measured usage pilot, an English case study, a five-minute demo, and a one-page non-technical summary.
 
 ### 2026-12-19 — Complete Sprint 4 security audit and update progress
 

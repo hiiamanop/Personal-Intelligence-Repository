@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 14
+version: 15
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,31 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Document reliability baseline and restore procedures
+
+- Goal. Verify PIR reliability and restore behavior, review operational failure modes, and record the missing procedures and manual retention model.
+- Actions.
+  - Pulled merged security hardening at 8caf706, ran 88 tests, validated the vault, and restarted the LaunchAgent with 23 records and zero index errors.
+  - Created isolated worktree /Users/ahmad/Projects/.worktrees/pir-sprint-5 on branch learning/sprint-5.
+  - Benchmarked in-process and ephemeral HTTP retrieval on 30 golden tasks and measured per-task context size.
+  - Ran a restore drill from a copied vault into an empty isolated database and compared all retrieval results with baseline.
+  - Reviewed live health, logs, audit_log counts, database size, and launchd log paths.
+  - Updated docs/OPERATIONS.md with the reliability baseline, local target, restore drill, Git permission repair, seven failure modes, manual log retention, and corrected rotation wording.
+  - Committed documentation cd3e9bc, pushed learning/sprint-5, and opened pull request 4 without merging.
+- Decisions.
+  - Set an initial local reliability target of HTTP retrieval p95 at or below 10 ms on the measured Apple M1 Pro 23-record baseline.
+  - Keep observability as health snapshots, logs, and audit rows until a sustained failure justifies metrics infrastructure.
+  - Accept that launchd logs and audit rows need manual retention. Document review, archive, and restart handling rather than claim automatic rotation.
+  - Require permission repair after a fresh Git restore and keep temporary restore work isolated from the live database.
+- Evidence.
+  - In-process p95 0.964 ms and HTTP p95 2.215 ms. English reranked context average 16,138.2 characters with median 7,729 and maximum 63,852.
+  - Restore rebuilt 23 records in 198.96 ms into a 438,272-byte database and reproduced every baseline metric and per-task result.
+  - Fresh git archive restored restricted directory at 0755 and README at 0644, requiring chmod 700 and chmod 600.
+  - Live logs showed no 5xx responses in 6,568 request lines. Audit log had 1,563 rows and the live database was about 888 KB. launchd has no automatic log rotation configured.
+  - Pull request https://github.com/hiiamanop/personal-intelligence/pull/4 is open at commit cd3e9bc with documentation only. The worktree base passes 88 tests.
+  - Learning evidence is committed as bf79197 in /Users/ahmad/Projects/ai-engineering-journey.
+- Next. Review and merge pull request 4 when ready. Continue with Sprint 6 architecture, adoption, and case study work.
 
 ### 2026-12-19 — Harden restricted access and security audit boundaries
 
