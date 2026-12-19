@@ -6,8 +6,8 @@ record_type: dashboard
 confidence: confirmed
 verification: verified-by-owner
 created: '2026-12-10'
-updated: '2026-12-10'
-last_verified: '2026-12-10'
+updated: '2026-12-19'
+last_verified: '2026-12-19'
 review_after: null
 sensitivity: private
 sources:
@@ -19,7 +19,7 @@ tags:
 - dashboard
 - inbox
 - capture
-version: 9
+version: 162
 ---
 
 # Inbox
@@ -44,4 +44,4 @@ uv run pir capture status
 
 Capture writes the frontmatter, moves the note into its domain folder, indexes it, and removes the inbox source. The body is preserved.
 
-Last sync: 2026-12-10T16:31:10.127900+00:00
+Last sync: 2026-12-19T03:13:23.315256+00:00
