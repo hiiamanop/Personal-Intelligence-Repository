@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 7
+version: 8
 ---
 
 # AI Engineering Journey
@@ -59,13 +59,44 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 - Possessive apostrophes and Indonesian source terms need explicit protection in query normalization.
 - Context budget matters more than the available window. In Sprint 3, three project records supplied 51.4 percent of reranked English context and their Work log sections were 78.9 to 90.5 percent of record bodies.
 - PIR context did not beat a concise manual brief in the Sprint 3 answer evaluation and used 70.8 times the brief context characters. Do not claim answer-quality improvement without the same-rubric comparison.
-- Lowering the reranker domain weight from 1.2 to 0.4 preserved all ranking metrics and reduced English average context by 4.7 percent. The change is in pull request 2 for owner review.
+- Lowering the reranker domain weight from 1.2 to 0.4 preserved all ranking metrics and reduced English average context by 4.7 percent. The change was accepted and merged in pull request 2 at `e915d6a`.
+- Restricted records and restricted memory candidates require admin scope. Read/write tokens cannot opt in to restricted reads.
+- Inbox scans must skip symlinks and explicit capture must reject symlinks and path escapes with a `capture_path_rejected` audit event.
+- Auth success and failure and restricted HTTP denials are audited without tokens. Malformed URL ports and whitespace feedback must return validation errors, not uncaught exceptions.
+- Sprint 4 security hardening is in pull request 3 and has not been merged yet.
 
 ## Next milestone
 
-Start Sprint 4 by auditing security and memory boundaries, writing at least 10 adversarial cases, adding or fixing tests for real gaps, and verifying agent compatibility and audit logging. Keep pull request 2 separate until the owner approves it.
+Start Sprint 5 by measuring retrieval p50 and p95 latency on a fixed dataset, measuring context size per task, running a restore drill in a temporary directory with an isolated database, reviewing logs and health for at least five failure modes, and writing a reliability report with one reliability risk.
 
 ## Work log
+
+### 2026-12-19 — Complete Sprint 4 security audit and update progress
+
+- Goal. Audit PIR security and memory boundaries with at least 10 adversarial cases, fix real gaps with tests, record residual risks, and update the learning progress for Sprint 4.
+- Actions.
+  - Fast-forwarded local main to the merged Sprint 3 pull request 2 at e915d6a, ran 78 passing tests, validated the vault, and restarted the LaunchAgent with healthy 23-record service status.
+  - Created linked worktree /Users/ahmad/Projects/.worktrees/pir-sprint-4 on branch learning/sprint-4 with isolated database and vault paths.
+  - Read security, MCP, memory lifecycle, evidence, memory, capture, auth, API, and MCP code and built 15 adversarial cases.
+  - Wrote failing tests first, then fixed admin scope enforcement for restricted retrieval and candidates, symlink-safe Inbox scanning, auth and capture path auditing, empty feedback validation, and malformed URL validation.
+  - Verified 88 passing tests and server compileall, checked residual risks, and updated PIR security, MCP, and memory lifecycle documentation in the branch.
+  - Committed code 9f23a15, pushed learning/sprint-4, and opened pull request 3 without merging.
+  - Wrote reports/sprint-04-security.md and adversarial_cases.json, updated PROGRESS.md, README.md, and TIMELINE.md, and committed learning evidence as 92e47fa.
+- Decisions.
+  - Require admin scope for restricted indexed records and restricted memory candidates or history. Default read/write tokens cannot opt in.
+  - Reject explicit symlinks in capture and skip symlink or out-of-vault candidates during Inbox scans.
+  - Audit authentication success and failure, denied HTTP restricted access, and rejected capture paths without logging tokens or record bodies.
+  - Keep pull request 3 open for owner review and do not merge it without explicit approval.
+  - Track DNS rebinding, unbounded fetched response size, and direct MCP pre-dispatch denial audit coverage as residual risks.
+- Evidence.
+  - Sprint 4 branch commit 9f23a15 is at https://github.com/hiiamanop/personal-intelligence/pull/3 and is open.
+  - Branch test suite passes with 88 tests, up from 78, and server compileall succeeds.
+  - 15 adversarial cases are recorded in reports/evaluations/2026-12-19/sprint-4/adversarial_cases.json.
+  - Closed gaps cover non-admin restricted access, symlink escape and crash, missing auth and capture path audits, whitespace feedback 500, and malformed URL ValueError.
+  - OpenCode remains verified through the stdio bridge and MCP client tests. Claude Code and Codex were not installed.
+  - Learning repository commit 92e47fa recorded the Sprint 4 report, matrix, and updated progress documents.
+  - Live service remains healthy on the merged pull request 2 application code with 23 indexed records and zero index errors.
+- Next. Review and merge pull request 3 when ready, then update main, run tests, and restart the LaunchAgent. Start Sprint 5 with latency measurements, a restore drill, and a reliability report.
 
 ### 2026-12-19 — Complete Sprint 3 context budget and answer evaluation
 

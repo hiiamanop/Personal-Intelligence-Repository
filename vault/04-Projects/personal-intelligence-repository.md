@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 13
+version: 14
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,31 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Harden restricted access and security audit boundaries
+
+- Goal. Audit PIR security and memory boundaries, fix measured gaps with tests, and document remaining risk before starting reliability work.
+- Actions.
+  - Pulled merged context-control changes at e915d6a, ran 78 tests, and restarted the LaunchAgent with 23 records and zero index errors.
+  - Created isolated worktree /Users/ahmad/Projects/.worktrees/pir-sprint-4 on branch learning/sprint-4.
+  - Enforced admin scope for include_restricted and restricted memory candidates or history in HTTP API and MCP adapters.
+  - Added symlink-safe Inbox scanning, explicit symlink and path escape rejection, and capture_path_rejected auditing.
+  - Added auth_succeeded and auth_failed audit events with path and method only, plus restricted HTTP denial auditing.
+  - Validated empty or short feedback safely and converted malformed URL and port errors to EvidenceValidationError.
+  - Updated docs/SECURITY.md, docs/MCP_INTEGRATION.md, and docs/MEMORY_LIFECYCLE.md, committed 9f23a15, pushed learning/sprint-4, and opened pull request 3 without merging.
+- Decisions.
+  - Restricted indexed records and restricted pending candidates or history require admin scope.
+  - Explicit symlinks and path traversal in capture are rejected and audited; automatic Inbox scans skip escaping symlinks.
+  - Authentication and restricted access denials are audited without tokens or full record bodies.
+  - Do not merge pull request 3 without owner review. Do not add dependencies or migrate storage for these fixes.
+  - Leave DNS rebinding, unbounded response body loading, and direct MCP denial persistence as documented residual risks.
+- Evidence.
+  - The branch passes 88 tests and server compileall.
+  - Pull request https://github.com/hiiamanop/personal-intelligence/pull/3 is open at commit 9f23a15.
+  - New tests cover auth audit events, restricted admin gates across API and MCP, restricted candidate and history filtering, inbox symlink escape, clean MCP capture errors, malformed URLs, redirect SSRF, feedback validation, and audit body exclusion.
+  - A post-change retrieval check kept English reranked hit rate 0.95, recall@5 0.90, precision@5 0.24, and MRR 0.85 and Indonesian metrics 1.00, 0.90, 0.22, 0.70.
+  - Learning report is at /Users/ahmad/Projects/ai-engineering-journey/reports/sprint-04-security.md with learning commit 92e47fa.
+- Next. Review and merge pull request 3 when approved, then run tests and restart the LaunchAgent. The next planned work is Sprint 5 reliability, observability, and cost.
 
 ### 2026-12-19 — Improve context budget control and evaluate answer quality
 
