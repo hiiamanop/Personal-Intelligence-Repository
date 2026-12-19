@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 11
+version: 12
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,25 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Document worktree and PR workflow and publish pending work
+
+- Goal. Publish pending PIR main commits and document the new worktree branch and pull request process without merging directly to main.
+- Actions.
+  - Pushed main from e58a325 to 547081e on origin/main.
+  - Created linked worktree /Users/ahmad/Projects/.worktrees/pir-pr-workflow on branch docs/pr-workflow.
+  - Updated AGENTS.md and docs/OPERATIONS.md in that worktree to require a separate branch, push, and pull request for worktree changes.
+  - Committed the documentation change as ad5b527, pushed branch docs/pr-workflow, and opened pull request 1.
+  - Left the pull request open for owner review instead of merging directly.
+- Decisions.
+  - Worktree changes to code, tests, evaluation harness, or repository documentation use a separate branch and a pull request.
+  - Do not merge a pull request without explicit owner approval.
+  - The primary main worktree remains the home of the LaunchAgent and routine vault records written by the running service.
+- Evidence.
+  - Pull request https://github.com/hiiamanop/personal-intelligence/pull/1 is open and mergeable with commit ad5b527 on branch docs/pr-workflow.
+  - Primary main remains clean at 547081e and is synced with origin/main.
+  - The documentation rule is recorded in the pull request for review before it becomes active on main.
+- Next. Review and merge pull request 1 when ready. Start the next PIR experiment in a new worktree branch and open another pull request rather than merging directly.
 
 ### 2026-12-19 — Improve reranking with conservative plural normalization
 

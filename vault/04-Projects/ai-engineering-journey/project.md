@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 4
+version: 5
 ---
 
 # AI Engineering Journey
@@ -63,6 +63,25 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 Run Sprint 3 by measuring how returned records contribute to the 12,672.40-character English reranked context, building a small transformer outside PIR, designing an 8 to 10 task answer evaluation with the existing rubrics, and testing one context-control hypothesis separately.
 
 ## Work log
+
+### 2026-12-19 — Add progress board and worktree PR workflow guidance
+
+- Goal. Publish the completed PIR work, create an at-a-glance progress document for the AI engineering journey, and record the new worktree branch and pull request workflow.
+- Actions.
+  - Pushed PIR main commits from e58a325 to 547081e on origin/main.
+  - Created PROGRESS.md with sprint status, outcomes, current PIR metrics, evidence index, and workflow.
+  - Updated README.md and TIMELINE.md to link the progress board and require isolated worktree branches plus pull requests for PIR changes.
+  - Committed the learning repository documentation as a9c57ba.
+- Decisions.
+  - Track overall learning status in PROGRESS.md and update it in every sprint closing ritual.
+  - Use a linked PIR worktree, a separate branch, and a pull request for every PIR worktree change. Do not merge without explicit owner approval.
+  - Keep the learning repository local for now because it has no configured remote.
+- Evidence.
+  - origin/main is at 547081e after a successful push.
+  - PROGRESS.md records 2 of 6 core sprints complete and the Sprint 2 PIR metrics.
+  - Learning repository commit a9c57ba added PROGRESS.md and updated README.md and TIMELINE.md.
+  - Worktree workflow policy change is in PIR pull request https://github.com/hiiamanop/personal-intelligence/pull/1.
+- Next. Start Sprint 3 in a new linked PIR worktree on a separate branch and open a pull request for review. Begin with context contribution analysis against the 12,672.40-character English reranked baseline.
 
 ### 2026-12-19 — Complete Sprint 2 plural normalization experiment
 
