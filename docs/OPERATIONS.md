@@ -206,14 +206,29 @@ Secrets and full restricted record bodies are not written to the audit log.
 
 ## Development workflow
 
-Run the tests before restarting the service.
+Use a linked Git worktree on a separate branch for changes to code, tests, evaluation harness, or repository documentation. Keep the primary `main` worktree clean for the running service and routine vault records.
+
+```sh
+git worktree add ../.worktrees/<name> -b work/<topic>
+```
+
+Set `PIR_VAULT_PATH` and `PIR_DB_PATH` to isolated paths inside the worktree before indexing, running evaluations, or touching data. Do not point a second PIR service at the live database.
+
+Run the tests before committing and before restarting the service.
 
 ```sh
 uv run pytest -q
 uv run python scripts/validate_vault.py
 ```
 
-After changing service code, restart the LaunchAgent so the new code is loaded.
+Commit on the worktree branch, push it, and open a pull request to `main`. Do not merge directly. Leave the pull request for owner review unless the owner explicitly asks for it to be merged.
+
+```sh
+git push -u origin work/<topic>
+gh pr create --fill
+```
+
+After a pull request is merged, update local `main` and restart the LaunchAgent when service code changed.
 
 ```sh
 launchctl kickstart -k gui/$UID/com.ahmad.pir

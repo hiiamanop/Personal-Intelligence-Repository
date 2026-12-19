@@ -62,6 +62,17 @@ If the planned work is complete, stop. Do not add a remaining-work section or an
 
 Ahmad has ADHD. Protect his focus. Finish the agreed plan instead of leaving visible open loops.
 
+## Worktree and pull request workflow
+
+- Keep the primary `main` worktree clean. The LaunchAgent runs from the primary worktree.
+- Use a linked worktree on a separate branch for every change to code, tests, evaluation harness, or repository documentation. Do not develop those changes directly on primary `main`.
+- The primary worktree remains the place for routine vault records written by the running PIR service, including work logs and generated dashboards.
+- Point each worktree at an isolated database and vault snapshot through `PIR_VAULT_PATH` and `PIR_DB_PATH`. Never point a second service at the live database.
+- Run tests and the relevant evaluation before committing. Commit on the branch and push it.
+- Open a pull request to `main` for every worktree change instead of merging the branch directly.
+- Do not merge the pull request yourself unless the owner explicitly asks. Merge only after review and required checks pass.
+- After merge, update the primary `main` worktree, run tests, and restart the LaunchAgent when code changed.
+
 ## Phase completion reports
 
 At the end of every phase, before declaring it complete, write `reports/PHASE-N.md`. The report must explain the goal, what was built, how it works, how to use it, verification, decisions, and the next phase. Link it from `README.md` and `docs/ROADMAP.md`. Do not use the report as an open-questions list.
