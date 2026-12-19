@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/ai-engineering-journey
 related: []
 tags:
 - project
-version: 5
+version: 6
 ---
 
 # AI Engineering Journey
@@ -63,6 +63,19 @@ PIR at `~/Projects/personal-intelligence` remains the evaluation-driven laborato
 Run Sprint 3 by measuring how returned records contribute to the 12,672.40-character English reranked context, building a small transformer outside PIR, designing an 8 to 10 task answer evaluation with the existing rubrics, and testing one context-control hypothesis separately.
 
 ## Work log
+
+### 2026-12-19 — Keep progress snapshot independent of vault log commits
+
+- Goal. Prevent the learning progress board from going stale whenever PIR vault work log commits advance main.
+- Actions.
+  - Replaced the transient PIR main commit hash in PROGRESS.md with a stable description of the live application code and included vault work logs.
+  - Committed the update to the learning repository as 6305a8d.
+- Decisions.
+  - Record the live application code revision in PROGRESS.md but do not record transient vault log commit hashes that change whenever a work log is appended.
+- Evidence.
+  - Learning repository commit 6305a8d updated one line in PROGRESS.md and the working tree is clean.
+  - PROGRESS.md still records live application code revision 0a1b1d9, service version 0.12.0, 23 records, and 77 passing tests.
+- Next. Start Sprint 3 in a new linked PIR worktree on a separate branch and open a pull request for review.
 
 ### 2026-12-19 — Add progress board and worktree PR workflow guidance
 
