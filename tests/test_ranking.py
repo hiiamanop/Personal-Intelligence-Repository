@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from server.models import RetrievalHit
-from server.ranking import Reranker, infer_domains
+from server.ranking import Reranker, infer_domains, tokens
 
 
 def hit(record_id: str, title: str, domain: str, score: float) -> RetrievalHit:
@@ -33,3 +33,22 @@ def test_reranker_prefers_domain_and_title_match() -> None:
     ranked = Reranker(preserve_top=False).rerank("career goal", [unrelated, relevant])
 
     assert [item.id for item in ranked] == ["relevant", "unrelated"]
+
+
+def test_reranker_tokens_include_singular_plural_variant() -> None:
+    query_tokens = tokens("How does Ahmad prefer to make decisions?")
+
+    assert "decisions" in query_tokens
+    assert "decision" in query_tokens
+
+
+def test_infer_domains_uses_singular_plural_variant() -> None:
+    domains = infer_domains("How does Ahmad prefer to make decisions?")
+
+    assert "01-Cognition" in domains
+
+
+def test_reranker_does_not_strip_possessive_s() -> None:
+    query_tokens = tokens("What is Ahmad's communication language preference?")
+
+    assert "ahmad" not in query_tokens

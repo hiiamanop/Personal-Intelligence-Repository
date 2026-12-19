@@ -106,6 +106,38 @@ BILINGUAL_TERMS: dict[str, tuple[str, ...]] = {
 }
 
 
+_PROTECTED_SINGULAR_ENDINGS = ("ss", "us", "is", "as", "os")
+_NON_PLURAL_S_WORDS = frozenset(
+    {"does", "goes", "news", "series", "species", "always", "perhaps"}
+)
+
+
+def singular_variant(token: str) -> str | None:
+    """Return one conservative English singular variant for an s-ending token."""
+    if len(token) < 4 or not token.isascii() or not token.isalpha():
+        return None
+    if token in _NON_PLURAL_S_WORDS or token.endswith(_PROTECTED_SINGULAR_ENDINGS):
+        return None
+    if token.endswith("ies"):
+        return None
+    if token.endswith(("sses", "ches", "shes", "xes", "zes")):
+        return token[:-2]
+    if token.endswith("s"):
+        return token[:-1]
+    return None
+
+
+def plural_variants(token: str) -> list[str]:
+    """Return the original token and a conservative singular variant when safe."""
+    # Bilingual keys are Indonesian source terms and must not be stemmed as English.
+    if token in BILINGUAL_TERMS:
+        return [token]
+    singular = singular_variant(token)
+    if singular is None or singular == token:
+        return [token]
+    return [token, singular]
+
+
 def expand_tokens(tokens: list[str]) -> list[str]:
     expanded: list[str] = []
     for token in tokens:

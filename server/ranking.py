@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .models import RetrievalHit
+from .query_expansion import plural_variants
 
 STOPWORDS = {
     "a",
@@ -214,6 +215,9 @@ def tokens(text: str) -> set[str]:
         word = "".join(char for char in raw if char.isalnum() or char == "_")
         if word and word not in STOPWORDS:
             words.add(word)
+            # The join above turns "Ahmad's" into "ahmads"; do not derive a false "ahmad".
+            if "'" not in raw and "’" not in raw:
+                words.update(plural_variants(word))
     return words
 
 
