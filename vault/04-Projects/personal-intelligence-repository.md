@@ -6,8 +6,8 @@ record_type: project
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: '2026-12-10'
-last_verified: '2026-12-10'
+updated: '2026-12-19'
+last_verified: '2026-12-19'
 review_after: null
 sensitivity: private
 sources:
@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 9
+version: 10
 ---
 
 # Personal Intelligence Repository
@@ -36,7 +36,7 @@ Build a shared personal intelligence infrastructure for multiple AI agents. It c
 
 ## Status
 
-Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. Work log capture, Obsidian inbox capture, and automatic inbox capture are active. Automatic session bootstrap is active in OpenCode. The repository is at ~/Projects/personal-intelligence.
+Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance.
 
 ## Architecture decisions
 
@@ -92,6 +92,25 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-19 — Reconcile vault working tree before Sprint 2
+
+- Goal. Clean the PIR repository working tree by relocating unrelated thesis drafts and committing legitimate vault records before starting Sprint 2 experiments.
+- Actions.
+  - Moved nine WordCraft thesis draft files dated 2026-12-10 from the PIR repository root to /Users/ahmad/Documents/Kuliah/Tesis/WordCraft-2026-12-10 without deleting them.
+  - Verified file hashes after the move matched the original hashes.
+  - Reviewed the pending Markisha work logs, the AI Engineering Journey project record, and the generated dashboards.
+  - Validated the vault with 23 records and no errors, ran 71 passing tests, and checked git diff for whitespace errors.
+  - Committed the reconciled records and dashboards as ba6b75d Reconcile vault records and add AI Engineering Journey.
+- Decisions.
+  - Keep WordCraft thesis drafts outside the PIR repository in the Documents thesis archive because they are unrelated to PIR and later thesis revisions already exist.
+  - Commit the Markisha logs, new AI Engineering Journey record, and generated dashboards together so cross-referenced records stay consistent in the same commit.
+- Evidence.
+  - All nine thesis files were preserved under /Users/ahmad/Documents/Kuliah/Tesis/WordCraft-2026-12-10 with unchanged SHA-256 hashes.
+  - Vault validation checked 23 records with no errors and 71 tests passed before the commit.
+  - Commit ba6b75d recorded 328 insertions and 12 deletions across the Markisha record, inbox dashboard, project register, and AI Engineering Journey record.
+  - Working tree status was clean immediately after commit ba6b75d.
+- Next. Create the isolated Sprint 2 worktree from the clean PIR history and run the ret-003 plural-normalization experiment with a separate database.
 
 ### 2026-12-10 — Automatic inbox capture
 
