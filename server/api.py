@@ -211,8 +211,28 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.token_info = token_info
     app.state.mcp = mcp
 
-    app.add_middleware(BearerAuthMiddleware, token=token_info.token)
+    app.add_middleware(
+        BearerAuthMiddleware,
+        token=token_info.token,
+        scopes=token_info.scopes,
+        db=Database(current_settings.db_path),
+    )
     app.mount("/mcp", mcp_app)
+
+    def is_admin(request: Request) -> bool:
+        return "admin" in set(getattr(request.state, "pir_scopes", ()))
+
+    def deny_restricted(request: Request, resource: str | None = None) -> None:
+        app.state.db.log_event(
+            "restricted_access_denied",
+            resource[:200] if resource else None,
+            "agent" if request.headers.get("x-pir-tool") else "authenticated-client",
+            json.dumps({"path": request.url.path, "method": request.method}),
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Admin scope required for restricted records.",
+        )
 
     @app.get("/")
     def root() -> dict[str, str]:
@@ -247,6 +267,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/retrieve", response_model=RetrievalResponse)
     def retrieve(payload: RetrievalRequest, request: Request) -> RetrievalResponse:
+        if payload.include_restricted and not is_admin(request):
+            deny_restricted(request)
         retriever: Retriever = app.state.retriever
         hits = retriever.search(
             query=payload.query,
@@ -299,6 +321,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         include_restricted: bool = Query(default=False),
     ) -> RecordResponse:
+        if include_restricted and not is_admin(request):
+            deny_restricted(request, record_id)
         retriever: Retriever = app.state.retriever
         hit = retriever.get_record(record_id, include_restricted=include_restricted)
         _audit_request(
@@ -342,6 +366,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> MemoryCandidatesResponse:
         memory: MemoryService = app.state.memory
         candidates = memory.list_candidates(status=status, limit=limit)
+        if not is_admin(request):
+            candidates = [
+                candidate
+                for candidate in candidates
+                if candidate.sensitivity != "restricted"
+            ]
         _audit_request(
             request,
             app.state.db,
@@ -359,6 +389,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             candidate = memory.get_candidate(candidate_id)
         except MemoryNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if candidate.sensitivity == "restricted" and not is_admin(request):
+            deny_restricted(request, candidate_id)
         _audit_request(
             request,
             app.state.db,
@@ -391,7 +423,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         limit: int = Query(default=50, ge=1, le=200),
     ) -> MemoryHistoryResponse:
         memory: MemoryService = app.state.memory
-        events = memory.history(limit=limit)
+        events = memory.history(
+            limit=limit,
+            include_restricted=is_admin(request),
+        )
         _audit_request(
             request,
             app.state.db,

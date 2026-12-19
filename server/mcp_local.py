@@ -140,10 +140,14 @@ class LocalBackend:
         )
         return [candidate.model_dump(mode="json") for candidate in candidates]
 
-    def get_history(self, limit: int, tool: str) -> list[dict[str, Any]]:
+    def get_history(
+        self, limit: int, tool: str, include_restricted: bool = True
+    ) -> list[dict[str, Any]]:
         _, db = self._objects()
         memory = self._memory()
-        events = memory.history(limit=limit)
+        events = memory.history(
+            limit=limit, include_restricted=include_restricted
+        )
         self._audit(db, tool, {"limit": limit, "count": len(events)})
         return [event.model_dump(mode="json") for event in events]
 

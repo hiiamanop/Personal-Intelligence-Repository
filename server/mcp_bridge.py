@@ -92,7 +92,9 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()["candidates"]
 
-    def get_history(self, limit: int, tool: str) -> list[dict[str, Any]]:
+    def get_history(
+        self, limit: int, tool: str, include_restricted: bool = True
+    ) -> list[dict[str, Any]]:
         response = self._get(
             "/memory/history",
             {"limit": str(limit)},

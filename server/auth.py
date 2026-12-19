@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +12,9 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .config import Settings
+from .db import Database
+
+logger = logging.getLogger(__name__)
 
 PROTECTED_PREFIXES = (
     "/retrieve",
@@ -85,19 +89,30 @@ def read_token(settings: Settings) -> str:
 
 
 class BearerAuthMiddleware:
-    def __init__(self, app: ASGIApp, token: str) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        token: str,
+        scopes: frozenset[str] = DEFAULT_SCOPES,
+        db: Database | None = None,
+    ) -> None:
         self.app = app
         self.token = token
+        self.scopes = frozenset(scopes)
+        self.db = db
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not self._protected(scope.get("path", "")):
+        path = scope.get("path", "")
+        if scope["type"] != "http" or not self._protected(path):
             await self.app(scope, receive, send)
             return
 
+        method = scope.get("method", "GET")
         headers = dict(scope.get("headers", []))
         authorization = headers.get(b"authorization", b"").decode("latin-1")
         expected = f"Bearer {self.token}"
         if not secrets.compare_digest(authorization, expected):
+            self._audit("auth_failed", "anonymous", path, method)
             response = JSONResponse(
                 {"detail": "unauthorized"},
                 status_code=401,
@@ -106,7 +121,26 @@ class BearerAuthMiddleware:
             await response(scope, receive, send)
             return
 
+        state = scope.get("state")
+        if not isinstance(state, dict):
+            state = {}
+            scope["state"] = state
+        state["pir_scopes"] = self.scopes
+        self._audit("auth_succeeded", "authenticated", path, method)
         await self.app(scope, receive, send)
+
+    def _audit(self, event_type: str, actor: str, path: str, method: str) -> None:
+        if self.db is None:
+            return
+        try:
+            self.db.log_event(
+                event_type,
+                None,
+                actor,
+                json.dumps({"path": path[:500], "method": method[:20]}),
+            )
+        except Exception:
+            logger.exception("failed to write auth audit event")
 
     @staticmethod
     def _protected(path: str) -> bool:

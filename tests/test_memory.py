@@ -178,6 +178,17 @@ def test_feedback_becomes_pending_candidate(tmp_path: Path) -> None:
     assert candidate.status == "pending"
 
 
+def test_feedback_whitespace_is_rejected_and_short_text_gets_safe_title(tmp_path: Path) -> None:
+    memory, db, _, _ = make_memory(tmp_path)
+    with pytest.raises(MemoryValidationError):
+        memory.submit_feedback(FeedbackRequest(text="  \n\t "))
+
+    candidate = memory.submit_feedback(FeedbackRequest(text="ok"))
+    assert candidate.title == "Feedback ok"
+    assert candidate.content == "ok"
+    assert len(memory.list_candidates("pending")) == 1
+
+
 def test_secret_proposal_is_rejected(tmp_path: Path) -> None:
     memory, _, _, _ = make_memory(tmp_path)
     with pytest.raises(MemoryValidationError):
@@ -188,3 +199,16 @@ def test_secret_proposal_is_rejected(tmp_path: Path) -> None:
                 sensitivity="secret",
             )
         )
+
+
+def test_memory_audit_does_not_store_candidate_content(tmp_path: Path) -> None:
+    memory, db, _, _ = make_memory(tmp_path)
+    marker = "distinctive private content marker 7f3a"
+    memory.propose(proposal("Audit Content Check", f"# Audit\n\n{marker}"))
+
+    with db.connect() as connection:
+        details = " ".join(
+            row["details"]
+            for row in connection.execute("SELECT details FROM audit_log")
+        )
+    assert marker not in details

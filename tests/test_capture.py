@@ -142,6 +142,44 @@ def test_capture_rejects_paths_outside_inbox(tmp_path: Path) -> None:
     with pytest.raises(CaptureError):
         capture_note(vault, db, indexer, outside)
 
+    with db.connect() as connection:
+        event = connection.execute(
+            "SELECT event_type, details FROM audit_log WHERE event_type = 'capture_path_rejected' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    assert event is not None
+    assert "outside.md" in event["details"]
+
+
+def test_inbox_symlink_escape_is_skipped_and_audited(tmp_path: Path) -> None:
+    db, indexer, vault = make_store(tmp_path)
+    outside = tmp_path / "outside-secret.md"
+    outside.write_text(
+        "# Extremely Secret Outside Title\n\nDo not expose outside vault.\n",
+        encoding="utf-8",
+    )
+    link = vault / "Inbox" / "escape.md"
+    link.symlink_to(outside)
+
+    status = capture_status(vault, db, indexer, refresh=True, force=True)
+
+    assert status["inbox_count"] == 0
+    dashboard = vault / "09-Dashboards" / "inbox.md"
+    if dashboard.exists():
+        text = dashboard.read_text(encoding="utf-8")
+        assert "Extremely Secret Outside Title" not in text
+        assert "Do not expose outside vault." not in text
+
+    with pytest.raises(CaptureError):
+        capture_note(vault, db, indexer, "escape.md")
+
+    with db.connect() as connection:
+        rows = connection.execute(
+            "SELECT details FROM audit_log WHERE event_type = 'capture_path_rejected'"
+        ).fetchall()
+    assert len(rows) == 1
+    assert "escape.md" in rows[0]["details"]
+    assert "Do not expose outside vault." not in rows[0]["details"]
+
 
 def test_capture_restricted_note(tmp_path: Path) -> None:
     db, indexer, vault = make_store(tmp_path)
