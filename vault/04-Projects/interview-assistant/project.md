@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/interview-assistant
 related: []
 tags:
 - project
-version: 6
+version: 8
 ---
 
 # Interview Assistant
@@ -62,9 +62,23 @@ active
 
 ## Next milestone
 
-Keep provider documentation and tests aligned with provider changes. The 9Router changes are currently local on `main` and not yet committed.
+Keep provider documentation and tests aligned with provider changes. PR #4 tracks 9Router, Antigravity CLI, and first-run provider detection; review and merge it, then verify the first-run chooser in a packaged build.
 
 ## Work log
+
+### 2026-12-22 — Add first-run provider detection and chooser
+
+- Goal. Keep OpenCode Go as the default answer provider while detecting available providers on first launch and letting the user choose one.
+- Actions.
+  - Added electron/providers.ts to detect OpenCode API key or local login, Claude Code/Codex/Gemini/Antigravity CLI binaries, and 9Router reachability.
+  - Added providers:detect IPC and preload API, plus first-run ProviderOnboardingModal with OpenCode Go selected by default.
+  - Added provider detection badges and refresh button in Settings, and updated README, END_TO_END_GUIDE, and tests.
+  - Committed as c432ca5 on feat/9router-antigravity-providers and pushed to PR #4.
+- Decisions.
+  - Keep OpenCode Go as default; first-run detection marks providers as detected or not found and saves the chosen provider plus providerSetupCompleted.
+- Evidence.
+  - 74 unit tests pass; tsc --noEmit and npm run build pass; PR #4 head c432ca5 is open and mergeable.
+- Next. Review and merge PR #4, then verify first-run chooser in a packaged build.
 
 ### 2026-12-22 — Add Antigravity CLI and 9Router providers, open PR #4
 
