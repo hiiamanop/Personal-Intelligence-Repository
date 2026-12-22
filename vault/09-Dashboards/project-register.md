@@ -6,8 +6,8 @@ record_type: dashboard
 confidence: confirmed
 verification: verified-by-owner
 created: '2026-12-09'
-updated: '2026-12-19'
-last_verified: '2026-12-19'
+updated: '2026-12-22'
+last_verified: '2026-12-22'
 review_after: null
 sensitivity: private
 sources:
@@ -18,7 +18,7 @@ related:
 tags:
 - dashboard
 - projects
-version: 40
+version: 50
 ---
 
 # Project Register
@@ -27,8 +27,13 @@ Generated from the project records in `04-Projects`. Do not edit the table by ha
 
 | Project | Status | Last work log | Updated | Repository |
 | --- | --- | --- | --- | --- |
+| [[04-Projects/interview-assistant/project\|Interview Assistant]] | active | 2026-12-22 | 2026-12-22 | `/Users/ahmad/Projects/interview-assistant` |
+| [[04-Projects/kawal/project\|KAWAL]] | New project. No work has been logged yet. | - | 2026-12-22 | `/Users/ahmad/Projects/kawal` |
+| [[04-Projects/kawal-dashboard/project\|Kawal Dashboard]] | New project. No work has been logged yet. | - | 2026-12-22 | `/Users/ahmad/Projects/kawal-dashboard` |
+| [[04-Projects/opendesign/project\|OpenDesign]] | New project. No work has been logged yet. | - | 2026-12-22 | `/Users/ahmad/Projects/open-design` |
+| [[04-Projects/personal-intelligence-repository\|Personal Intelligence Repository]] | completed | 2026-12-22 | 2026-12-22 | `/Users/ahmad/Projects/personal-intelligence` |
+| [[04-Projects/telaah-360/project\|Telaah 360]] | New project. No work has been logged yet. | - | 2026-12-22 | `/Users/ahmad/Projects/Telaah-AI` |
 | [[04-Projects/ai-engineering-journey/project\|AI Engineering Journey]] | active | 2026-12-19 | 2026-12-19 | `/Users/ahmad/Projects/ai-engineering-journey` |
-| [[04-Projects/personal-intelligence-repository\|Personal Intelligence Repository]] | Phase 0 is approved. Phases 1 through 6 are complete. The system is in evaluation-driven maintenance. | 2026-12-19 | 2026-12-19 | `/Users/ahmad/Projects/personal-intelligence` |
 | [[04-Projects/markisha/project\|Markisha]] | running | 2026-12-14 | 2026-12-14 | `/Users/ahmad/Projects/markisha` |
 | [[04-Projects/project-ai-style-audit\|AI Style Audit]] | Repository exists at `/Users/ahmad/Projects/ai-style-audit`. The CLI implements `profile`, `audit`, `edit`, `brief`,... | 2026-12-09 | 2026-12-09 | `/Users/ahmad/Projects/ai-style-audit` |
 | [[04-Projects/ii5022-uas-survey-paper/project\|II5022 UAS Survey Paper]] | Paper and slide are complete. The current deliverables are a 4-page IEEE two-column paper, a one-slide presentation,... | 2026-12-09 | 2026-12-09 | - |

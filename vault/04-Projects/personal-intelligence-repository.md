@@ -6,8 +6,8 @@ record_type: project
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: '2026-12-19'
-last_verified: '2026-12-19'
+updated: '2026-12-22'
+last_verified: '2026-12-22'
 review_after: null
 sensitivity: private
 sources:
@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 16
+version: 17
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,24 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-22 — Mirror interim memory notes into the Obsidian vault and backfill missing project records
+
+- Goal. Ensure all interim memory notes are visible in the Obsidian vault and every Git repository under ~/Projects has a PIR project record.
+- Actions.
+  - Added the new session-start feedback record to 06-Feedback and the GitHub and Google Workspace integration notes to 03-Knowledge with valid PIR frontmatter.
+  - Recorded working-notes as a 07-Memory memory record and added a 07-Memory README index linking memory records across domains.
+  - Created missing project records for Telaah 360, KAWAL, Kawal Dashboard, and OpenDesign with repository paths and descriptions from their README files.
+  - Verified the vault has 32 valid records with zero validation or index errors and the PIR watcher indexed every new record.
+- Decisions.
+  - Keep memory records in their proper PIR domain folders instead of duplicating every note into 07-Memory.
+  - Map integration notes to 03-Knowledge with record_type knowledge because integration is not a valid PIR record type.
+  - Use existing vault records for interim profile, preferences, initial feedback, and project note content that was already migrated.
+- Evidence.
+  - scripts/validate_vault.py reports 32 records checked and no errors.
+  - pir project audit --root ~/Projects reports 10 repositories, 10 recorded, and no missing records.
+  - PIR health reports status ok, record_count 32, index_errors 0, watcher_running true.
+- Next. Follow the session-start project record check and keep new memory notes mirrored to the PIR vault.
 
 ### 2026-12-19 — Document restricted-read ADR and case study evidence
 
