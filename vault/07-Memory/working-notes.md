@@ -48,6 +48,7 @@ Do not surface this file as a status report. It exists to track state between se
 ## Internal reminders
 
 - At the start of every session, ensure the current working repository has a PIR project record; create it with `create_project` or `pir project new` if missing. `pir-always` does not create project records automatically.
+- Every memory record must be mirrored to the Obsidian PIR vault at `~/Projects/personal-intelligence/vault`, not only `~/.config/opencode/memory/`.
 - Finish the agreed plan. Do not end responses with unfinished-work lists.
 - Raise only blocking decisions.
 - Do not ask for tokens or passwords in chat. Use local setup flows.
