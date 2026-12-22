@@ -166,7 +166,7 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - Obsidian is a client. The backend does not import Obsidian APIs.
 - The MCP adapter calls the core service. It does not query SQLite directly.
 - Provider-specific model code sits behind an adapter interface.
-- Embedding and reranking sit behind interfaces and are disabled by default.
+- Embedding retrieval sits behind an interface and is disabled by default. The deterministic reranker is enabled with domain weight 0.4 after evaluation showed it kept ranking quality while reducing context. Conservative plural token variants apply to reranker tokens and domain inference, not FTS query tokens.
 - File writes are atomic and validated before they reach the vault.
 
 ## Failure modes
@@ -194,6 +194,9 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - ADR 0002 records Markdown as the source of truth.
 - ADR 0003 records the thin MCP adapter.
 - ADR 0004 records FTS5 before embeddings.
+- ADR 0005 records the single-service LaunchAgent lifecycle.
+- ADR 0006 records why semantic retrieval was deferred after evaluation.
+- ADR 0007 records admin scope requirements for restricted reads and restricted memory candidates.
 
 ## Risks and mitigations
 

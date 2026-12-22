@@ -15,16 +15,11 @@ Phase 6 built the evaluation lab.
 - The model comparison protocol is in `evaluations/model-comparison/README.md`.
 - The agent compatibility checklist is in `evaluations/agent-compatibility/README.md`.
 
-Current retrieval results
+The deterministic reranker is enabled. It preserves the top BM25 hit, reranks remaining candidates with BM25, title, tag, domain, and confidence signals, adds conservative English plural variants to reranker tokens and domain inference, and protects possessives. Its default domain weight is 0.4 after context evaluation. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
-- FTS5 baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
-- Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
-- Baseline average context 7798.5 characters.
-- Reranked average context 7589.55 characters.
+Retrieval metrics vary with vault state because project work logs grow returned records. The stored baseline and reranked reports are historical Phase 6 snapshots. Re-run the runner against the current index and record the date, PIR commit, service version, record count, dataset, limit, and rerank setting before treating any metric as current.
 
-The stable reranker is enabled because it improved recall, precision, and context size without losing MRR. It preserves the top BM25 hit and reranks the remaining candidates. Neural semantic retrieval is deferred because the golden set does not show a semantic gap that justifies the added model, latency, dependency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
-
-The Indonesian retrieval set is `evaluations/datasets/golden_tasks_id.jsonl`. It currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The main gap is ranking precision and context size, not semantic understanding. A local embedding model is not justified yet.
+The Indonesian retrieval set has 10 tasks. Its Phase 6 result was hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. Measure it again on the current vault rather than assuming that historical snapshot still applies.
 
 ## Principles
 

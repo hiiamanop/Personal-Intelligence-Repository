@@ -185,7 +185,8 @@ The MCP adapter contains no model-specific behavior. It returns structured conte
 
 ## Future work
 
-- Admin scopes for remote administration.
+- Remote administration scopes beyond the existing restricted-read admin gate.
 - More agent compatibility tests.
 - Remote access only through a private network and authentication.
-- Semantic retrieval and reranking evaluation in Phase 6.
+- Section-aware context projection for long project records.
+- Continuous latency, error, and cost metrics only if sustained operation shows a need.

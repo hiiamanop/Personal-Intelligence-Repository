@@ -8,9 +8,11 @@ Retrieval should give an agent the smallest useful set of personal context for t
 
 Phase 6 added a deterministic reranker and an evaluation lab.
 
-The stable reranker considers BM25, title overlap, tag overlap, inferred task domains, and confidence. It preserves the top BM25 hit and reranks the remaining candidates. It is enabled because it improved recall from 0.875 to 0.90, precision from 0.24 to 0.25, and reduced average context from 7798.5 to 7589.55 characters on the twenty-task golden set, with MRR unchanged at 0.90.
+The deterministic reranker considers BM25, title overlap, tag overlap, inferred task domains, and confidence. It preserves the top BM25 hit and reranks the remaining candidates. Its default domain weight is 0.4 after context evaluation showed lower weight kept ranking quality while reducing the promotion of long project records. English query tokens add conservative plural variants in reranker tokens and domain hints, while FTS query tokens remain unchanged. Possessives and Indonesian source keys are protected. The reranker is enabled by default; neural semantic retrieval and embeddings remain disabled.
 
-Neural semantic retrieval and embeddings remain deferred. The golden set does not show a semantic gap that justifies a model download, new runtime dependency, latency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+Recorded evaluation metrics are historical and depend on vault state. Project work logs grow returned records, so rerun the evaluation runner on the current vault and record the date, commit, record count, dataset, limit, and rerank setting before comparing. The Phase 6 baseline was measured on sixteen records and must not be treated as current.
+
+Neural semantic retrieval and embeddings remain deferred. The golden set has not shown a semantic gap that justifies a model download, new runtime dependency, latency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
 The evaluation runner is `evaluations/runner.py`. The reports are in `evaluations/results/`.
 

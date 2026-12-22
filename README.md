@@ -239,16 +239,11 @@ uv run python evaluations/runner.py --output evaluations/results/retrieval_basel
 uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
 ```
 
-Current retrieval results on 20 tasks
+Retrieval metrics depend on vault state. Project work logs grow the records that can be returned, so stored numbers are historical snapshots, not a permanent baseline. The files currently in `evaluations/results/` belong to the Phase 6 baseline from a smaller vault. Re-run the runner and record the date, PIR commit, service version, record count, dataset, limit, and rerank setting before comparing results.
 
-- Baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
-- Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
-- Baseline average context 7798.5 characters.
-- Reranked average context 7589.55 characters.
+The deterministic reranker is enabled with domain weight 0.4. Conservative English plural variants apply to reranker tokens and domain inference, while FTS query tokens remain unchanged. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
-The stable reranker is enabled. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
-
-The Indonesian retrieval set has 10 tasks. It currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The next retrieval work is ranking precision and context size, not adding a local embedding model.
+The Indonesian retrieval set has 10 tasks. Its Phase 6 result was hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. Measure it again against the current vault and record the snapshot before drawing conclusions.
 
 The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
 
