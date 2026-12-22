@@ -16,7 +16,7 @@ repo: /Users/ahmad/Projects/interview-assistant
 related: []
 tags:
 - project
-version: 5
+version: 6
 ---
 
 # Interview Assistant
@@ -65,6 +65,17 @@ active
 Keep provider documentation and tests aligned with provider changes. The 9Router changes are currently local on `main` and not yet committed.
 
 ## Work log
+
+### 2026-12-22 — Add Antigravity CLI and 9Router providers, open PR #4
+
+- Goal. Let the app use Antigravity CLI and 9Router combo main as answer backends, and document Claude/Codex app users through companion CLIs.
+- Actions.
+  - Added Antigravity CLI provider using agy stream-json stdin/stdout with ANTIGRAVITY_BIN or AGY_BIN override and parsing for step_update/result events.
+  - Added 9Router provider with configurable Base URL, API key, and combo/model defaulting to main, SSE streaming, and /models test connection.
+  - Updated Settings, preload, main env persistence, README, END_TO_END_GUIDE, and tests.
+  - Committed changes on feat/9router-antigravity-providers and opened PR #4.
+- Evidence.
+  - PR #4 is open and mergeable; 67 unit tests pass; tsc --noEmit and npm run build pass.
 
 ### 2026-12-22 — Add 9Router provider with combo main
 
