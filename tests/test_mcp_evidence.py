@@ -62,12 +62,16 @@ def test_evidence_tools_and_write_scope(tmp_path: Path, monkeypatch: pytest.Monk
             assert "fetch_external_source" in names
             assert "get_evidence_record" in names
             assert "save_research_reference" not in names
+            assert "verify_evidence" not in names
 
         writable = build_mcp_server(LocalBackend(runtime), scopes={"read", "write"})
         async with Client(writable) as client:
             tools = await client.list_tools()
             names = {tool.name for tool in tools.tools}
             assert "save_research_reference" in names
+            assert not any(
+                "verify" in name or "approve" in name for name in names
+            )
 
             search = await client.call_tool(
                 "search_external_evidence",

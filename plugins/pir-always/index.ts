@@ -10,6 +10,7 @@ type PirRecord = {
   domain: string
   confidence: string
   sensitivity: string
+  verification?: string
   content?: string
   snippet?: string | null
   sources?: string[]
@@ -231,6 +232,34 @@ async function pendingCandidates(
   }
 }
 
+async function pendingEvidence(
+  baseUrl: string,
+  timeoutMs: number,
+): Promise<PirRecord[]> {
+  const token = readToken()
+  if (!token) return []
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetch(`${baseUrl}/evidence/pending?limit=10`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      log(`PIR pending evidence status ${response.status}`)
+      return []
+    }
+    const data = (await response.json()) as { records?: PirRecord[] }
+    return Array.isArray(data.records) ? data.records : []
+  } catch (error) {
+    log(`PIR pending evidence failed ${String(error)}`)
+    return []
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function projectAttention(
   baseUrl: string,
   timeoutMs: number,
@@ -349,8 +378,9 @@ async function buildSessionState(
   const autoCaptured = captureRun?.captured ?? []
   const autoFailed = captureRun?.failed ?? []
 
-  const [pending, attention, capture] = await Promise.all([
+  const [pending, pendingEvidenceItems, attention, capture] = await Promise.all([
     pendingCandidates(baseUrl, timeoutMs),
+    pendingEvidence(baseUrl, timeoutMs),
     directory ? projectAttention(baseUrl, timeoutMs, directory) : Promise.resolve(null),
     captureStatus(baseUrl, timeoutMs),
   ])
@@ -364,6 +394,7 @@ async function buildSessionState(
   if (
     !current &&
     pending.length === 0 &&
+    pendingEvidenceItems.length === 0 &&
     attentionItems.length === 0 &&
     inboxCount === 0 &&
     indexErrors === 0 &&
@@ -437,6 +468,18 @@ async function buildSessionState(
     lines.push(
       `Indexing problems: ${indexErrors}. See 09-Dashboards/inbox.md for the reasons.`,
     )
+  }
+
+  if (pendingEvidenceItems.length > 0) {
+    lines.push("")
+    lines.push(
+      `Pending evidence review: ${pendingEvidenceItems.length}. Tell the owner to open ${baseUrl}/review/evidence in a browser and approve what is ready. Do not approve evidence yourself.`,
+    )
+    for (const item of pendingEvidenceItems.slice(0, 3)) {
+      lines.push(
+        `- [${item.id}] ${oneLine(item.title, 120)} (${item.confidence}, ${item.verification ?? "unverified"})`,
+      )
+    }
   }
 
   if (pending.length > 0) {

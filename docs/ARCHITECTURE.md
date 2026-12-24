@@ -203,6 +203,7 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - ADR 0009 records local prompt hooks for multiple agent clients.
 - ADR 0010 records the opt-in local model proxy for OpenAI Chat Completions.
 - ADR 0011 records quarantine of unapproved external evidence from automatic prompt context.
+- ADR 0012 records the local browser page for owner review of quarantined evidence.
 
 ## Risks and mitigations
 

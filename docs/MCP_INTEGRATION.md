@@ -52,7 +52,7 @@ Capture tools
 - `capture_note` captures one free-form note from `vault/Inbox` into a valid PIR record.
 - `capture_inbox` captures every note in `vault/Inbox` and reports partial failures.
 
-There are no direct file, shell, approval, or consolidation tools in MCP. Approval stays with the owner through the local CLI.
+There are no direct file, shell, approval, or consolidation tools in MCP. Memory approval stays with the owner through the local CLI. Evidence approval stays with the local CLI or the browser review page at `http://127.0.0.1:8765/review/evidence`.
 
 ## Tool contracts
 
@@ -78,7 +78,7 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `get_evidence_record` returns a stored evidence record with provenance and content.
 
-`save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an unverified evidence record under `08-Evidence` and returns its id and path. The record is quarantined from automatic prompt injection until the owner verifies it through the local CLI. Agents cannot verify evidence over MCP.
+`save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an unverified evidence record under `08-Evidence` and returns its id and path. The record is quarantined from automatic prompt injection until the owner verifies it through the local CLI or browser review page. Agents cannot verify evidence over MCP.
 
 `create_project` accepts a name, optional description, optional project id, a subfolder flag, and an optional repository path. It writes a project record, indexes it, audits it, refreshes the project register, and returns the record id, path, and a suggested dashboard link. It refuses to overwrite an existing project.
 

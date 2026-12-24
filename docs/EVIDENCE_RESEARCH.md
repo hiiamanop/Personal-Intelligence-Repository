@@ -85,14 +85,14 @@ The record starts with `confidence: unverified` and `verification: retrieved-sou
 
 Unverified evidence is quarantined from automatic prompt context. Strict retrieval used by the plugin, `pir-hook`, and the model proxy excludes evidence records until the owner approves them. Explicit evidence search and record lookup still return the record with its `unverified` and `retrieved-source` provenance.
 
-The owner reviews and approves evidence locally.
+The owner reviews and approves evidence locally. Open `http://127.0.0.1:8765/review/evidence` in a local browser and paste the local API token to inspect pending evidence and approve records. The page renders sources and excerpts as text, stores the token in browser localStorage for the loopback origin, and uses the bearer-protected pending and approval endpoints. The CLI path remains available.
 
 ```sh
 uv run pir evidence pending
 uv run pir evidence verify <record-id> --note "source checked"
 ```
 
-Verification updates the frontmatter to `confidence: confirmed` and `verification: verified-by-owner`, bumps the record version, reindexes it, updates the evidence table, and writes an `evidence_verified` audit event.
+Verification updates the frontmatter to `confidence: confirmed` and `verification: verified-by-owner`, bumps the record version, reindexes it, updates the evidence table, and writes an `evidence_verified` audit event. Approval is not an MCP tool.
 
 Evidence records can be linked to knowledge records through `related`. They do not become personal memory records automatically.
 

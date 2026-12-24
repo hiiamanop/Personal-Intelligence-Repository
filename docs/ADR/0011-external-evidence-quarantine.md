@@ -27,6 +27,8 @@ Owner approval stays local. Add:
 
 Verification updates frontmatter to `confidence: confirmed`, `verification: verified-by-owner`, bumps `version`, updates `updated` and `last_verified`, reindexes the record, updates the evidence table, and writes an audit event `evidence_verified` with actor owner. The approval is not exposed through MCP or the HTTP API. If indexing fails, the original file text is restored.
 
+ADR 0012 later adds a local browser review page and bearer-protected local approval endpoints while preserving the MCP exclusion and the quarantine rule.
+
 ## Options considered
 
 1. Filter only in the prompt renderer, leaving retrieval and the API unchanged.

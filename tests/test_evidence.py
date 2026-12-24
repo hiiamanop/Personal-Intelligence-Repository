@@ -74,6 +74,7 @@ class FakeHttpClient:
 def make_service(
     tmp_path: Path,
     provider: FakeProvider | None = None,
+    auto_verify: bool = False,
 ) -> tuple[EvidenceService, Database, Path]:
     vault = tmp_path / "vault"
     db = Database(tmp_path / "pir.sqlite3")
@@ -86,6 +87,7 @@ def make_service(
         indexer,
         retriever,
         provider=provider or FakeProvider(),
+        auto_verify=auto_verify,
     )
     return service, db, vault
 
@@ -242,6 +244,85 @@ def test_saved_evidence_is_quarantined_until_owner_verifies(
 
     with pytest.raises(EvidenceValidationError):
         service.verify_reference(result.record_id)
+
+
+def test_settings_evidence_auto_verify_defaults_off(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PIR_EVIDENCE_AUTO_VERIFY", raising=False)
+    assert Settings(_env_file=None).evidence_auto_verify is False
+
+    monkeypatch.setenv("PIR_EVIDENCE_AUTO_VERIFY", "true")
+    assert Settings(_env_file=None).evidence_auto_verify is True
+
+
+def test_auto_verify_saves_evidence_as_confirmed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, db, _ = make_service(tmp_path, auto_verify=True)
+    result = service.save_reference(reference_request())
+
+    assert service.list_pending_verification() == []
+    record = service.get_record(result.record_id)
+    assert record is not None
+    assert record.confidence == "confirmed"
+    assert record.verification == "verified-by-owner"
+
+    retriever = Retriever(db)
+    strict = retriever.search("lifespan", limit=5, fallback=False, strict=True)
+    assert result.record_id in [hit.id for hit in strict]
+
+    with db.connect() as connection:
+        evidence_row = connection.execute(
+            "SELECT verification FROM evidence WHERE record_id = ?",
+            (result.record_id,),
+        ).fetchone()
+        audit = connection.execute(
+            "SELECT actor, details FROM audit_log WHERE event_type = 'evidence_verified'"
+        ).fetchall()
+    assert evidence_row["verification"] == "verified-by-owner"
+    assert len(audit) == 1
+    assert audit[0]["actor"] == "configuration"
+    assert "Auto-approved by local configuration" in audit[0]["details"]
+
+
+def test_auto_verify_pending_confirms_existing_quarantined_evidence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, db, vault = make_service(tmp_path)
+    result = service.save_reference(reference_request())
+    assert [hit.id for hit in service.list_pending_verification()] == [
+        result.record_id
+    ]
+
+    auto_service = EvidenceService(
+        vault,
+        db,
+        Indexer(vault, db),
+        Retriever(db),
+        provider=FakeProvider(),
+        auto_verify=True,
+    )
+    verified = auto_service.auto_verify_pending()
+
+    assert [hit.id for hit in verified] == [result.record_id]
+    assert verified[0].confidence == "confirmed"
+    assert verified[0].verification == "verified-by-owner"
+    assert auto_service.list_pending_verification() == []
+
+    strict = Retriever(db).search("lifespan", limit=5, fallback=False, strict=True)
+    assert result.record_id in [hit.id for hit in strict]
+
+    with db.connect() as connection:
+        actors = [
+            row["actor"]
+            for row in connection.execute(
+                "SELECT actor FROM audit_log WHERE event_type = 'evidence_verified'"
+            )
+        ]
+    assert actors == ["configuration"]
 
 
 def test_cli_evidence_pending_and_verify(

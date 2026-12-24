@@ -163,14 +163,14 @@ Agents can search stored evidence and an external provider through `search_exter
 
 `save_research_reference` writes a Markdown evidence record under `08-Evidence`. The record starts as unverified and is not personal memory. It is quarantined from automatic prompt context until verified.
 
-The owner reviews and approves evidence locally.
+The owner reviews and approves evidence locally through the browser page at `http://127.0.0.1:8765/review/evidence` or the CLI.
 
 ```sh
 uv run pir evidence pending
 uv run pir evidence verify <record-id> --note "source checked"
 ```
 
-Verification sets `confidence: confirmed` and `verification: verified-by-owner`, reindexes the record, updates the evidence table, and writes an `evidence_verified` audit event.
+The review page asks for the local API token once and lists pending evidence with its sources and excerpts. Approval from either path sets `confidence: confirmed` and `verification: verified-by-owner`, reindexes the record, updates the evidence table, and writes an `evidence_verified` audit event. Approval is not an MCP tool.
 
 The source assessment is heuristic. The agent must read the source and judge the claim.
 
@@ -185,7 +185,7 @@ The `pir-always` OpenCode plugin calls the local retrieval API before model requ
 - The plugin logs injection counts, not prompt text.
 - Injected records are displayed from the server `snippet` field, with `content` as a fallback for an older server.
 
-On a new session, the plugin builds a bootstrap from `GET /projects/attention?directory=<session-directory>`. It injects the matching project status, latest work log, projects that need attention, and pending memory candidates into a `<pir_session>` block. It injects the block once per session.
+On a new session, the plugin builds a bootstrap from `GET /projects/attention?directory=<session-directory>` and `GET /evidence/pending`. It injects the matching project status, latest work log, projects that need attention, pending memory candidates, and pending quarantined evidence into a `<pir_session>` block. It injects the block once per session. For pending evidence it points the owner to `http://127.0.0.1:8765/review/evidence` and tells the agent not to approve evidence itself.
 
 On later turns, the plugin adds a short `<pir_capture>` reminder until the session contains an `append_work_log` tool call. The plugin does not write the work log itself. The agent writes the structured summary, and the reminder makes the step part of the session contract.
 

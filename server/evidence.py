@@ -344,6 +344,7 @@ class EvidenceService:
         retriever: Retriever,
         provider: SearchProvider | None = None,
         http_client: httpx.Client | None = None,
+        auto_verify: bool = False,
     ) -> None:
         self.vault_path = Path(vault_path)
         self.db = db
@@ -355,6 +356,7 @@ class EvidenceService:
             follow_redirects=False,
             headers={"User-Agent": USER_AGENT},
         )
+        self.auto_verify = auto_verify
 
     def search(self, request: EvidenceSearchRequest) -> EvidenceSearchResponse:
         errors: list[str] = []
@@ -465,13 +467,16 @@ class EvidenceService:
 
         today = date.today().isoformat()
         tags = list(dict.fromkeys(["evidence", source_type, *request.tags]))
+        auto_verified = self.auto_verify
+        confidence = "confirmed" if auto_verified else "unverified"
+        verification = "verified-by-owner" if auto_verified else "retrieved-source"
         frontmatter = {
             "id": record_id,
             "title": request.title,
             "domain": "08-Evidence",
             "record_type": "evidence",
-            "confidence": "unverified",
-            "verification": "retrieved-source",
+            "confidence": confidence,
+            "verification": verification,
             "created": today,
             "updated": today,
             "last_verified": today,
@@ -550,7 +555,7 @@ class EvidenceService:
                     request.finding[:2000],
                     source_type,
                     reliability,
-                    "retrieved-source",
+                    verification,
                     content_hash,
                 ),
             )
@@ -570,6 +575,21 @@ class EvidenceService:
                 ensure_ascii=False,
             ),
         )
+        if auto_verified:
+            self.db.log_event(
+                "evidence_verified",
+                record_id,
+                "configuration",
+                json.dumps(
+                    {
+                        "path": path.relative_to(self.vault_path).as_posix(),
+                        "version": 1,
+                        "note": "Auto-approved by local configuration",
+                        "auto_approved": True,
+                    },
+                    ensure_ascii=False,
+                ),
+            )
         return EvidenceReferenceResponse(
             record_id=record_id,
             path=path.relative_to(self.vault_path).as_posix(),
@@ -602,7 +622,12 @@ class EvidenceService:
                 hits.append(hit)
         return hits
 
-    def verify_reference(self, record_id: str, note: str = "") -> RetrievalHit:
+    def verify_reference(
+        self,
+        record_id: str,
+        note: str = "",
+        actor: str = "owner",
+    ) -> RetrievalHit:
         with self.db.connect() as connection:
             row = connection.execute(
                 "SELECT path FROM records WHERE id = ?",
@@ -687,7 +712,7 @@ class EvidenceService:
         self.db.log_event(
             "evidence_verified",
             record_id,
-            "owner",
+            actor,
             json.dumps(
                 {
                     "path": record.path,
@@ -703,6 +728,16 @@ class EvidenceService:
         if hit is None:
             raise EvidenceError("Approved evidence record could not be read back.")
         return hit
+
+    def auto_verify_pending(
+        self, note: str = "Auto-approved by local configuration"
+    ) -> list[RetrievalHit]:
+        verified: list[RetrievalHit] = []
+        for hit in self.list_pending_verification(limit=200):
+            verified.append(
+                self.verify_reference(hit.id, note=note, actor="configuration")
+            )
+        return verified
 
     def _safe_get(self, url: str) -> httpx.Response:
         current = url
