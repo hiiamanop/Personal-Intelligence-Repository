@@ -333,6 +333,60 @@ uv run python evaluations/runner.py \
 
 The bundled golden tasks and recent snapshots reference the included vault and service version. After replacing the vault with your own records, write your own tasks. The deterministic retrieval change improved precision substantially on the bundled sets while keeping hit rate at or above the prior baseline. Details and snapshot metadata are in `docs/EVALUATION.md` and `docs/ADR/0008-deterministic-relevance-gating.md`.
 
+## Benchmarks and test evidence
+
+These are measured snapshots, not permanent guarantees. They were recorded on 2026-12-24 on an Apple M1 Pro with 32 GB RAM and macOS 26.3.1, using Python 3.15.2, PIR 0.12.0, and an isolated copy of the 37-record vault. Re-run the commands after changing the vault, ranking, or proxy implementation.
+
+### Retrieval quality
+
+Config is `limit=5`, `fallback=false`, and strict mode for prompt injection. Negative clean rate is the share of prompts that should inject nothing and returned zero records.
+
+| Dataset | Tasks | Hit rate | Recall@5 | Precision@5 | MRR | Negative clean |
+| --- | --- | --- | --- | --- | --- | --- |
+| English golden, before relevance gating | 20 | 0.95 | 0.90 | 0.24 | 0.875 | n/a |
+| English golden, current | 20 | 0.95 | 0.85 | 0.80 | 0.90 | n/a |
+| Indonesian golden, before relevance gating | 10 | 1.00 | 0.90 | 0.22 | 0.70 | n/a |
+| Indonesian golden, current | 10 | 1.00 | 0.85 | 0.925 | 1.00 | n/a |
+| Plugin prompts, strict, rerank off | 24 | 1.00 | 0.9231 | 0.2769 | 0.7372 | 0.4545 |
+| Plugin prompts, strict, rerank on | 24 | 1.00 | 0.7949 | 0.9487 | 0.9487 | 1.00 |
+
+The plugin prompt set has 13 positive and 11 negative tasks. Recall at 5 falls slightly by design because the 80 percent score cutoff drops supplementary tail records. Hit rate stays at or above the prior level while precision rises sharply. Rendered injected text on the plugin set averaged 202.71 characters with reranking versus 2689.33 without. These values come from a fresh isolated rerun. Dated JSON reports are in `evaluations/results/` and can drift slightly as vault content changes.
+
+### Deterministic retrieval latency
+
+Six representative queries covering Indonesian, English, project status, and a negative follow-up were run against an isolated index. After 10 rounds of warm-up, 1500 `Retriever.search` calls were sampled in one local process with strict mode, limit 5, and fallback disabled.
+
+| Samples | Mean | p50 | p95 | p99 | Max |
+| --- | --- | --- | --- | --- | --- |
+| 1500 | 4.83 ms | 5.21 ms | 6.07 ms | 6.89 ms | 11.99 ms |
+
+This is in-process retrieval only on a warm local cache. HTTP handling, connection setup, and larger vaults add overhead, and these figures are not an SLA.
+
+### Local model proxy memory
+
+The opt-in proxy runs in the same service process. This isolated check used a one-record vault and a local HTTP upstream. RSS was sampled with `ps` while requests passed through the proxy. The response stream is relayed in chunks and is not fully buffered.
+
+| Workload | RSS before | Peak RSS | RSS after |
+| --- | --- | --- | --- |
+| Idle service baseline | n/a | 104.1 MB | 104.1 MB |
+| 200 sequential small requests (~1 KB) | 104.1 MB | 108.1 MB | 108.1 MB |
+| One 1 MB injected request | 108.1 MB | 112.1 MB | 112.1 MB |
+| One 5 MB injected request | 112.1 MB | 138.4 MB | 138.4 MB |
+| One 20 MB injected request | 138.4 MB | 252.8 MB | 252.8 MB |
+| 8 concurrent 2 MB injected requests | 252.8 MB | 286.0 MB | 286.0 MB |
+
+Typical text prompts add little memory. Large inline multimodal payloads are copied several times during JSON parsing and rewriting, and Python can retain allocated memory after a large request. The concurrent row starts from the retained high-water mark of the 20 MB test. The proxy streams responses and does not accumulate response bodies.
+
+### Test and deployment checks
+
+- `uv run pytest -q` reports 114 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, evaluation, and site checks.
+- `uv run python scripts/validate_vault.py` passes with 37 records checked and zero errors in the measured workspace.
+- `uv run pir doctor` reports OK for vault, database directory, FTS5, indexed records, index timestamp, and restricted-directory permissions.
+- Live `/health` returned `status: ok`, watcher running, MCP ready, zero index errors, and the proxy disabled.
+- A manual `pir-hook` call returned a valid `UserPromptSubmit` JSON envelope with `<pir_context>`.
+- The GitHub Pages workflow deployed the interactive map and the hosted URL returned HTTP 200.
+- Chrome headless checks verified light and dark rendering, node selection, flow step changes, zoom, reset, theme toggle, and deep-link URL updates.
+
 ## Further reading
 
 - `docs/ARCHITECTURE.md` for components, request paths, and deployment.
