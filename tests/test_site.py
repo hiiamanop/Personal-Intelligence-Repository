@@ -34,6 +34,9 @@ def test_readme_has_how_it_works_diagrams_and_map_links() -> None:
     assert "sequenceDiagram" in readme
     assert "https://hiiamanop.github.io/Personal-Intelligence-Repository/" in readme
     assert "site/index.html" in readme
+    assert "## Benchmarks and test evidence" in readme
+    assert "Precision@5" in readme
+    assert "114 passed" in readme
 
 
 def test_interactive_site_data_has_consistent_ids() -> None:
