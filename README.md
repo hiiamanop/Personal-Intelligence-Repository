@@ -30,7 +30,7 @@ The core server is Python and can be started manually with `uv run pir serve` an
 ## Quick start
 
 ```sh
-git clone https://github.com/hiiamanop/personal-intelligence.git
+git clone https://github.com/hiiamanop/Personal-Intelligence-Repository.git
 cd personal-intelligence
 uv sync
 uv run pir index
