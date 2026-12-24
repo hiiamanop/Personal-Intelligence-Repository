@@ -28,7 +28,7 @@ PIR is not available while the user is logged out. This is intentional.
 - Install with `./scripts/install_launch_agent.sh`.
 - Uninstall with `./scripts/uninstall_launch_agent.sh`.
 
-The plist sets `RunAtLoad` and `KeepAlive` to true, a `ThrottleInterval` of ten seconds, and explicit environment variables for the vault, database, host, port, watcher, and log level.
+The plist sets `RunAtLoad` and `KeepAlive` to true, a `ThrottleInterval` of ten seconds, and explicit environment variables for the vault, database, host, port, watcher, log level, and opt-in model proxy settings.
 
 ## Health
 
@@ -206,6 +206,19 @@ printf '%s' '{"hook_event_name":"UserPromptSubmit","prompt":"preferensi tooling 
 ```
 
 If there is no output, check service health, the token file, and run the manual check. Empty output is expected for unrelated prompts and when PIR is unavailable.
+
+## Local model proxy
+
+The local model proxy is opt-in and for OpenAI-compatible Chat Completions clients that can change their provider base URL. It is disabled by default.
+
+```sh
+PIR_PROXY_ENABLED=true PIR_PROXY_OPENAI_BASE_URL=https://api.openai.com \
+  ./scripts/install_launch_agent.sh
+```
+
+The agent base URL is `http://127.0.0.1:8765/proxy/openai/v1` for the default upstream. `/health` reports `proxy_enabled`. The proxy starts only when `PIR_HOST` is loopback. It injects the strict context block into the latest user message for `POST .../chat/completions`, forwards provider credentials, streams responses, and fails open on retrieval errors. It does not log prompt bodies, response bodies, or provider credentials.
+
+If a client gets a proxy error, check `/health`, the upstream URL, and the provider response. A 502 means the configured upstream provider could not be reached. A 404 means the proxy is disabled or the service host is not loopback. Configuration, limits, and a client example are in `docs/MODEL_PROXY.md`.
 
 ## Audit
 

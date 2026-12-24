@@ -73,6 +73,7 @@ personal-intelligence/
 │   ├── auth.py
 │   ├── cli.py
 │   ├── config.py
+│   ├── context_block.py
 │   ├── db.py
 │   ├── evidence.py
 │   ├── hook.py
@@ -84,6 +85,7 @@ personal-intelligence/
 │   ├── memory.py
 │   ├── migrations/
 │   ├── models.py
+│   ├── proxy.py
 │   ├── ranking.py
 │   ├── relevance.py
 │   ├── retrieval.py
@@ -243,6 +245,12 @@ Agents with a pre-prompt hook can use the shared `.venv/bin/pir-hook` adapter fo
 - Cursor `beforeSubmitPrompt` cannot inject context, and clients without a prompt hook keep using explicit MCP tools or rules.
 
 Configuration snippets, timeouts, and limits are in `docs/HOOK_INTEGRATION.md`. The decision is recorded in `docs/ADR/0009-local-prompt-hooks.md`.
+
+## Local model proxy
+
+An opt-in local proxy can inject PIR context for agents without prompt hooks if the agent allows a custom OpenAI-compatible Chat Completions base URL. It is disabled by default and runs only when `PIR_HOST` is loopback.
+
+Enable it with `PIR_PROXY_ENABLED=true` and point the agent at `http://127.0.0.1:8765/proxy/openai/v1`. The proxy forwards provider credentials without storing them, prepends the same strict `<pir_context>` block to the latest user message, streams responses back unchanged, and fails open by forwarding the original request. Only OpenAI-compatible Chat Completions is rewritten in this slice. See `docs/MODEL_PROXY.md` and `docs/ADR/0010-local-model-proxy.md`.
 
 ## Evaluation lab
 

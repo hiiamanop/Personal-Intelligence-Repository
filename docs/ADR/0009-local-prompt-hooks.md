@@ -1,5 +1,7 @@
 # ADR 0009. Local Prompt Hooks for Multiple Agent Clients
 
+Option 2 now has a first opt-in OpenAI Chat Completions slice in ADR 0010. The hook adapter decision remains unchanged.
+
 ## Context
 
 ADR 0008 improved retrieval precision, but automatic per-prompt injection existed only in the OpenCode plugin. Ahmad asked for automatic injection across other AI agent clients.
