@@ -10,6 +10,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse
 
 from . import __version__
 from .auth import BearerAuthMiddleware, load_or_create_token
@@ -77,6 +78,7 @@ from .projects import (
 )
 from .proxy import create_proxy_client, is_loopback_host, register_proxy_routes
 from .retrieval import Retriever
+from .review_ui import EVIDENCE_REVIEW_UI
 from .watcher import start_watcher
 
 logger = logging.getLogger(__name__)
@@ -155,7 +157,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             indexer,
             retriever,
             provider=provider,
+            auto_verify=active.evidence_auto_verify,
         )
+        if active.evidence_auto_verify:
+            try:
+                auto_verified = evidence.auto_verify_pending()
+                if auto_verified:
+                    logger.info(
+                        "auto-verified %d pending evidence records",
+                        len(auto_verified),
+                    )
+            except Exception:
+                logger.exception("evidence auto-verification failed")
         runtime.db = db
         runtime.retriever = retriever
         runtime.memory = memory
@@ -256,6 +269,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/")
     def root() -> dict[str, str]:
         return {"name": "Personal Intelligence Repository", "version": __version__}
+
+    @app.get("/review/evidence", include_in_schema=False)
+    def evidence_review_page() -> HTMLResponse:
+        return HTMLResponse(
+            EVIDENCE_REVIEW_UI,
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Security-Policy": (
+                    "default-src 'self'; script-src 'unsafe-inline'; "
+                    "style-src 'unsafe-inline'; img-src 'self' data:; "
+                    "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+                ),
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+            },
+        )
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
@@ -539,6 +568,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         records = evidence.list_recent(limit=limit)
         _audit_request(request, app.state.db, {"limit": limit, "count": len(records)})
         return RecordsResponse(count=len(records), records=records)
+
+    @app.get("/evidence/pending", response_model=RecordsResponse)
+    def pending_evidence(
+        request: Request,
+        limit: int = Query(default=100, ge=1, le=200),
+    ) -> RecordsResponse:
+        evidence: EvidenceService = app.state.evidence
+        records = evidence.list_pending_verification(limit=limit)
+        _audit_request(request, app.state.db, {"limit": limit, "count": len(records)})
+        return RecordsResponse(count=len(records), records=records)
+
+    @app.post("/evidence/{record_id}/verify", response_model=RecordResponse)
+    def verify_evidence(record_id: str, request: Request) -> RecordResponse:
+        evidence: EvidenceService = app.state.evidence
+        try:
+            record = evidence.verify_reference(
+                record_id,
+                note="Approved via local evidence review page",
+            )
+        except EvidenceValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except EvidenceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _audit_request(
+            request,
+            app.state.db,
+            {"record_id": record_id, "verified": True},
+        )
+        return RecordResponse(record=record)
 
     @app.get("/evidence/{record_id}", response_model=RecordResponse)
     def get_evidence(record_id: str, request: Request) -> RecordResponse:

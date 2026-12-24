@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     proxy_enabled: bool = False
     proxy_openai_base_url: str = "https://api.openai.com"
     proxy_timeout_seconds: float = Field(default=300.0, gt=0)
+    evidence_auto_verify: bool = False
 
     def ensure_directories(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)

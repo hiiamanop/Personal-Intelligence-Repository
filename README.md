@@ -41,7 +41,7 @@ The index is not authoritative. If a record exists in Markdown but not in SQLite
 
 Retrieval is deterministic. The retriever shapes Indonesian and English queries, removes stopwords, adds conservative variants and a few bilingual mappings, then queries SQLite FTS5. Title and tags carry more BM25 weight than body text. Candidate records are scored by IDF-weighted concept coverage, title and tag matches, passage matches, inferred domain hints, and confidence. Records below 80 percent of the top score are dropped, and each surviving record yields a short passage snippet up to 700 characters. Prompt injection asks for at most five records, so most prompts receive one or two.
 
-Writes are owner-controlled. Agents can propose memory candidates, submit feedback, save evidence references, create projects, append work logs, and capture inbox notes through MCP. They cannot approve memory or consolidate knowledge. Approval stays in the local `pir` CLI. Every accepted write is validated, written as Markdown, indexed, and recorded in the audit log.
+Writes are owner-controlled. Agents can propose memory candidates, submit feedback, save evidence references, create projects, append work logs, and capture inbox notes through MCP. Agents cannot approve memory or consolidate knowledge. Memory approval stays in the local `pir` CLI. Quarantined evidence can be reviewed in the local browser page at `http://127.0.0.1:8765/review/evidence` or approved with `pir evidence verify`.
 
 ### 4. Context reaches agents through four paths
 
@@ -50,7 +50,7 @@ Writes are owner-controlled. Agents can propose memory candidates, submit feedba
 - **Explicit MCP tools.** Any MCP-capable client connects through the streamable HTTP endpoint at `/mcp/` or the `pir-mcp` stdio bridge. The agent chooses when to call retrieval, memory, evidence, project, or capture tools.
 - **Opt-in local model proxy.** For clients that only allow a custom OpenAI-compatible base URL, `/proxy/openai/{path}` forwards `POST .../chat/completions`. It prepends the same strict context block to the latest user message, streams the provider response back, and passes provider credentials only in memory. It is disabled by default and works with hosted providers as well as local Ollama or vLLM servers.
 
-All automatic delivery paths fail open. If PIR is down, returns no relevant records, times out, or receives invalid input, the prompt continues without changes. Strict prompt injection also quarantines unverified external evidence records. They remain available through explicit research tools with provenance until the owner approves them with `pir evidence verify`.
+All automatic delivery paths fail open. If PIR is down, returns no relevant records, times out, or receives invalid input, the prompt continues without changes. Strict prompt injection also quarantines unverified external evidence records. They remain available through explicit research tools with provenance until the owner approves them with the local review page or `pir evidence verify`.
 
 ### 5. Why this shape
 
@@ -249,6 +249,8 @@ OpenCode plugin configuration. The plugin package path is local.
 
 Hook commands and exact JSON snippets are in `docs/HOOK_INTEGRATION.md`. Hooks send a length-capped, code-fence-stripped prompt to the local strict retrieval path and return `additionalContext` only. They do not write prompts to the vault or the audit log.
 
+The `pir-always` plugin also lists quarantined evidence in its session bootstrap and points the owner to the local review page. It tells the agent not to approve evidence itself.
+
 The local model proxy is disabled by default and only registers when `PIR_HOST` is a loopback address. It currently rewrites OpenAI-compatible `POST /chat/completions` requests, prepends the same strict `<pir_context>` block to the latest user message, forwards provider credentials in memory only, streams responses back, and fails open on retrieval errors. Other provider protocols are not implemented yet. See `docs/MODEL_PROXY.md`.
 
 ## Command line
@@ -268,6 +270,8 @@ uv run pir evidence verify <evidence-record-id> --note "source checked"
 
 The example `alpha` in `pir log add` stands for the project id or resolved project record. Inbox capture moves a note from `vault/Inbox/` into its domain folder, validates frontmatter, indexes it, and removes the inbox source. Memory candidates and feedback proposed by agents start as pending. Approval stays local through `pir memory approve` and is deliberately not exposed over MCP.
 
+To review quarantined evidence without the CLI, open `http://127.0.0.1:8765/review/evidence` in a local browser and paste the token from `~/Library/Application Support/PIR/api_token`. The page lists pending evidence with its sources and lets the owner approve each record. Approval writes the same audit event as `pir evidence verify`.
+
 ## Data model and security
 
 - Records live under `vault/` in numbered domains: identity, cognition, communication, knowledge, projects, preferences, feedback, memory, evidence, dashboards, and intellectual standards.
@@ -276,7 +280,7 @@ The example `alpha` in `pir log add` stands for the project id or resolved proje
 - `restricted` memory stays in `vault/07-Memory/restricted/` with owner-only permissions. Secrets belong in the operating system or tool environment, never in the vault or SQLite.
 - The service binds to `127.0.0.1` only. The HTTP API and MCP endpoint require a local bearer token. The token file is generated with `0600` permissions and is not stored in the repository or database.
 - The proxy and hooks are local adapters. Hooks fail open silently, and the proxy requires explicit opt-in. Neither logs prompt bodies, response bodies, or provider credentials.
-- Saved external evidence starts with `confidence: unverified`, `verification: retrieved-source`, and its source URL. Strict prompt injection excludes unapproved evidence records until the owner verifies them. Explicit evidence and search tools can still inspect them with provenance.
+- Saved external evidence starts with `confidence: unverified`, `verification: retrieved-source`, and its source URL. Strict prompt injection excludes unapproved evidence records until the owner verifies them with the local review page or CLI. Explicit evidence and search tools can still inspect them with provenance.
 - There is no hosted control plane. Remote access and remote administration are not enabled.
 
 Before publishing a fork or making a copy public, review every tracked file for personal data, local absolute paths, tokens, and private project notes.
@@ -383,7 +387,7 @@ Typical text prompts add little memory. Large inline multimodal payloads are cop
 
 ### Test and deployment checks
 
-- `uv run pytest -q` reports 119 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, provenance quarantine, evaluation, and site checks.
+- `uv run pytest -q` reports 124 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, provenance quarantine, evaluation, and site checks.
 - `uv run python scripts/validate_vault.py` passes with 37 records checked and zero errors in the measured workspace.
 - `uv run pir doctor` reports OK for vault, database directory, FTS5, indexed records, index timestamp, and restricted-directory permissions.
 - Live `/health` returned `status: ok`, watcher running, MCP ready, zero index errors, and the proxy disabled.
