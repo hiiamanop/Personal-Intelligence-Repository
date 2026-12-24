@@ -18,6 +18,7 @@ dependencies = [
 [project.scripts]
 pir = "server.cli:main"
 pir-mcp = "server.mcp_bridge:main"
+pir-hook = "server.hook:main"
 
 [build-system]
 requires = ["hatchling"]

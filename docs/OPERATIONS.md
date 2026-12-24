@@ -188,6 +188,25 @@ If the plugin is not injecting, check the PIR service health, the token file, an
 uv run pir project attention --directory ~/Projects/personal-intelligence
 ```
 
+## Prompt hooks for other agents
+
+The `.venv/bin/pir-hook` adapter provides automatic per-prompt context injection for Claude Code, Codex, and Gemini CLI. It reads the hook event JSON from stdin, sends the prompt to the local `/retrieve` endpoint with `strict: true`, and writes the client-specific JSON output. It fails open with exit 0 and no stdout on errors.
+
+- Claude Code event is `UserPromptSubmit` in `~/.claude/settings.json`.
+- Codex event is `UserPromptSubmit` in `~/.codex/hooks.json` and must be trusted through `/hooks`.
+- Gemini CLI event is `BeforeAgent` in `~/.gemini/settings.json`.
+- The adapter reads the token file itself. Do not put the token in client settings.
+- Cursor and clients without a pre-prompt hook do not support automatic injection.
+
+Configuration snippets are in `docs/HOOK_INTEGRATION.md`. A manual check is below.
+
+```sh
+printf '%s' '{"hook_event_name":"UserPromptSubmit","prompt":"preferensi tooling aku apa aja?"}' \
+  | .venv/bin/pir-hook --client claude-code
+```
+
+If there is no output, check service health, the token file, and run the manual check. Empty output is expected for unrelated prompts and when PIR is unavailable.
+
 ## Audit
 
 MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp.
