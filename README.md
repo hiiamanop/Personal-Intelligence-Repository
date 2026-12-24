@@ -1,317 +1,216 @@
 # Personal Intelligence Repository
 
-PIR is a shared intelligence infrastructure for Ahmad. It gives multiple AI agents a consistent, permissioned understanding of his knowledge, work, preferences, and intellectual standards.
+PIR is a local-first personal intelligence layer for AI agents. It gives multiple agents one shared source of knowledge, projects, preferences, evidence, and working standards.
 
-Status: Phase 6 complete. The vault, index, retrieval API, MCP tools, memory candidate workflow, evidence research tools, project work logs, Obsidian inbox capture, generated dashboards, evaluation lab, specialist agents, health endpoint, watcher, and LaunchAgent are running locally. The system is in evaluation-driven maintenance.
+Markdown and YAML frontmatter are the source of truth. SQLite with FTS5 is a rebuildable index. FastAPI owns the service. MCP and lifecycle hooks connect agents. Everything runs on your machine, bound to localhost, with no hosted PIR service and no PIR dependency on a specific model provider.
 
-## What it is
+The current implementation covers retrieval, memory proposals and review, external evidence, project work logs, Obsidian inbox capture, an always-on OpenCode plugin, prompt hooks for other agents, and an opt-in local model proxy. Neural embeddings remain deferred until an evaluation shows a gap that deterministic retrieval cannot solve.
 
-PIR combines three capabilities.
+## What it does
 
-- A personal knowledge base with facts, projects, decisions, and lessons.
-- An intelligence repository that describes how AI should interpret and work with Ahmad.
-- A runtime for retrieval, memory updates, evidence, and permissions.
+- Stores personal knowledge as readable Markdown records with validated YAML frontmatter.
+- Indexes the vault into SQLite FTS5 with deterministic query shaping, field-weighted BM25, relevance gating, and passage snippets.
+- Exposes the same tools to every agent over MCP, using either the local HTTP endpoint or the `pir-mcp` stdio bridge.
+- Separates knowledge from agent memory proposals. Agents can propose candidates and feedback, while only the owner can approve them through the local CLI.
+- Supports external evidence search, safe public-page fetching, source assessment, and saved evidence records.
+- Tracks projects and append-only work logs in project records.
+- Captures free-form notes from an Obsidian inbox into valid records without dropping the original body.
+- Provides optional automatic context injection through the OpenCode plugin, prompt hooks for Claude Code, Codex, and Gemini CLI, and an opt-in OpenAI-compatible local model proxy.
+- Includes a retrieval evaluation lab with golden tasks and negative prompts that should inject nothing.
 
-## Architecture direction
+## Requirements
 
-- Markdown and YAML frontmatter are the source of truth.
-- Obsidian is the human interface.
-- SQLite with FTS5 is a derived index.
-- FastAPI exposes the core service.
-- MCP is a thin adapter for agents.
-- The system is local-first and provider-agnostic.
+- macOS for the included LaunchAgent installer and service lifecycle.
+- Python 3.12 or newer.
+- [uv](https://docs.astral.sh/uv/) for dependencies and command entry points.
+- Obsidian is optional. The service works without it.
 
-These are decisions, not aspirations. See `docs/ARCHITECTURE.md` and `docs/ADR/`.
+The core server is Python and can be started manually with `uv run pir serve` and explicit `PIR_VAULT_PATH` and `PIR_DB_PATH` on other systems, but the automated login setup and operations scripts target macOS.
 
-## Repository layout
+## Quick start
+
+```sh
+git clone https://github.com/hiiamanop/personal-intelligence.git
+cd personal-intelligence
+uv sync
+uv run pir index
+uv run pir doctor
+./scripts/install_launch_agent.sh
+curl http://127.0.0.1:8765/health
+```
+
+The LaunchAgent label is `com.ahmad.pir`, listening on `127.0.0.1:8765`. Logs are in `~/Library/Logs/PIR/`, the database is in `~/Library/Application Support/PIR/pir.sqlite3`, and the local API token is in `~/Library/Application Support/PIR/api_token` with owner-only permissions. Remove the service with `./scripts/uninstall_launch_agent.sh`.
+
+### Use your own vault
+
+This repository includes an example vault that the bundled evaluation datasets reference. For your own data, replace or clear the records in `vault/` before storing personal knowledge. Start from `vault/Templates/`, keep the required frontmatter fields, then validate and index.
+
+```sh
+uv run python scripts/validate_vault.py
+uv run pir index
+```
+
+Do not commit private notes, restricted records, API keys, or provider credentials to a public fork. See `docs/DATA_MODEL.md` for the frontmatter contract and sensitivity levels. The example vault is not a managed multi-tenant deployment.
+
+## Connect an agent
+
+### MCP
+
+The service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/` and a stdio bridge at `.venv/bin/pir-mcp`. The bridge reads the local token file itself and calls the local API. It never accesses the vault or database directly, and the token is never put in model context.
+
+OpenCode can use the stdio bridge. Replace the absolute paths with your checkout path.
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "pir": {
+        "type": "local",
+        "command": ["/absolute/path/to/personal-intelligence/.venv/bin/pir-mcp"],
+        "cwd": "/absolute/path/to/personal-intelligence"
+      }
+    }
+  }
+}
+```
+
+Claude Code can add the same bridge at user scope.
+
+```sh
+claude mcp add --scope user --transport stdio pir -- \
+  /absolute/path/to/personal-intelligence/.venv/bin/pir-mcp
+```
+
+Clients that support remote MCP with a bearer header can use the HTTP endpoint. Do not put the token in a project file. See `docs/MCP_INTEGRATION.md` for the tool list, scopes, audit behavior, and HTTP configuration.
+
+### Automatic context injection
+
+Automatic injection is optional and fails open. If PIR is unavailable or no record passes the strict relevance gate, the prompt continues unchanged.
+
+| Client | Path | Setup |
+| --- | --- | --- |
+| OpenCode | `pir-always` plugin | Add the plugin path in `~/.config/opencode/opencode.json` |
+| Claude Code | `pir-hook --client claude-code` | `UserPromptSubmit` hook in `~/.claude/settings.json` |
+| Codex | `pir-hook --client codex` | `UserPromptSubmit` hook in `~/.codex/hooks.json`, then trust through `/hooks` |
+| Gemini CLI | `pir-hook --client gemini-cli` | `BeforeAgent` hook in `~/.gemini/settings.json` |
+| Clients with a custom OpenAI-compatible base URL | Opt-in local proxy | `PIR_PROXY_ENABLED=true` and point the agent at `http://127.0.0.1:8765/proxy/openai/v1` |
+| Clients without a prompt hook or custom base URL | Explicit MCP tools or rules | Cursor `beforeSubmitPrompt`, for example, cannot inject context |
+
+OpenCode plugin configuration. The plugin package path is local.
+
+```json
+{
+  "plugins": [
+    {
+      "package": "/absolute/path/to/personal-intelligence/plugins/pir-always",
+      "options": {
+        "maxRecords": 5,
+        "timeoutMs": 2000,
+        "includeRestricted": false
+      }
+    }
+  ]
+}
+```
+
+Hook commands and exact JSON snippets are in `docs/HOOK_INTEGRATION.md`. Hooks send a length-capped, code-fence-stripped prompt to the local strict retrieval path and return `additionalContext` only. They do not write prompts to the vault or the audit log.
+
+The local model proxy is disabled by default and only registers when `PIR_HOST` is a loopback address. It currently rewrites OpenAI-compatible `POST /chat/completions` requests, prepends the same strict `<pir_context>` block to the latest user message, forwards provider credentials in memory only, streams responses back, and fails open on retrieval errors. Other provider protocols are not implemented yet. See `docs/MODEL_PROXY.md`.
+
+## Command line
+
+```sh
+uv run pir retrieve --limit 5 "your search query"
+uv run pir project new "My Project" --description "What it is" --repo ~/Projects/my-project --subfolder
+uv run pir project list
+uv run pir project audit --root ~/Projects
+uv run pir log add alpha --title "Session title" --goal "What changed" --action "What was done" --evidence "How it was verified" --next "Next step"
+uv run pir capture note "Inbox/note.md"
+uv run pir capture status
+uv run pir memory review
+```
+
+The example `alpha` in `pir log add` stands for the project id or resolved project record. Inbox capture moves a note from `vault/Inbox/` into its domain folder, validates frontmatter, indexes it, and removes the inbox source. Memory candidates and feedback proposed by agents start as pending. Approval stays local through `pir memory approve` and is deliberately not exposed over MCP.
+
+## Data model and security
+
+- Records live under `vault/` in numbered domains: identity, cognition, communication, knowledge, projects, preferences, feedback, memory, evidence, dashboards, and intellectual standards.
+- Frontmatter carries an id, title, domain, record type, confidence, verification, sensitivity, sources, related records, tags, and version. Invalid records are skipped and reported.
+- Sensitivity is one of `general`, `private`, `restricted`, or `secret`. Retrieval excludes `secret` always and excludes `restricted` unless an admin-scoped request opts in with `include_restricted`.
+- `restricted` memory stays in `vault/07-Memory/restricted/` with owner-only permissions. Secrets belong in the operating system or tool environment, never in the vault or SQLite.
+- The service binds to `127.0.0.1` only. The HTTP API and MCP endpoint require a local bearer token. The token file is generated with `0600` permissions and is not stored in the repository or database.
+- The proxy and hooks are local adapters. Hooks fail open silently, and the proxy requires explicit opt-in. Neither logs prompt bodies, response bodies, or provider credentials.
+- There is no hosted control plane. Remote access and remote administration are not enabled.
+
+Before publishing a fork or making a copy public, review every tracked file for personal data, local absolute paths, tokens, and private project notes.
+
+## Configuration
+
+Settings use the `PIR_` prefix in the environment or `.env`.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PIR_VAULT_PATH` | repository `vault/` | Markdown vault root |
+| `PIR_DB_PATH` | `~/Library/Application Support/PIR/pir.sqlite3` | SQLite index path |
+| `PIR_HOST` | `127.0.0.1` | Bind address. Keep loopback for local use |
+| `PIR_PORT` | `8765` | Service port |
+| `PIR_WATCHER_ENABLED` | `true` | Watch vault changes |
+| `PIR_RECONCILE_INTERVAL_SECONDS` | `300` | Periodic full reconciliation interval |
+| `PIR_AUTO_CAPTURE_INBOX` | `true` | Capture stable inbox notes automatically |
+| `PIR_AUTO_CAPTURE_MIN_AGE_SECONDS` | `60` | Minimum age before auto-capture |
+| `PIR_SEARCH_PROVIDER` | `bing` | External evidence provider (`none` disables) |
+| `PIR_PROXY_ENABLED` | `false` | Enable the opt-in local model proxy |
+| `PIR_PROXY_OPENAI_BASE_URL` | `https://api.openai.com` | Upstream fixed by server config |
+| `PIR_PROXY_TIMEOUT_SECONDS` | `300` | Streaming read timeout for the proxy |
+
+The included `scripts/install_launch_agent.sh` writes explicit environment variables into the LaunchAgent plist. Export overrides before running it to change the values.
+
+## Project layout
 
 ```text
 personal-intelligence/
-├── docs/
-│   ├── PRD.md
-│   ├── ARCHITECTURE.md
-│   ├── DATA_MODEL.md
-│   ├── MEMORY_LIFECYCLE.md
-│   ├── RETRIEVAL_DESIGN.md
-│   ├── EVIDENCE_RESEARCH.md
-│   ├── OBSIDIAN_INTEGRATION.md
-│   ├── MCP_INTEGRATION.md
-│   ├── INTEGRATIONS.md
-│   ├── OPERATIONS.md
-│   ├── SECURITY.md
-│   ├── EVALUATION.md
-│   ├── ROADMAP.md
-│   ├── PHASE-0.md
-│   └── ADR/
-├── .opencode/
-│   └── agents/
-│       ├── intelligence-curator.md
-│       ├── knowledge-researcher.md
-│       ├── quality-evaluator.md
-│       ├── reasoning-analyst.md
-│       └── writing-editor.md
-├── evaluations/
-│   ├── datasets/
-│   ├── results/
-│   ├── reasoning/
-│   ├── writing/
-│   ├── model-comparison/
-│   ├── agent-compatibility/
-│   ├── runner.py
-│   └── README.md
-├── reports/
-│   ├── README.md
-│   ├── PHASE-1.md
-│   ├── PHASE-2.md
-│   └── TEMPLATE.md
-├── scripts/
-│   ├── install_launch_agent.sh
-│   ├── uninstall_launch_agent.sh
-│   └── validate_vault.py
-├── server/
-│   ├── api.py
-│   ├── auth.py
-│   ├── cli.py
-│   ├── config.py
-│   ├── context_block.py
-│   ├── db.py
-│   ├── evidence.py
-│   ├── hook.py
-│   ├── indexer.py
-│   ├── main.py
-│   ├── mcp_bridge.py
-│   ├── mcp_local.py
-│   ├── mcp_tools.py
-│   ├── memory.py
-│   ├── migrations/
-│   ├── models.py
-│   ├── proxy.py
-│   ├── ranking.py
-│   ├── relevance.py
-│   ├── retrieval.py
-│   ├── vault.py
-│   └── watcher.py
-├── tests/
-├── vault/
-│   ├── README.md
-│   └── Templates/
-├── AGENTS.md
-├── README.md
+├── docs/               architecture, data model, security, operations, ADRs
+├── evaluations/        golden tasks, negative prompt set, runner and reports
+├── plugins/pir-always/ OpenCode context injection plugin
+├── reports/            phase reports and maintenance notes
+├── scripts/            LaunchAgent installer and vault validator
+├── server/             FastAPI service, indexer, retrieval, MCP, hooks, proxy
+├── tests/              pytest suite
+├── vault/              Markdown knowledge vault and templates
+├── AGENTS.md           working contract used by coding agents
 ├── pyproject.toml
-├── uv.lock
-└── .gitignore
+└── uv.lock
 ```
 
-The `server/` tree contains the Phase 2 core service. MCP is added in Phase 3.
-
-## Start here
-
-Read `docs/PRD.md` for the problem and scope. Read `docs/ARCHITECTURE.md` for the system design. Read `docs/PHASE-0.md` for the deliverables, decisions, risks, and the approval gate. Read `docs/SPEC-OBSIDIAN-INBOX-CAPTURE.md` for the inbox capture design. Open `vault/` in Obsidian for the knowledge source.
-
-## Phase reports
-
-Every completed phase has a review document in `reports/`.
-
-- `reports/PHASE-1.md` covers the knowledge foundation.
-- `reports/PHASE-2.md` covers the core backend.
-- `reports/PHASE-3.md` covers the MCP adapter.
-- `reports/PHASE-4.md` covers memory intelligence.
-- `reports/PHASE-5.md` covers evidence and research.
-- `reports/PHASE-6.md` covers advanced intelligence and evaluation.
-
-Maintenance notes
-
-- `reports/MAINTENANCE-2026-12-09-pir-always.md` covers the always-on OpenCode plugin.
-- `reports/MAINTENANCE-2026-12-09-project-creation.md` covers project record creation.
-- `reports/MAINTENANCE-2026-12-09-workflow-hardening.md` covers memory review, Indonesian retrieval, and project coverage.
-- `reports/MAINTENANCE-2026-12-09-worklog-capture.md` covers work log capture and the generated project register.
-- `reports/MAINTENANCE-2026-12-10-session-bootstrap.md` covers the automatic session bootstrap and capture reminders.
-- `reports/MAINTENANCE-2026-12-10-inbox-capture.md` covers Obsidian inbox capture, index health, and periodic reconciliation.
-
-## Run the service
-
-The service runs as a macOS LaunchAgent on login and listens on `127.0.0.1:8765`.
+## Test and evaluate
 
 ```sh
-./scripts/install_launch_agent.sh
-curl http://127.0.0.1:8765/health
-~/.local/bin/uv run pir doctor
+uv run pytest -q
+uv run python scripts/validate_vault.py
 ```
 
-The API exposes health, retrieval, record lookup, and reindex endpoints. See `docs/OPERATIONS.md` for start, stop, logs, and troubleshooting.
-
-## MCP
-
-The core service exposes an MCP endpoint at `http://127.0.0.1:8765/mcp/`. The endpoint requires the local bearer token at `~/Library/Application Support/PIR/api_token`.
-
-OpenCode uses the `pir` local MCP server, which runs the stdio bridge `.venv/bin/pir-mcp`. The bridge reads the token and calls the local API. It does not access the vault or database directly.
-
-The MCP tools cover knowledge search, record lookup, context packages, the personal profile, project context, communication preferences, cognitive preferences, and intellectual standards.
-
-Phase 4 adds memory proposal and feedback tools. Agents can create pending candidates, review pending candidates, and read memory history. They cannot approve candidates. Owner approval stays in the local CLI.
-
-Phase 5 adds evidence tools. Agents can search stored and external evidence, fetch a public source, read evidence records, and save research references. Saved evidence is not personal memory.
-
-## Evidence research
-
-The evidence service uses Bing RSS as a best-effort default provider and requires no API key. The provider is replaceable.
-
-`search_external_evidence` combines local evidence records with external results. `fetch_external_source` extracts readable text from a public page. `save_research_reference` writes a Markdown evidence record under `08-Evidence` with the source, finding, interpretation, and uncertainty.
-
-Source assessment is heuristic. The agent must read the source and judge the claim. Private and loopback URLs are rejected.
-
-## Create a project record
-
-Use the project command for every new project that should live inside PIR.
+The retrieval runner reads an isolated copy of the index. Point `PIR_VAULT_PATH` and `PIR_DB_PATH` at an isolated vault and database before recording results.
 
 ```sh
-uv run pir project new "Alpha" --description "A short project description." --repo ~/Projects/alpha --subfolder
-uv run pir project list
-uv run pir project audit --root ~/Projects
+uv run python evaluations/runner.py \
+  --dataset evaluations/datasets/plugin_prompts.jsonl \
+  --rerank --strict --label plugin-prompts
 ```
 
-The name in the examples is illustrative. `--subfolder` writes `04-Projects/alpha/project.md` and leaves room for more notes in the same project folder. The flat form writes `04-Projects/project-alpha.md`.
+The bundled golden tasks and recent snapshots reference the included vault and service version. After replacing the vault with your own records, write your own tasks. The deterministic retrieval change improved precision substantially on the bundled sets while keeping hit rate at or above the prior baseline. Details and snapshot metadata are in `docs/EVALUATION.md` and `docs/ADR/0008-deterministic-relevance-gating.md`.
 
-`pir project list` lists project records. `pir project audit` scans immediate Git repositories under the root and compares them with the `repo` field in project records. Add `--fix` to create records for missing repositories. The audit also reports projects that still contain placeholder content or have no work log entry.
+## Further reading
 
-The command writes valid frontmatter, indexes the record immediately, records an audit event, and refuses to overwrite an existing project. The code repository stays separate. The command creates the PIR project record, not a new Obsidian vault.
+- `docs/ARCHITECTURE.md` for components, request paths, and deployment.
+- `docs/DATA_MODEL.md` for records, frontmatter, SQLite tables, and sensitivity.
+- `docs/RETRIEVAL_DESIGN.md` for query shaping, ranking, gating, and snippets.
+- `docs/MCP_INTEGRATION.md` for MCP tools, scopes, transports, and auditing.
+- `docs/HOOK_INTEGRATION.md` for Claude Code, Codex, and Gemini CLI hooks.
+- `docs/MODEL_PROXY.md` for the opt-in OpenAI-compatible proxy and its limits.
+- `docs/SECURITY.md` and `docs/OPERATIONS.md` for threat boundaries, service lifecycle, logs, backup, and restore.
+- `docs/EVALUATION.md` for metrics, datasets, and reporting rules.
+- `docs/ADR/` for the decisions behind local-first storage, FTS5, MCP, memory, retrieval gating, hooks, and the proxy.
 
-You do not have to run the CLI. When you explicitly ask the agent to start a project and confirm the name and scope, the agent calls the PIR `create_project` MCP tool. The CLI remains available for manual use.
+## License
 
-## Work log
-
-Every project record has a `## Work log` section. Append a structured entry at the end of a work session.
-
-```sh
-uv run pir log add alpha --title "Session title" --goal "What the session set out to do." --action "What changed." --decision "What was decided and why." --evidence "What was verified and how." --next "The next concrete step." --status "Current project status."
-```
-
-The entry records the goal, actions, decisions, evidence, and next step. It updates the project status when `--status` is provided, bumps `updated`, `last_verified`, and `version`, and reindexes the record. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
-
-The agent can call the `append_work_log` MCP tool with the same fields. The rule in `AGENTS.md` requires it at the end of a project session. Do not store raw chat.
-
-## Inbox capture
-
-Free-form Obsidian notes live in `vault/Inbox/`. PIR does not index the inbox until a note is captured.
-
-```sh
-uv run pir capture note "Inbox/my-note.md"
-uv run pir capture all
-uv run pir capture status
-```
-
-Capture reads the note, writes valid frontmatter, moves it into its domain folder, indexes it, and removes the inbox source. The body is preserved. Failed notes stay in place.
-
-User-authored notes start as `confidence: unverified` and `verification: pending`. They are not agent proposals and do not require memory approval.
-
-`09-Dashboards/inbox.md` lists waiting notes and indexing errors. The native Obsidian Templates plugin points to `Templates/`, and Daily Notes write to `Inbox/Daily/`.
-
-Capture runs automatically when PIR starts and when a new OpenCode session is created. Notes modified within the last 60 seconds are skipped, and today's daily note stays in `Inbox/Daily/`. Older daily notes are captured into `07-Memory`. Configure the plugin with `autoCaptureInbox` and `autoCaptureMinAgeSeconds` when needed.
-
-The service reconciles the vault every 300 seconds by default. Configure it with `PIR_RECONCILE_INTERVAL_SECONDS`. The health endpoint reports `index_errors` and `last_sync_at`.
-
-Agents can call `capture_note`, `capture_inbox`, and `capture_status` through MCP.
-
-## Always-on PIR in OpenCode
-
-The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist, using a prompt-specific retrieval gate. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.
-
-Behavior
-
-- It extracts the latest user message, strips fenced code blocks, caps the length, and queries the local PIR retrieval API with `fallback: false` and `strict: true`. The server removes stopwords and gates relevance.
-- It injects at most five records and about 4200 characters. The server usually returns one or two records after the relevance cutoff and score filtering.
-- It renders the server `snippet` of up to 700 characters per record, with the full record content as fallback for an older server.
-- It excludes restricted records by default.
-- It fails open. If PIR is unavailable or no relevant records exist, the prompt continues normally.
-- It logs injection counts to `~/Library/Logs/PIR/plugin.log` without logging prompt text.
-
-Session bootstrap
-
-On a new session, the plugin asks PIR for the project that matches the session directory, the projects that still need attention, and the pending memory candidates. It injects a `<pir_session>` block once per session with the current project status, the latest work log, the attention list, and the capture instruction.
-
-On later turns, it injects a short `<pir_capture>` reminder until the session contains an `append_work_log` tool call. The plugin does not write the work log itself. The agent writes the summary because the summary needs judgment, and the plugin only enforces that the step happens.
-
-The plugin checks the PIR health endpoint when it loads and logs the service version, record count, and watcher state. The bootstrap is automatic. The work log content remains explicit.
-
-The plugin does not store raw prompts in PIR. It sends a length-capped prompt with fenced code removed and `strict: true` to the local retrieval API. The server shapes the query and only injects records that pass the stricter gate. The plugin renders the matching passage snippet instead of the first characters of a record.
-
-## Prompt hooks in other agents
-
-Agents with a pre-prompt hook can use the shared `.venv/bin/pir-hook` adapter for the same strict retrieval and `<pir_context>` block. The adapter reads the client hook JSON from stdin, strips fenced code blocks, calls the local API with `strict: true`, and writes the client-specific `additionalContext` JSON. It fails open with exit 0 and no stdout on errors.
-
-- Claude Code uses `UserPromptSubmit` in `~/.claude/settings.json`.
-- Codex uses `UserPromptSubmit` in `~/.codex/hooks.json` and must be trusted through `/hooks`.
-- Gemini CLI uses `BeforeAgent` in `~/.gemini/settings.json`.
-- Cursor `beforeSubmitPrompt` cannot inject context, and clients without a prompt hook keep using explicit MCP tools or rules.
-
-Configuration snippets, timeouts, and limits are in `docs/HOOK_INTEGRATION.md`. The decision is recorded in `docs/ADR/0009-local-prompt-hooks.md`.
-
-## Local model proxy
-
-An opt-in local proxy can inject PIR context for agents without prompt hooks if the agent allows a custom OpenAI-compatible Chat Completions base URL. It is disabled by default and runs only when `PIR_HOST` is loopback.
-
-Enable it with `PIR_PROXY_ENABLED=true` and point the agent at `http://127.0.0.1:8765/proxy/openai/v1`. The proxy forwards provider credentials without storing them, prepends the same strict `<pir_context>` block to the latest user message, streams responses back unchanged, and fails open by forwarding the original request. Only OpenAI-compatible Chat Completions is rewritten in this slice. See `docs/MODEL_PROXY.md` and `docs/ADR/0010-local-model-proxy.md`.
-
-## Evaluation lab
-
-The evaluation lab measures retrieval, reasoning, writing, memory behavior, research quality, and agent compatibility.
-
-```sh
-uv run python evaluations/runner.py --output evaluations/results/retrieval_baseline.json
-uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
-```
-
-Retrieval metrics depend on vault state. Project work logs grow the records that can be returned, so stored numbers are historical snapshots, not a permanent baseline. Re-run the runner against an isolated copy of the current vault and record the date, service version, record count, dataset, limit, rerank setting, and strict setting before comparing results. Current snapshots from 2026-12-24 on a 37-record vault are in `evaluations/results/` and summarized in `docs/EVALUATION.md`.
-
-The deterministic relevance path is enabled. FTS5 column weights favor title and tags, query shaping removes stopwords and expands a small bilingual lexicon, IDF-weighted coverage gates records, an 80 percent score cutoff drops weak tails, and prompt injection receives a passage snippet. Prompt injection sets `strict: true`. Neural semantic retrieval remains deferred under `docs/ADR/0006-semantic-retrieval-deferred.md`, and the ranking decisions are recorded in `docs/ADR/0008-deterministic-relevance-gating.md`.
-
-The plugin prompt set has 24 tasks in `evaluations/datasets/plugin_prompts.jsonl`, 13 positive and 11 negative, and is the primary check for always-on injection. The older Indonesian retrieval set has 10 tasks. Both improved precision substantially in the 2026-12-24 snapshot while hit rate stayed at or above the pre-change level. The runner supports negative tasks with an empty expected list, measures false injections, and reports rendered snippet size separately from full record context.
-
-The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
-
-## Specialist agents
-
-The project includes five read-only specialist subagents in `.opencode/agents/`.
-
-- `reasoning-analyst`
-- `writing-editor`
-- `knowledge-researcher`
-- `quality-evaluator`
-- `intelligence-curator`
-
-Use a specialist when its capability is actually needed. Do not run every specialist for every task.
-
-## Memory review
-
-Agents propose candidates. The owner resolves them locally.
-
-```sh
-uv run pir memory review
-uv run pir memory list --status pending
-uv run pir memory show <candidate-id>
-uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
-uv run pir memory reject <candidate-id> --note "..."
-uv run pir memory history --limit 20
-```
-
-`pir memory review` is the fast path. It walks pending candidates one by one and lets the owner approve, reject, skip, or quit. The plugin also surfaces a pending summary at the start of a new OpenCode session.
-
-Approval writes a Markdown record, indexes it, and records an audit event. A conflict with a confirmed record blocks approval until the owner resolves it manually.
-
-## Validate the vault
-
-```sh
-~/.local/bin/uv run python scripts/validate_vault.py
-~/.local/bin/uv run pytest -q
-```
-
-
-## Principles
-
-- Truth over agreement.
-- Evidence over speculation.
-- Root causes over patches.
-- Markdown over lock-in.
-- Local-first before remote.
-- Explicit validation over silent assumptions.
-- Human-readable knowledge over opaque storage.
+No license has been declared for this repository yet. Add a license before redistributing or building on it publicly.
