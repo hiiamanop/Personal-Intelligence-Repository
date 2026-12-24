@@ -143,6 +143,7 @@ The first version runs on Ahmad's Mac.
 - Agents connect to the same MCP endpoint. They do not start their own PIR core.
 - A thin stdio bridge is available for agents that do not support remote MCP.
 - A thin `pir-hook` executable provides automatic prompt context injection for agents with pre-prompt hooks. Current adapters are Claude Code, Codex, and Gemini CLI. Cursor and clients without that hook use explicit MCP tools.
+- An opt-in local model proxy provides prompt injection for agents that only allow a custom OpenAI-compatible base URL. It is disabled by default, binds only when the service host is loopback, and forwards provider credentials without storing them.
 - Obsidian opens the vault directory directly.
 - Git tracks vault changes.
 - Remote access is not enabled by default. If needed later, use a private network such as Tailscale with authentication.
@@ -200,6 +201,7 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - ADR 0007 records admin scope requirements for restricted reads and restricted memory candidates.
 - ADR 0008 records deterministic relevance gating and passage snippets.
 - ADR 0009 records local prompt hooks for multiple agent clients.
+- ADR 0010 records the opt-in local model proxy for OpenAI Chat Completions.
 
 ## Risks and mitigations
 

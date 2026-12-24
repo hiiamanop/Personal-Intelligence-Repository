@@ -107,7 +107,7 @@ An unrelated prompt such as a generic commit question should produce no output. 
 
 - Automatic injection depends on the client exposing a pre-prompt hook. MCP alone cannot push context automatically.
 - Cursor's `beforeSubmitPrompt` documentation does not allow context injection.
-- A local model proxy is intentionally not part of this adapter. It would sit between every agent and its model provider and rewrite raw model requests. That adds protocol translation, streaming, tool call, and credential handling across providers.
+- A local model proxy is not part of this adapter. It is a separate opt-in path for agents that only allow a custom provider base URL. See `docs/MODEL_PROXY.md`.
 - The adapter processes only the prompt text sent by the hook. It does not read the client transcript, repository files, or client environment variables.
 
 ## References

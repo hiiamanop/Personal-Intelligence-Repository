@@ -55,6 +55,10 @@ cat > "$PLIST" <<EOF
         <string>true</string>
         <key>PIR_LOG_LEVEL</key>
         <string>INFO</string>
+        <key>PIR_PROXY_ENABLED</key>
+        <string>${PIR_PROXY_ENABLED:-false}</string>
+        <key>PIR_PROXY_OPENAI_BASE_URL</key>
+        <string>${PIR_PROXY_OPENAI_BASE_URL:-https://api.openai.com}</string>
     </dict>
     <key>StandardOutPath</key>
     <string>$LOG_DIR/pir.out.log</string>

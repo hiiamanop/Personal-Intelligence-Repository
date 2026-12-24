@@ -75,6 +75,7 @@ from .projects import (
     create_project,
     project_summaries,
 )
+from .proxy import create_proxy_client, is_loopback_host, register_proxy_routes
 from .retrieval import Retriever
 from .watcher import start_watcher
 
@@ -95,6 +96,11 @@ def _audit_request(request: Request, db: Database, details: dict) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     current_settings = settings or get_settings()
+    proxy_enabled = current_settings.proxy_enabled and is_loopback_host(
+        current_settings.host
+    )
+    if current_settings.proxy_enabled and not proxy_enabled:
+        logger.warning("model proxy disabled because PIR_HOST is not a loopback address")
     token_info = load_or_create_token(current_settings)
     runtime = McpRuntime()
     mcp = build_mcp_server(
@@ -190,6 +196,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             reconcile_task = asyncio.create_task(reconcile_loop())
 
+        proxy_client = None
+        if getattr(app.state, "proxy_enabled", False):
+            proxy_client = create_proxy_client(active.proxy_timeout_seconds)
+            app.state.proxy_client = proxy_client
+
         async with mcp.session_manager.run():
             try:
                 yield
@@ -201,6 +212,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if observer is not None:
                     observer.stop()
                     observer.join(timeout=5)
+                if proxy_client is not None:
+                    await proxy_client.aclose()
+                    app.state.proxy_client = None
 
     app = FastAPI(
         title="Personal Intelligence Repository",
@@ -210,6 +224,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = current_settings
     app.state.token_info = token_info
     app.state.mcp = mcp
+    app.state.proxy_enabled = proxy_enabled
+    app.state.proxy_client = None
+
+    if proxy_enabled:
+        register_proxy_routes(app)
 
     app.add_middleware(
         BearerAuthMiddleware,
@@ -262,6 +281,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             last_indexed_at=last_indexed,
             last_sync_at=last_sync_at,
             index_errors=index_errors,
+            proxy_enabled=bool(getattr(app.state, "proxy_enabled", False)),
             version=__version__,
         )
 

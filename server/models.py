@@ -86,6 +86,7 @@ class HealthResponse(BaseModel):
     last_indexed_at: str | None
     last_sync_at: str | None = None
     index_errors: int = 0
+    proxy_enabled: bool = False
     version: str
 
 
