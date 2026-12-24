@@ -238,6 +238,8 @@ footer { margin-top: 16px; color: var(--muted); font-size: 12px; }
       const meta = element("div", "meta");
       meta.append(element("span", "badge", "confidence: " + (record.confidence || "unknown")));
       meta.append(element("span", "badge", "verification: " + (record.verification || "unknown")));
+      if (record.created_by) meta.append(element("span", "badge", "by " + record.created_by));
+      if (record.created_at) meta.append(element("span", "badge", "at " + record.created_at));
       meta.append(document.createTextNode(record.id));
       card.append(meta);
 

@@ -94,7 +94,7 @@ Project records have a `## Work log` section. Append an entry at the end of a wo
 uv run pir log add alpha --title "Session title" --goal "What the session set out to do." --action "What changed." --decision "What was decided and why." --evidence "What was verified and how." --next "The next concrete step." --status "Current project status."
 ```
 
-The project name can be the record id, the title, the folder slug, or the path stem. The entry updates `updated`, `last_verified`, and `version`, optionally replaces the status, and reindexes the record. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
+The project name can be the record id, the title, the folder slug, or the path stem. The entry updates `updated`, `updated_by`, `updated_at`, `last_verified`, and `version`, optionally replaces the status, and reindexes the record. Each appended entry includes a `Written by <writer> at <UTC timestamp>.` line. The project register at `09-Dashboards/project-register.md` is regenerated automatically.
 
 ```sh
 uv run pir project dashboard
@@ -102,7 +102,9 @@ uv run pir project dashboard
 
 The command is also available when the dashboard needs a manual refresh.
 
-Agents call the `append_work_log` MCP tool with the same fields. The entry is a structured summary, not a raw chat transcript. The audit log records a `worklog_appended` event.
+Agents call the `append_work_log` MCP tool with the same fields. The entry is a structured summary, not a raw chat transcript. The work log line records the writer label and UTC timestamp, and the project record records the same writer in `updated_by` and `updated_at`. The audit log records a `worklog_appended` event.
+
+MCP writes use the connected client's self-reported `clientInfo` name and version. Set `PIR_AGENT_NAME` in a stdio client's environment when the client metadata is generic. A bridge call without client metadata is recorded as `agent:unknown`. CLI writes use `owner`. Generated dashboards and background maintenance use `service`. Attribution is provenance, not authentication.
 
 ## Inbox capture
 
@@ -122,7 +124,7 @@ Capture also runs automatically when the PIR service starts and when the OpenCod
 
 The service setting `PIR_AUTO_CAPTURE_INBOX`, default true, controls the startup path. The plugin options `autoCaptureInbox` and `autoCaptureMinAgeSeconds` control the OpenCode path.
 
-User-authored notes start as `confidence: unverified` and `verification: pending`. They do not go through memory approval because they are not agent proposals.
+User-authored notes start as `confidence: unverified` and `verification: pending`. They do not go through memory approval because they are not agent proposals. Capture keeps the user as `created_by` and records the capturing agent or service in `updated_by` and `updated_at`.
 
 ## Index maintenance
 
@@ -170,7 +172,7 @@ uv run pir evidence pending
 uv run pir evidence verify <record-id> --note "source checked"
 ```
 
-The review page asks for the local API token once and lists pending evidence with its sources and excerpts. Approval from either path sets `confidence: confirmed` and `verification: verified-by-owner`, reindexes the record, updates the evidence table, and writes an `evidence_verified` audit event. Approval is not an MCP tool.
+The review page asks for the local API token once and lists pending evidence with its sources, writer, timestamps, and excerpts. Approval from either path sets `confidence: confirmed` and `verification: verified-by-owner`, keeps the original author in `created_by`, records `owner` in `updated_by` and a new `updated_at`, reindexes the record, updates the evidence table, and writes an `evidence_verified` audit event. Approval is not an MCP tool.
 
 The source assessment is heuristic. The agent must read the source and judge the claim.
 

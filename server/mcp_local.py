@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from .attribution import UNKNOWN_WRITER
 from .capture import capture_inbox, capture_note, capture_status
 from .db import Database
 from .evidence import EvidenceService
@@ -93,10 +94,12 @@ class LocalBackend:
         )
         return [hit.model_dump(mode="json") for hit in hits]
 
-    def propose_memory(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def propose_memory(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         memory = self._memory()
-        candidate = memory.propose(MemoryProposal(**payload))
+        candidate = memory.propose(MemoryProposal(**payload), writer=writer)
         self._audit(
             db,
             tool,
@@ -105,14 +108,17 @@ class LocalBackend:
                 "domain": candidate.domain,
                 "status": candidate.status,
                 "duplicate": candidate.duplicate,
+                "writer": writer,
             },
         )
         return candidate.model_dump(mode="json")
 
-    def submit_feedback(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def submit_feedback(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         memory = self._memory()
-        candidate = memory.submit_feedback(FeedbackRequest(**payload))
+        candidate = memory.submit_feedback(FeedbackRequest(**payload), writer=writer)
         self._audit(
             db,
             tool,
@@ -120,6 +126,7 @@ class LocalBackend:
                 "candidate_id": candidate.id,
                 "domain": candidate.domain,
                 "status": candidate.status,
+                "writer": writer,
             },
         )
         return candidate.model_dump(mode="json")
@@ -192,10 +199,15 @@ class LocalBackend:
         self._audit(db, tool, {"record_id": record_id, "found": hit is not None})
         return hit.model_dump(mode="json") if hit is not None else None
 
-    def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def save_evidence(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         evidence = self._evidence()
-        result = evidence.save_reference(EvidenceReferenceRequest(**payload))
+        result = evidence.save_reference(
+            EvidenceReferenceRequest(**payload),
+            writer=writer,
+        )
         self._audit(
             db,
             tool,
@@ -203,11 +215,14 @@ class LocalBackend:
                 "record_id": result.record_id,
                 "source_type": result.source_type,
                 "reliability": result.reliability,
+                "writer": writer,
             },
         )
         return result.model_dump(mode="json")
 
-    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def create_project(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         if self.runtime.vault_path is None or self.runtime.indexer is None:
             raise RuntimeError("PIR project runtime is not initialized.")
@@ -220,6 +235,8 @@ class LocalBackend:
             project_id=payload.get("project_id"),
             subfolder=bool(payload.get("subfolder", False)),
             repo=payload.get("repo"),
+            actor="agent",
+            writer=writer,
         )
         self._audit(
             db,
@@ -228,6 +245,7 @@ class LocalBackend:
                 "record_id": result.record_id,
                 "path": result.path,
                 "subfolder": result.subfolder,
+                "writer": writer,
             },
         )
         return {
@@ -238,7 +256,9 @@ class LocalBackend:
             "repo": result.repo,
         }
 
-    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def capture_note(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         if self.runtime.vault_path is None or self.runtime.indexer is None:
             raise RuntimeError("PIR capture runtime is not initialized.")
@@ -257,6 +277,7 @@ class LocalBackend:
             related=payload.get("related") or [],
             dry_run=bool(payload.get("dry_run", False)),
             actor="agent",
+            writer=writer,
         )
         self._audit(
             db,
@@ -267,11 +288,14 @@ class LocalBackend:
                 "domain": result.domain,
                 "record_type": result.record_type,
                 "status": result.status,
+                "writer": writer,
             },
         )
         return asdict(result)
 
-    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def capture_inbox(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         if self.runtime.vault_path is None or self.runtime.indexer is None:
             raise RuntimeError("PIR capture runtime is not initialized.")
@@ -288,6 +312,7 @@ class LocalBackend:
             min_age_seconds=int(payload.get("min_age_seconds", 0)),
             dry_run=bool(payload.get("dry_run", False)),
             actor="agent",
+            writer=writer,
         )
         self._audit(
             db,
@@ -296,6 +321,7 @@ class LocalBackend:
                 "captured": len(result.captured),
                 "failed": len(result.failed),
                 "skipped": len(result.skipped),
+                "writer": writer,
             },
         )
         return asdict(result)
@@ -320,7 +346,9 @@ class LocalBackend:
         )
         return result
 
-    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def append_work_log(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         _, db = self._objects()
         if self.runtime.vault_path is None or self.runtime.indexer is None:
             raise RuntimeError("PIR project runtime is not initialized.")
@@ -338,6 +366,7 @@ class LocalBackend:
             status=payload.get("status"),
             entry_date=payload.get("entry_date"),
             actor="agent",
+            writer=writer,
         )
         self._audit(
             db,
@@ -347,6 +376,7 @@ class LocalBackend:
                 "entry_date": result.entry_date,
                 "title": result.title,
                 "version": result.version,
+                "writer": writer,
             },
         )
         return {

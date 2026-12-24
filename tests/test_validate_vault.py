@@ -39,6 +39,62 @@ def test_valid_record_passes(tmp_path: Path) -> None:
     assert count == 1
 
 
+def test_attribution_fields_validate(tmp_path: Path) -> None:
+    frontmatter = "\n".join(
+        [
+            base_frontmatter(),
+            "created_by: agent:opencode/1.2.3",
+            "created_at: 2026-12-24T09:00:00Z",
+            "updated_by: owner",
+            "updated_at: 2026-12-24T09:05:00Z",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert errors == []
+
+
+def test_timestamp_without_timezone_fails(tmp_path: Path) -> None:
+    frontmatter = "\n".join(
+        [
+            base_frontmatter(),
+            "created_by: agent:opencode/1.2.3",
+            "created_at: 2026-12-24T09:00:00",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("created_at must be an ISO 8601 timestamp" in error for error in errors)
+
+
+def test_writer_and_timestamp_must_be_paired(tmp_path: Path) -> None:
+    frontmatter = "\n".join(
+        [
+            base_frontmatter(),
+            "created_by: agent:opencode/1.2.3",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any(
+        "created_by and created_at must be provided together" in error
+        for error in errors
+    )
+
+
+def test_empty_writer_fails(tmp_path: Path) -> None:
+    frontmatter = "\n".join(
+        [
+            base_frontmatter(),
+            'updated_by: ""',
+            "updated_at: 2026-12-24T09:05:00Z",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("updated_by must be a non-empty string" in error for error in errors)
+
+
 def test_missing_field_fails(tmp_path: Path) -> None:
     frontmatter = base_frontmatter().replace("confidence: confirmed\n", "")
     write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)

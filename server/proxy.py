@@ -140,6 +140,7 @@ def _record_dict(hit: RetrievalHit) -> dict[str, Any]:
         "domain": hit.domain,
         "confidence": hit.confidence,
         "sensitivity": hit.sensitivity,
+        "created_by": hit.created_by,
         "sources": hit.sources,
         "snippet": hit.snippet,
         "content": hit.content,

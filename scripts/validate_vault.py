@@ -7,7 +7,7 @@ import argparse
 import re
 import stat
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +38,9 @@ REQUIRED_FIELDS = {
 }
 LIST_FIELDS = ("sources", "related", "tags")
 DATE_FIELDS = ("created", "updated", "last_verified", "review_after")
+WRITER_FIELDS = ("created_by", "updated_by")
+TIMESTAMP_FIELDS = ("created_at", "updated_at")
+WRITER_PAIRS = (("created_by", "created_at"), ("updated_by", "updated_at"))
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -67,6 +70,20 @@ def as_date(value: Any) -> date | None:
     if isinstance(value, str):
         return date.fromisoformat(value)
     raise ValueError("expected an ISO date or null")
+
+
+def as_datetime(value: Any) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        parsed = value
+    elif isinstance(value, str):
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    else:
+        raise ValueError("expected an ISO 8601 timestamp or null")
+    if parsed.tzinfo is None:
+        raise ValueError("timestamp must include a timezone")
+    return parsed
 
 
 def validate_record(path: Path, data: dict[str, Any], vault: Path) -> list[str]:
@@ -110,6 +127,25 @@ def validate_record(path: Path, data: dict[str, Any], vault: Path) -> list[str]:
             as_date(data.get(field))
         except (TypeError, ValueError):
             errors.append(f"{field} must be an ISO date or null")
+
+    for field in WRITER_FIELDS:
+        value = data.get(field)
+        if value is not None and (
+            not isinstance(value, str)
+            or not value.strip()
+            or len(value) > 120
+        ):
+            errors.append(f"{field} must be a non-empty string up to 120 characters")
+
+    for field in TIMESTAMP_FIELDS:
+        try:
+            as_datetime(data.get(field))
+        except (TypeError, ValueError):
+            errors.append(f"{field} must be an ISO 8601 timestamp with a timezone or null")
+
+    for writer_field, timestamp_field in WRITER_PAIRS:
+        if (data.get(writer_field) is None) != (data.get(timestamp_field) is None):
+            errors.append(f"{writer_field} and {timestamp_field} must be provided together")
 
     for field in LIST_FIELDS:
         value = data.get(field)

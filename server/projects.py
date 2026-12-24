@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 
+from .attribution import OWNER_WRITER, SERVICE_WRITER, normalize_writer, utc_now
 from .db import Database
 from .indexer import Indexer
 from .vault import parse_frontmatter_text
@@ -89,8 +90,11 @@ def create_project(
     project_id: str | None = None,
     subfolder: bool = False,
     repo: str | None = None,
+    actor: str = "owner",
+    writer: str = OWNER_WRITER,
 ) -> ProjectResult:
     name = name.strip()
+    writer = normalize_writer(writer, default=OWNER_WRITER)
     if not name:
         raise ProjectError("Project name is required.")
 
@@ -115,6 +119,7 @@ def create_project(
         raise ProjectError(f"Project record already exists: {record_id}")
 
     today = date.today().isoformat()
+    now = utc_now()
     frontmatter = {
         "id": record_id,
         "title": name,
@@ -123,7 +128,11 @@ def create_project(
         "confidence": "confirmed",
         "verification": "verified-by-owner",
         "created": today,
+        "created_by": writer,
+        "created_at": now,
         "updated": today,
+        "updated_by": writer,
+        "updated_at": now,
         "last_verified": today,
         "review_after": None,
         "sensitivity": "private",
@@ -189,11 +198,12 @@ def create_project(
     db.log_event(
         "project_created",
         record_id,
-        "owner",
+        actor,
         json.dumps(
             {
                 "name": name,
                 "path": path.relative_to(vault_path).as_posix(),
+                "writer": writer,
             },
             ensure_ascii=False,
         ),
@@ -227,7 +237,9 @@ def append_work_log(
     status: str | None = None,
     entry_date: str | None = None,
     actor: str = "owner",
+    writer: str = OWNER_WRITER,
 ) -> ProjectWorkLogResult:
+    writer = normalize_writer(writer, default=OWNER_WRITER)
     title = " ".join(title.split()).strip()
     goal = " ".join(goal.split()).strip()
     action_items = [_one_line(item) for item in actions if item.strip()]
@@ -263,6 +275,7 @@ def append_work_log(
         raise ProjectError("Work log status must be 2000 characters or fewer.")
 
     today = date.today().isoformat()
+    now = utc_now()
     log_date = (entry_date or today).strip()
     try:
         date.fromisoformat(log_date)
@@ -278,6 +291,8 @@ def append_work_log(
 
     version = int(data.get("version", 1)) + 1
     data["updated"] = today
+    data["updated_by"] = writer
+    data["updated_at"] = now
     data["last_verified"] = today
     data["version"] = version
 
@@ -291,6 +306,8 @@ def append_work_log(
         decision_items,
         evidence_items,
         next_item,
+        writer,
+        now,
     )
     body = _insert_worklog(body, entry)
     updated_text = _compose(data, body)
@@ -319,6 +336,7 @@ def append_work_log(
                 "date": log_date,
                 "version": version,
                 "path": record["path"],
+                "writer": writer,
             },
             ensure_ascii=False,
         ),
@@ -386,6 +404,7 @@ def refresh_project_dashboard(
             existing = {}
 
     today = date.today().isoformat()
+    now = utc_now()
     version = int(existing.get("version", 0)) + 1
     frontmatter = {
         "id": "dashboard-project-register",
@@ -395,7 +414,11 @@ def refresh_project_dashboard(
         "confidence": "confirmed",
         "verification": "verified-by-owner",
         "created": existing.get("created") or today,
+        "created_by": existing.get("created_by") or SERVICE_WRITER,
+        "created_at": existing.get("created_at") or now,
         "updated": today,
+        "updated_by": SERVICE_WRITER,
+        "updated_at": now,
         "last_verified": today,
         "review_after": None,
         "sensitivity": "private",
@@ -690,8 +713,17 @@ def _render_entry(
     decisions: list[str],
     evidence: list[str],
     next_step: str | None,
+    writer: str,
+    recorded_at: str,
 ) -> str:
-    lines = [f"### {log_date} — {title}", "", f"- Goal. {goal}", "- Actions."]
+    lines = [
+        f"### {log_date} — {title}",
+        "",
+        f"Written by {writer} at {recorded_at}.",
+        "",
+        f"- Goal. {goal}",
+        "- Actions.",
+    ]
     lines.extend(f"  - {item}" for item in actions)
     if decisions:
         lines.append("- Decisions.")

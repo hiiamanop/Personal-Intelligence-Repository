@@ -13,6 +13,11 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse
 
 from . import __version__
+from .attribution import (
+    SERVICE_WRITER,
+    request_actor,
+    request_writer,
+)
 from .auth import BearerAuthMiddleware, load_or_create_token
 from .capture import (
     CaptureError,
@@ -135,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     indexer,
                     min_age_seconds=active.auto_capture_min_age_seconds,
                     actor="service",
+                    writer=SERVICE_WRITER,
                 )
                 if auto_result.captured:
                     logger.info(
@@ -392,7 +398,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def propose_memory(payload: MemoryProposal, request: Request) -> MemoryCandidate:
         memory: MemoryService = app.state.memory
         try:
-            candidate = memory.propose(payload)
+            candidate = memory.propose(
+                payload,
+                actor=request_actor(request),
+                writer=request_writer(request),
+            )
         except MemoryValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except MemoryError as exc:
@@ -455,7 +465,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> MemoryCandidate:
         memory: MemoryService = app.state.memory
         try:
-            candidate = memory.submit_feedback(payload)
+            candidate = memory.submit_feedback(
+                payload,
+                actor=request_actor(request),
+                writer=request_writer(request),
+            )
         except MemoryValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except MemoryError as exc:
@@ -543,7 +557,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> EvidenceReferenceResponse:
         evidence: EvidenceService = app.state.evidence
         try:
-            response = evidence.save_reference(payload)
+            response = evidence.save_reference(
+                payload,
+                writer=request_writer(request),
+            )
         except EvidenceValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except EvidenceError as exc:
@@ -586,6 +603,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             record = evidence.verify_reference(
                 record_id,
                 note="Approved via local evidence review page",
+                writer=request_writer(request),
             )
         except EvidenceValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -628,6 +646,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 project_id=payload.project_id,
                 subfolder=payload.subfolder,
                 repo=payload.repo,
+                actor=request_actor(request),
+                writer=request_writer(request),
             )
         except ProjectError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -674,7 +694,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 next_step=payload.next_step,
                 status=payload.status,
                 entry_date=payload.entry_date.isoformat() if payload.entry_date else None,
-                actor="owner",
+                actor=request_actor(request),
+                writer=request_writer(request),
             )
         except ProjectError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -702,7 +723,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payload: CaptureNoteRequest,
         request: Request,
     ) -> CaptureNoteResponse:
-        actor = "agent" if request.headers.get("x-pir-tool") else "owner"
+        actor = request_actor(request)
+        writer = request_writer(request)
         try:
             result = capture_note(
                 app.state.settings.vault_path,
@@ -719,6 +741,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 related=payload.related,
                 dry_run=payload.dry_run,
                 actor=actor,
+                writer=writer,
             )
         except CaptureError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -730,7 +753,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payload: CaptureInboxRequest,
         request: Request,
     ) -> CaptureBatchResponse:
-        actor = "agent" if request.headers.get("x-pir-tool") else "owner"
+        actor = request_actor(request)
+        writer = request_writer(request)
         result = capture_inbox(
             app.state.settings.vault_path,
             app.state.db,
@@ -744,6 +768,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             min_age_seconds=payload.min_age_seconds,
             dry_run=payload.dry_run,
             actor=actor,
+            writer=writer,
         )
         _audit_request(
             request,

@@ -14,9 +14,13 @@ domain: 00-Identity
 record_type: profile
 confidence: confirmed
 verification: verified-by-owner
-created: 2026-12-08
-updated: 2026-12-08
-last_verified: 2026-12-08
+created: 2026-12-24
+created_by: agent:opencode/1.2.3
+created_at: '2026-12-24T09:00:00Z'
+updated: 2026-12-24
+updated_by: owner
+updated_at: '2026-12-24T09:05:00Z'
+last_verified: 2026-12-24
 review_after: null
 sensitivity: private
 sources:
@@ -43,6 +47,9 @@ Content goes here.
 - `confidence` is one of `confirmed`, `observed`, `hypothesis`, or `unverified`.
 - `verification` describes how the record was verified.
 - `created` and `updated` are ISO dates.
+- `created_by` and `created_at` are the writer label and UTC ISO 8601 timestamp for the initial write. Records created before attribution existed may omit them.
+- `updated_by` and `updated_at` are the writer label and UTC ISO 8601 timestamp for the most recent PIR write.
+- Writer labels are `owner`, `service`, or `agent:<client-name>[/<version>]`. The agent name comes from self-reported MCP `clientInfo` or the local `PIR_AGENT_NAME` override. It is provenance, not authentication.
 - `last_verified` is the last time the record was checked.
 - `review_after` is an optional date for temporary or time-sensitive records.
 - `sensitivity` is one of `general`, `private`, `restricted`, or `secret`.
@@ -101,6 +108,8 @@ A project record keeps its history in a `## Work log` section. Each entry starts
 
 ### 2026-12-09 — Work log capture
 
+Written by owner at 2026-12-09T10:15:00Z.
+
 - Goal. Make project records capture what happened in a session.
 - Actions.
   - Added the work log service, CLI, MCP tool, and API.
@@ -111,7 +120,7 @@ A project record keeps its history in a `## Work log` section. Each entry starts
 - Next. Use the log at the end of every project session.
 ```
 
-The work log is part of the project record, not a separate record type. It is indexed with the record, so project history is retrievable. `append_work_log` updates the entry, bumps `version`, and refreshes the project register dashboard.
+The work log is part of the project record, not a separate record type. It is indexed with the record, so project history is retrievable. Each appended entry includes a `Written by <writer> at <timestamp>.` line. `append_work_log` updates `updated_by`, `updated_at`, `last_verified`, and `version`, then refreshes the project register dashboard.
 
 The dashboard at `09-Dashboards/project-register.md` is generated from project records. Do not edit the table by hand.
 
@@ -146,7 +155,11 @@ Only Ahmad can promote a hypothesis about identity, values, or important prefere
 | verification | TEXT | |
 | sensitivity | TEXT NOT NULL | |
 | created | TEXT | ISO date |
+| created_by | TEXT | Writer label, nullable for legacy records |
+| created_at | TEXT | ISO 8601 UTC timestamp |
 | updated | TEXT | ISO date |
+| updated_by | TEXT | Writer label, nullable for legacy records |
+| updated_at | TEXT | ISO 8601 UTC timestamp |
 | last_verified | TEXT | ISO date |
 | review_after | TEXT | ISO date or null |
 | version | INTEGER NOT NULL DEFAULT 1 | |
@@ -201,6 +214,7 @@ Only Ahmad can promote a hypothesis about identity, values, or important prefere
 | confidence | TEXT NOT NULL | |
 | sensitivity | TEXT NOT NULL | |
 | source | TEXT | |
+| proposed_by | TEXT | Writer label of the proposing agent |
 | status | TEXT NOT NULL | pending, approved, rejected, merged |
 | proposed_at | TEXT NOT NULL | |
 | reviewed_at | TEXT | |

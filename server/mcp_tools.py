@@ -6,8 +6,10 @@ import json
 from typing import Any, Protocol
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 
+from .attribution import UNKNOWN_WRITER, mcp_writer
 from .capture import CaptureError
 
 
@@ -35,9 +37,13 @@ class PirBackend(Protocol):
         tool: str,
     ) -> list[dict[str, Any]]: ...
 
-    def propose_memory(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def propose_memory(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
-    def submit_feedback(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def submit_feedback(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
     def list_candidates(
         self,
@@ -66,15 +72,25 @@ class PirBackend(Protocol):
         tool: str,
     ) -> dict[str, Any] | None: ...
 
-    def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def save_evidence(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
-    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def create_project(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
-    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def append_work_log(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
-    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def capture_note(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
-    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]: ...
+    def capture_inbox(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]: ...
 
     def capture_status(self, tool: str) -> dict[str, Any]: ...
 
@@ -102,6 +118,7 @@ def build_mcp_server(
     backend: PirBackend,
     scopes: set[str] | None = None,
     name: str = "Personal Intelligence Repository",
+    agent_override: str | None = None,
 ) -> MCPServer:
     active_scopes = scopes or {"read"}
     can_write = "write" in active_scopes or "admin" in active_scopes
@@ -301,6 +318,7 @@ def build_mcp_server(
 
         @mcp.tool()
         def propose_memory(
+            ctx: Context,
             title: str,
             domain: str,
             record_type: str,
@@ -312,6 +330,7 @@ def build_mcp_server(
             tags: list[str] | None = None,
         ) -> str:
             """Propose a memory candidate for owner validation. This does not write knowledge."""
+            writer = mcp_writer(ctx, agent_override)
             candidate = backend.propose_memory(
                 {
                     "title": title,
@@ -325,16 +344,19 @@ def build_mcp_server(
                     "tags": tags or [],
                 },
                 "propose_memory",
+                writer=writer,
             )
             return _json(candidate)
 
         @mcp.tool()
         def submit_feedback(
+            ctx: Context,
             text: str,
             source: str = "agent",
             sensitivity: str = "private",
         ) -> str:
             """Submit feedback as a pending candidate for owner validation."""
+            writer = mcp_writer(ctx, agent_override)
             candidate = backend.submit_feedback(
                 {
                     "text": text,
@@ -342,11 +364,13 @@ def build_mcp_server(
                     "sensitivity": sensitivity,
                 },
                 "submit_feedback",
+                writer=writer,
             )
             return _json(candidate)
 
         @mcp.tool()
         def create_project(
+            ctx: Context,
             name: str,
             description: str = "",
             project_id: str | None = None,
@@ -354,6 +378,7 @@ def build_mcp_server(
             repo: str | None = None,
         ) -> str:
             """Create a PIR project record after the owner explicitly asks to start a project."""
+            writer = mcp_writer(ctx, agent_override)
             result = backend.create_project(
                 {
                     "name": name,
@@ -363,11 +388,13 @@ def build_mcp_server(
                     "repo": repo,
                 },
                 "create_project",
+                writer=writer,
             )
             return _json(result)
 
         @mcp.tool()
         def append_work_log(
+            ctx: Context,
             project: str,
             title: str,
             goal: str,
@@ -379,6 +406,7 @@ def build_mcp_server(
             entry_date: str | None = None,
         ) -> str:
             """Append a structured work log entry to a project record at the end of a session."""
+            writer = mcp_writer(ctx, agent_override)
             result = backend.append_work_log(
                 {
                     "project": project,
@@ -392,11 +420,13 @@ def build_mcp_server(
                     "entry_date": entry_date,
                 },
                 "append_work_log",
+                writer=writer,
             )
             return _json(result)
 
         @mcp.tool()
         def capture_note(
+            ctx: Context,
             path: str,
             domain: str | None = None,
             record_type: str | None = None,
@@ -409,6 +439,7 @@ def build_mcp_server(
             dry_run: bool = False,
         ) -> str:
             """Capture one free-form note from vault/Inbox into a valid PIR record."""
+            writer = mcp_writer(ctx, agent_override)
             try:
                 result = backend.capture_note(
                     {
@@ -424,6 +455,7 @@ def build_mcp_server(
                         "dry_run": dry_run,
                     },
                     "capture_note",
+                    writer=writer,
                 )
             except CaptureError as exc:
                 raise ToolError(str(exc)) from exc
@@ -431,6 +463,7 @@ def build_mcp_server(
 
         @mcp.tool()
         def capture_inbox(
+            ctx: Context,
             domain: str | None = None,
             record_type: str | None = None,
             sensitivity: str | None = None,
@@ -441,6 +474,7 @@ def build_mcp_server(
             dry_run: bool = False,
         ) -> str:
             """Capture every stable note in vault/Inbox. Failed notes stay in place."""
+            writer = mcp_writer(ctx, agent_override)
             try:
                 result = backend.capture_inbox(
                     {
@@ -454,6 +488,7 @@ def build_mcp_server(
                         "dry_run": dry_run,
                     },
                     "capture_inbox",
+                    writer=writer,
                 )
             except CaptureError as exc:
                 raise ToolError(str(exc)) from exc
@@ -461,6 +496,7 @@ def build_mcp_server(
 
         @mcp.tool()
         def save_research_reference(
+            ctx: Context,
             url: str,
             title: str,
             finding: str,
@@ -475,6 +511,7 @@ def build_mcp_server(
             publisher: str | None = None,
         ) -> str:
             """Save an evidence record with a source, finding, and interpretation. This is not personal memory."""
+            writer = mcp_writer(ctx, agent_override)
             result = backend.save_evidence(
                 {
                     "url": url,
@@ -491,6 +528,7 @@ def build_mcp_server(
                     "publisher": publisher,
                 },
                 "save_research_reference",
+                writer=writer,
             )
             return _json(result)
 
