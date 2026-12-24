@@ -94,12 +94,13 @@ The inverse document frequency for a query term group is `log((N + 1) / (df + 1)
 The always-on plugin sends `strict: true` with its request. Strict mode is intentionally stricter than an explicit MCP or API search because it runs on every prompt.
 
 - A candidate must match at least two resolved query terms, or one when only one exists in the index.
+- Unapproved external evidence is excluded before ranking. A record with `record_type: evidence` is quarantined unless `confidence` is `confirmed` and `verification` is not `retrieved-source`. The same rule applies to IDF counts, record counts, and fallback-to-recent results.
 - A title or tag match, or an inferred domain match, passes the gate.
 - A body-only match passes when the record is not a project record and all resolved query terms appear. Strict mode additionally requires at least two resolved terms so generic single-noun prompts do not inject work logs.
 - Surviving records below 80 percent of the top score are dropped, then the requested limit applies.
 - The plugin renders the server-provided `snippet` instead of the first 700 characters of the record.
 
-Explicit searches such as `search_personal_knowledge`, `get_knowledge_record`, and restricted-read tests keep the permissive path. They may return a single-term body match when the user deliberately asks for it.
+Explicit searches such as `search_personal_knowledge`, `get_knowledge_record`, and restricted-read tests keep the permissive path. They may return a single-term body match when the user deliberately asks for it. They also return quarantined evidence with provenance so explicit research can inspect unverified sources. They never bypass the sensitivity filter.
 
 ## Context package
 

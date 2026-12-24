@@ -78,7 +78,7 @@ Read tools return JSON strings with the record id, title, domain, record type, c
 
 `get_evidence_record` returns a stored evidence record with provenance and content.
 
-`save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an evidence record and returns its id and path.
+`save_research_reference` accepts a URL, title, finding, optional claim, interpretation, publication date, related records, tags, notes, and source assessment overrides. It writes an unverified evidence record under `08-Evidence` and returns its id and path. The record is quarantined from automatic prompt injection until the owner verifies it through the local CLI. Agents cannot verify evidence over MCP.
 
 `create_project` accepts a name, optional description, optional project id, a subfolder flag, and an optional repository path. It writes a project record, indexes it, audits it, refreshes the project register, and returns the record id, path, and a suggested dashboard link. It refuses to overwrite an existing project.
 

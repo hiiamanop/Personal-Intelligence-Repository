@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import ipaddress
 import json
@@ -30,7 +31,9 @@ from .models import (
     EvidenceSearchRequest,
     EvidenceSearchResponse,
 )
+from .provenance import EXTERNAL_REQUIRES_APPROVAL_SQL, requires_owner_approval
 from .retrieval import RetrievalHit, Retriever
+from .vault import VaultRecordError, load_record, parse_frontmatter_text
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -582,6 +585,124 @@ class EvidenceService:
 
     def list_recent(self, limit: int = 20) -> list[RetrievalHit]:
         return self.retriever.recent(domains=["08-Evidence"], limit=limit)
+
+    def list_pending_verification(self, limit: int = 50) -> list[RetrievalHit]:
+        safe_limit = max(1, min(limit, 200))
+        with self.db.connect() as connection:
+            rows = connection.execute(
+                "SELECT r.id FROM records r WHERE r.domain = '08-Evidence' "
+                f"AND {EXTERNAL_REQUIRES_APPROVAL_SQL} "
+                "ORDER BY r.updated DESC, r.id ASC LIMIT ?",
+                (safe_limit,),
+            ).fetchall()
+        hits: list[RetrievalHit] = []
+        for row in rows:
+            hit = self.retriever.get_record(row["id"])
+            if hit is not None:
+                hits.append(hit)
+        return hits
+
+    def verify_reference(self, record_id: str, note: str = "") -> RetrievalHit:
+        with self.db.connect() as connection:
+            row = connection.execute(
+                "SELECT path FROM records WHERE id = ?",
+                (record_id,),
+            ).fetchone()
+        if not row:
+            raise EvidenceValidationError(f"Evidence record not found: {record_id}")
+        path = (self.vault_path / row["path"]).resolve()
+        vault_root = self.vault_path.resolve()
+        if not path.is_relative_to(vault_root) or not path.is_relative_to(
+            vault_root / "08-Evidence"
+        ):
+            raise EvidenceValidationError(
+                f"Record is not under 08-Evidence: {record_id}"
+            )
+        if not path.is_file():
+            raise EvidenceValidationError(f"Evidence file not found: {record_id}")
+        try:
+            record = load_record(path, self.vault_path)
+        except VaultRecordError as exc:
+            raise EvidenceValidationError(str(exc)) from exc
+        if record.record_type != "evidence":
+            raise EvidenceValidationError(f"Record is not evidence: {record_id}")
+        if not requires_owner_approval(
+            record.record_type,
+            record.confidence,
+            record.verification,
+        ):
+            raise EvidenceValidationError(
+                "Evidence record is already approved for automatic context."
+            )
+
+        original = path.read_text(encoding="utf-8")
+        try:
+            data, body = parse_frontmatter_text(original)
+        except VaultRecordError as exc:
+            raise EvidenceValidationError(str(exc)) from exc
+        if data is None:
+            raise EvidenceValidationError("Evidence record has no frontmatter.")
+        today = date.today().isoformat()
+        previous_confidence = str(data.get("confidence") or "")
+        previous_verification = str(data.get("verification") or "")
+        version = int(data.get("version", 1) or 1) + 1
+        data.update(
+            {
+                "confidence": "confirmed",
+                "verification": "verified-by-owner",
+                "updated": today,
+                "last_verified": today,
+                "version": version,
+            }
+        )
+        text = (
+            "---\n"
+            + yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+            + "---\n\n"
+            + body.rstrip()
+            + "\n"
+        )
+        temporary = path.with_name(path.name + ".tmp")
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+        try:
+            indexed = self.indexer.index_path(path)
+        except Exception:
+            path.write_text(original, encoding="utf-8")
+            with contextlib.suppress(Exception):
+                self.indexer.index_path(path)
+            raise
+        if not indexed:
+            path.write_text(original, encoding="utf-8")
+            with contextlib.suppress(Exception):
+                self.indexer.index_path(path)
+            raise EvidenceError("Evidence record failed validation after verification.")
+
+        with self.db.connect() as connection:
+            connection.execute(
+                "UPDATE evidence SET verification = ? WHERE record_id = ?",
+                ("verified-by-owner", record_id),
+            )
+            connection.commit()
+        self.db.log_event(
+            "evidence_verified",
+            record_id,
+            "owner",
+            json.dumps(
+                {
+                    "path": record.path,
+                    "version": version,
+                    "note": note,
+                    "previous_confidence": previous_confidence,
+                    "previous_verification": previous_verification,
+                },
+                ensure_ascii=False,
+            ),
+        )
+        hit = self.retriever.get_record(record_id)
+        if hit is None:
+            raise EvidenceError("Approved evidence record could not be read back.")
+        return hit
 
     def _safe_get(self, url: str) -> httpx.Response:
         current = url

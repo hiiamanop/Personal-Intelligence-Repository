@@ -5,6 +5,11 @@ from pathlib import Path
 import httpx
 import pytest
 
+from argparse import Namespace
+import json
+
+from server.cli import command_evidence
+from server.config import Settings
 from server.db import Database
 from server.evidence import (
     BingRssProvider,
@@ -193,6 +198,105 @@ def test_save_reference_writes_evidence_record(tmp_path: Path, monkeypatch: pyte
         ).fetchone()["count"]
     assert evidence_count == 1
     assert audit_count == 1
+
+
+def test_saved_evidence_is_quarantined_until_owner_verifies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, db, _ = make_service(tmp_path)
+    result = service.save_reference(reference_request())
+
+    pending = service.list_pending_verification()
+    assert [hit.id for hit in pending] == [result.record_id]
+    assert pending[0].confidence == "unverified"
+    assert pending[0].verification == "retrieved-source"
+
+    retriever = Retriever(db)
+    assert retriever.search("lifespan", limit=5, fallback=False, strict=True) == []
+    explicit = retriever.search("lifespan", limit=5, fallback=False, strict=False)
+    assert result.record_id in [hit.id for hit in explicit]
+
+    verified = service.verify_reference(result.record_id, note="reviewed source")
+    assert verified.id == result.record_id
+    assert verified.confidence == "confirmed"
+    assert verified.verification == "verified-by-owner"
+    assert verified.updated is not None
+    assert service.list_pending_verification() == []
+    strict_hits = retriever.search("lifespan", limit=5, fallback=False, strict=True)
+    assert result.record_id in [hit.id for hit in strict_hits]
+
+    with db.connect() as connection:
+        verification = connection.execute(
+            "SELECT verification FROM evidence WHERE record_id = ?",
+            (result.record_id,),
+        ).fetchone()["verification"]
+        audit = connection.execute(
+            "SELECT actor, details FROM audit_log WHERE event_type = 'evidence_verified'"
+        ).fetchall()
+    assert verification == "verified-by-owner"
+    assert len(audit) == 1
+    assert audit[0]["actor"] == "owner"
+    assert "reviewed source" in audit[0]["details"]
+    assert '"version": 2' in audit[0]["details"]
+
+    with pytest.raises(EvidenceValidationError):
+        service.verify_reference(result.record_id)
+
+
+def test_cli_evidence_pending_and_verify(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr("server.evidence.validate_public_url", lambda url: url)
+    service, _, vault = make_service(tmp_path)
+    result = service.save_reference(reference_request())
+    settings = Settings(
+        vault_path=vault,
+        db_path=tmp_path / "pir.sqlite3",
+        watcher_enabled=False,
+        api_token="test-token",
+        search_provider="none",
+    )
+
+    pending_code = command_evidence(
+        Namespace(evidence_command="pending", limit=10), settings
+    )
+    pending = json.loads(capsys.readouterr().out)
+    assert pending_code == 0
+    assert [item["id"] for item in pending] == [result.record_id]
+
+    verify_code = command_evidence(
+        Namespace(
+            evidence_command="verify",
+            record_id=result.record_id,
+            note="source checked",
+        ),
+        settings,
+    )
+    verified = json.loads(capsys.readouterr().out)
+    assert verify_code == 0
+    assert verified["confidence"] == "confirmed"
+    assert verified["verification"] == "verified-by-owner"
+
+    pending_code = command_evidence(
+        Namespace(evidence_command="pending", limit=10), settings
+    )
+    assert pending_code == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+    missing_code = command_evidence(
+        Namespace(
+            evidence_command="verify",
+            record_id="evidence-does-not-exist",
+            note="",
+        ),
+        settings,
+    )
+    captured = capsys.readouterr()
+    assert missing_code == 1
+    assert "ERROR Evidence record not found" in captured.err
 
 
 def test_search_combines_local_and_external(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

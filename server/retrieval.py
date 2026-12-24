@@ -8,6 +8,7 @@ from typing import Iterable
 
 from .db import Database
 from .models import RetrievalHit
+from .provenance import AUTO_CONTEXT_ALLOWED_SQL
 from .query_expansion import query_term_groups
 from .relevance import (
     BODY_BM25_WEIGHT,
@@ -51,6 +52,7 @@ class Retriever:
                 domains=domains,
                 limit=limit,
                 include_restricted=include_restricted,
+                strict=strict,
             )
 
         variants = [token for group in groups for token in group]
@@ -70,6 +72,8 @@ class Retriever:
 
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
+        if strict:
+            sql.append(f"AND {AUTO_CONTEXT_ALLOWED_SQL}")
         if domains:
             placeholders = ", ".join("?" for _ in domains)
             sql.append(f"AND r.domain IN ({placeholders})")
@@ -90,6 +94,7 @@ class Retriever:
                     domains=domains,
                     limit=limit,
                     include_restricted=include_restricted,
+                    strict=strict,
                 )
             hits = [self._row_to_hit(connection, row) for row in rows]
             if not rerank:
@@ -98,10 +103,12 @@ class Retriever:
                 connection,
                 groups,
                 include_restricted=include_restricted,
+                strict=strict,
             )
             record_count = self._record_count(
                 connection,
                 include_restricted=include_restricted,
+                strict=strict,
             )
             return rank_hits(
                 query,
@@ -118,6 +125,7 @@ class Retriever:
         connection: sqlite3.Connection,
         groups: list[tuple[str, ...]],
         include_restricted: bool,
+        strict: bool,
     ) -> dict[tuple[str, ...], int]:
         sql = [
             "SELECT COUNT(*) AS count",
@@ -128,6 +136,8 @@ class Retriever:
         ]
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
+        if strict:
+            sql.append(f"AND {AUTO_CONTEXT_ALLOWED_SQL}")
         query = " ".join(sql)
         frequencies: dict[tuple[str, ...], int] = {}
         for group in groups:
@@ -139,10 +149,13 @@ class Retriever:
         self,
         connection: sqlite3.Connection,
         include_restricted: bool,
+        strict: bool,
     ) -> int:
-        sql = ["SELECT COUNT(*) AS count FROM records WHERE sensitivity != 'secret'"]
+        sql = ["SELECT COUNT(*) AS count FROM records r WHERE r.sensitivity != 'secret'"]
         if not include_restricted:
-            sql.append("AND sensitivity != 'restricted'")
+            sql.append("AND r.sensitivity != 'restricted'")
+        if strict:
+            sql.append(f"AND {AUTO_CONTEXT_ALLOWED_SQL}")
         row = connection.execute(" ".join(sql)).fetchone()
         return int(row["count"]) if row else 0
 
@@ -151,6 +164,7 @@ class Retriever:
         domains: list[str] | None = None,
         limit: int = 10,
         include_restricted: bool = False,
+        strict: bool = False,
     ) -> list[RetrievalHit]:
         with self.db.connect() as connection:
             return self._recent_with_connection(
@@ -158,6 +172,7 @@ class Retriever:
                 domains=domains or [],
                 limit=limit,
                 include_restricted=include_restricted,
+                strict=strict,
             )
 
     def get_record(
@@ -181,16 +196,19 @@ class Retriever:
         domains: list[str],
         limit: int,
         include_restricted: bool,
+        strict: bool = False,
     ) -> list[RetrievalHit]:
-        sql = ["SELECT * FROM records WHERE sensitivity != 'secret'"]
+        sql = ["SELECT r.* FROM records r WHERE r.sensitivity != 'secret'"]
         params: list[object] = []
         if not include_restricted:
-            sql.append("AND sensitivity != 'restricted'")
+            sql.append("AND r.sensitivity != 'restricted'")
+        if strict:
+            sql.append(f"AND {AUTO_CONTEXT_ALLOWED_SQL}")
         if domains:
             placeholders = ", ".join("?" for _ in domains)
-            sql.append(f"AND domain IN ({placeholders})")
+            sql.append(f"AND r.domain IN ({placeholders})")
             params.extend(domains)
-        sql.append("ORDER BY updated DESC, title ASC LIMIT ?")
+        sql.append("ORDER BY r.updated DESC, r.title ASC LIMIT ?")
         params.append(limit)
         rows = connection.execute(" ".join(sql), params).fetchall()
         return [self._row_to_hit(connection, row) for row in rows]

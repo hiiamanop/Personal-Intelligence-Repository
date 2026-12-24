@@ -161,7 +161,16 @@ Agents can search stored evidence and an external provider through `search_exter
 
 `fetch_external_source` fetches a public page and extracts readable text. The text is capped at 8000 characters. Private, loopback, link-local, and reserved addresses are rejected.
 
-`save_research_reference` writes a Markdown evidence record under `08-Evidence`. The record starts as unverified and is not personal memory.
+`save_research_reference` writes a Markdown evidence record under `08-Evidence`. The record starts as unverified and is not personal memory. It is quarantined from automatic prompt context until verified.
+
+The owner reviews and approves evidence locally.
+
+```sh
+uv run pir evidence pending
+uv run pir evidence verify <record-id> --note "source checked"
+```
+
+Verification sets `confidence: confirmed` and `verification: verified-by-owner`, reindexes the record, updates the evidence table, and writes an `evidence_verified` audit event.
 
 The source assessment is heuristic. The agent must read the source and judge the claim.
 
@@ -224,7 +233,7 @@ If a client gets a proxy error, check `/health`, the upstream URL, and the provi
 
 MCP tool calls are recorded in the `audit_log` table. The record includes the tool name, arguments, result count or found flag, actor, and timestamp.
 
-Memory proposals, duplicates, approvals, rejections, and evidence saves also write lifecycle events to the same table.
+Memory proposals, duplicates, approvals, rejections, evidence saves, and evidence verifications write lifecycle events to the same table.
 
 Secrets and full restricted record bodies are not written to the audit log.
 

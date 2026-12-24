@@ -22,6 +22,7 @@ from .capture import (
     capture_note,
     capture_status,
 )
+from .evidence import EvidenceError, EvidenceService
 from .memory import MemoryError, MemoryService
 from .projects import (
     ProjectError,
@@ -355,6 +356,34 @@ def command_project(args: argparse.Namespace, settings: Settings) -> int:
     return 2
 
 
+def command_evidence(args: argparse.Namespace, settings: Settings) -> int:
+    settings.ensure_directories()
+    db = Database(settings.db_path)
+    db.initialize()
+    indexer = Indexer(settings.vault_path, db)
+    retriever = Retriever(db)
+    service = EvidenceService(settings.vault_path, db, indexer, retriever)
+    try:
+        if args.evidence_command == "pending":
+            hits = service.list_pending_verification(limit=args.limit)
+            print(
+                json.dumps(
+                    [hit.model_dump(mode="json") for hit in hits],
+                    indent=2,
+                )
+            )
+            return 0
+        if args.evidence_command == "verify":
+            hit = service.verify_reference(args.record_id, note=args.note)
+            print(json.dumps(hit.model_dump(mode="json"), indent=2))
+            return 0
+    except EvidenceError as exc:
+        print(f"ERROR {exc}", file=sys.stderr)
+        return 1
+    print("unknown evidence command", file=sys.stderr)
+    return 2
+
+
 def command_serve(settings: Settings) -> int:
     uvicorn.run(
         "server.main:app",
@@ -405,6 +434,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     memory_review = memory_sub.add_parser("review")
     memory_review.add_argument("--limit", type=int, default=20)
+
+    evidence = subparsers.add_parser(
+        "evidence", help="Review external evidence waiting for verification"
+    )
+    evidence_sub = evidence.add_subparsers(dest="evidence_command", required=True)
+
+    evidence_pending = evidence_sub.add_parser("pending")
+    evidence_pending.add_argument("--limit", type=int, default=50)
+
+    evidence_verify = evidence_sub.add_parser("verify")
+    evidence_verify.add_argument("record_id")
+    evidence_verify.add_argument("--note", default="")
 
     project = subparsers.add_parser("project", help="Manage project records")
     project_sub = project.add_subparsers(dest="project_command", required=True)
@@ -489,6 +530,8 @@ def main(argv: list[str] | None = None) -> int:
         return command_retrieve(args, settings)
     if args.command == "memory":
         return command_memory(args, settings)
+    if args.command == "evidence":
+        return command_evidence(args, settings)
     if args.command == "project":
         return command_project(args, settings)
     if args.command == "log":

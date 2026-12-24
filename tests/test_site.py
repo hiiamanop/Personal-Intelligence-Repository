@@ -36,7 +36,8 @@ def test_readme_has_how_it_works_diagrams_and_map_links() -> None:
     assert "site/index.html" in readme
     assert "## Benchmarks and test evidence" in readme
     assert "Precision@5" in readme
-    assert "114 passed" in readme
+    assert "119 passed" in readme
+    assert "quarantines unverified external evidence" in readme.lower()
 
 
 def test_interactive_site_data_has_consistent_ids() -> None:

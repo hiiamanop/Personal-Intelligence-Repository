@@ -227,13 +227,13 @@ const NODES = [
     w: 180,
     h: 86,
     title: ["Evidence"],
-    sub: ["search · fetch", "source assessment"],
+    sub: ["search · fetch", "quarantined evidence"],
     summary: "External research and saved evidence references.",
     points: [
       "Combines stored evidence with an optional external search provider.",
       "Fetches public HTTP(S) pages and rejects private or loopback targets.",
-      "Saves claims, findings, sources, and notes under 08-Evidence.",
-      "Saved evidence starts unverified and is not personal memory."
+      "Saves unverified evidence under 08-Evidence with source and verification fields.",
+      "Unverified evidence stays quarantined from automatic prompt injection until the owner verifies it with the local CLI. Explicit research tools can still inspect it with provenance."
     ],
     files: ["server/evidence.py", "docs/EVIDENCE_RESEARCH.md"]
   },
