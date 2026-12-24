@@ -13,7 +13,9 @@
 
 PIR exposes one local MCP endpoint from the core service. The service starts at login as a macOS LaunchAgent and stays alive. Every agent connects to the same endpoint.
 
-OpenCode uses remote MCP over localhost HTTP. Claude Code and Codex use remote MCP when supported, or the `pir-mcp` stdio bridge when they only support local servers. Agents do not start their own PIR core.
+OpenCode uses the `pir-mcp` stdio bridge by default and can also use remote MCP over localhost HTTP. Claude Code and Codex use remote MCP when supported, or the `pir-mcp` stdio bridge when they only support local servers. Agents do not start their own PIR core.
+
+Automatic per-prompt injection is available in OpenCode through the `pir-always` plugin and in clients with prompt hooks through the shared `pir-hook` adapter. Current hook coverage is Claude Code, Codex, and Gemini CLI. Cursor and clients without a pre-prompt hook cannot inject automatically. See `docs/HOOK_INTEGRATION.md`.
 
 ## OpenCode
 

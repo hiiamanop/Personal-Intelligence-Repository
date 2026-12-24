@@ -75,6 +75,7 @@ personal-intelligence/
 │   ├── config.py
 │   ├── db.py
 │   ├── evidence.py
+│   ├── hook.py
 │   ├── indexer.py
 │   ├── main.py
 │   ├── mcp_bridge.py
@@ -84,6 +85,7 @@ personal-intelligence/
 │   ├── migrations/
 │   ├── models.py
 │   ├── ranking.py
+│   ├── relevance.py
 │   ├── retrieval.py
 │   ├── vault.py
 │   └── watcher.py
@@ -231,6 +233,17 @@ The plugin checks the PIR health endpoint when it loads and logs the service ver
 
 The plugin does not store raw prompts in PIR. It sends a length-capped prompt with fenced code removed and `strict: true` to the local retrieval API. The server shapes the query and only injects records that pass the stricter gate. The plugin renders the matching passage snippet instead of the first characters of a record.
 
+## Prompt hooks in other agents
+
+Agents with a pre-prompt hook can use the shared `.venv/bin/pir-hook` adapter for the same strict retrieval and `<pir_context>` block. The adapter reads the client hook JSON from stdin, strips fenced code blocks, calls the local API with `strict: true`, and writes the client-specific `additionalContext` JSON. It fails open with exit 0 and no stdout on errors.
+
+- Claude Code uses `UserPromptSubmit` in `~/.claude/settings.json`.
+- Codex uses `UserPromptSubmit` in `~/.codex/hooks.json` and must be trusted through `/hooks`.
+- Gemini CLI uses `BeforeAgent` in `~/.gemini/settings.json`.
+- Cursor `beforeSubmitPrompt` cannot inject context, and clients without a prompt hook keep using explicit MCP tools or rules.
+
+Configuration snippets, timeouts, and limits are in `docs/HOOK_INTEGRATION.md`. The decision is recorded in `docs/ADR/0009-local-prompt-hooks.md`.
+
 ## Evaluation lab
 
 The evaluation lab measures retrieval, reasoning, writing, memory behavior, research quality, and agent compatibility.
@@ -244,9 +257,7 @@ Retrieval metrics depend on vault state. Project work logs grow the records that
 
 The deterministic relevance path is enabled. FTS5 column weights favor title and tags, query shaping removes stopwords and expands a small bilingual lexicon, IDF-weighted coverage gates records, an 80 percent score cutoff drops weak tails, and prompt injection receives a passage snippet. Prompt injection sets `strict: true`. Neural semantic retrieval remains deferred under `docs/ADR/0006-semantic-retrieval-deferred.md`, and the ranking decisions are recorded in `docs/ADR/0008-deterministic-relevance-gating.md`.
 
-The plugin prompt set has 24 tasks, 13 positive and 11 negative. The older Indonesian retrieval set has 10 tasks. Both improved precision substantially in the 2026-12-24 snapshot while hit rate stayed at or above the pre-change level.
-
-The plugin prompt set has 24 tasks in `evaluations/datasets/plugin_prompts.jsonl` and is the primary check for always-on injection. The runner supports negative tasks with an empty expected list, measures false injections, and reports rendered snippet size separately from full record context.
+The plugin prompt set has 24 tasks in `evaluations/datasets/plugin_prompts.jsonl`, 13 positive and 11 negative, and is the primary check for always-on injection. The older Indonesian retrieval set has 10 tasks. Both improved precision substantially in the 2026-12-24 snapshot while hit rate stayed at or above the pre-change level. The runner supports negative tasks with an empty expected list, measures false injections, and reports rendered snippet size separately from full record context.
 
 The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
 
