@@ -1,0 +1,243 @@
+{
+  "label": "retrieval-id-precision",
+  "config": {
+    "limit": 5,
+    "rerank": true,
+    "strict": false,
+    "dataset": "golden_tasks_id.jsonl",
+    "service_version": "0.12.0",
+    "record_count": 37
+  },
+  "metrics": {
+    "tasks": 10,
+    "positive_tasks": 10,
+    "negative_tasks": 0,
+    "hit_rate": 1.0,
+    "recall_at_k": 0.85,
+    "precision_at_k": 0.925,
+    "mrr": 1.0,
+    "negative_clean_rate": 0.0,
+    "false_injection_rate": 0.0,
+    "avg_context_chars": 11940,
+    "avg_rendered_chars": 491.6
+  },
+  "tasks": [
+    {
+      "id": "id-001",
+      "intent": "identity",
+      "query": "Apa fokus karier Ahmad?",
+      "expected": [
+        "identity-ahmad-core"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "identity-ahmad-core"
+      ],
+      "relevant": [
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1871,
+      "rendered_chars": 360
+    },
+    {
+      "id": "id-002",
+      "intent": "cognition",
+      "query": "Bagaimana gaya pengambilan keputusan Ahmad?",
+      "expected": [
+        "cognition-decision-and-learning-style",
+        "standard-decision-quality"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1369,
+      "rendered_chars": 230
+    },
+    {
+      "id": "id-003",
+      "intent": "communication",
+      "query": "Apa preferensi komunikasi Ahmad?",
+      "expected": [
+        "communication-preferences"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "communication-preferences"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1507,
+      "rendered_chars": 192
+    },
+    {
+      "id": "id-004",
+      "intent": "standards",
+      "query": "Apa standar integritas intelektual?",
+      "expected": [
+        "standard-intellectual-integrity"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "standard-intellectual-integrity"
+      ],
+      "relevant": [
+        "standard-intellectual-integrity"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1258,
+      "rendered_chars": 75
+    },
+    {
+      "id": "id-005",
+      "intent": "projects",
+      "query": "Bagaimana arsitektur PIR?",
+      "expected": [
+        "project-pir"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-pir"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 29803,
+      "rendered_chars": 468
+    },
+    {
+      "id": "id-006",
+      "intent": "identity",
+      "query": "Di mana Ahmad tinggal?",
+      "expected": [
+        "identity-ahmad-core"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "identity-ahmad-core"
+      ],
+      "relevant": [
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1871,
+      "rendered_chars": 289
+    },
+    {
+      "id": "id-007",
+      "intent": "communication",
+      "query": "Apa yang Ahmad tidak suka dalam tulisan?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "communication-preferences"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1507,
+      "rendered_chars": 192
+    },
+    {
+      "id": "id-008",
+      "intent": "evidence",
+      "query": "Apa bukti tentang FastAPI lifespan?",
+      "expected": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "relevant": [
+        "evidence-fastapi-lifespan-events-4ffd9c"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 573,
+      "rendered_chars": 87
+    },
+    {
+      "id": "id-009",
+      "intent": "preferences",
+      "query": "Apa preferensi tooling Ahmad?",
+      "expected": [
+        "preferences-work-and-tooling"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "preferences-work-and-tooling"
+      ],
+      "relevant": [
+        "preferences-work-and-tooling"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1389,
+      "rendered_chars": 223
+    },
+    {
+      "id": "id-010",
+      "intent": "projects",
+      "query": "Bagaimana cara PIR menyimpan memori?",
+      "expected": [
+        "project-pir",
+        "standard-anti-patterns"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-pir",
+        "project-markisha",
+        "project-ai-engineering-journey",
+        "working-notes"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0,
+      "context_chars": 78252,
+      "rendered_chars": 2800
+    }
+  ],
+  "generated_at": "2026-12-24T04:03:27.207767+00:00"
+}

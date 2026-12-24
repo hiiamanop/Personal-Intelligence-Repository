@@ -1,0 +1,24 @@
+{"id": "plug-001", "query": "gimana arsitektur PIR dan kenapa pakai SQLite FTS5?", "expected": ["project-pir", "dashboard-evaluation-lab"], "intent": "projects"}
+{"id": "plug-002", "query": "gimana cara connect Claude Code ke PIR?", "expected": ["integration-claude-code"], "intent": "knowledge"}
+{"id": "plug-003", "query": "dimana lokasi Ahmad dan github nya apa?", "expected": ["identity-ahmad-core", "evidence-github-profile-2026-12-08"], "intent": "identity"}
+{"id": "plug-004", "query": "preferensi tooling aku apa aja?", "expected": ["preferences-work-and-tooling"], "intent": "preferences"}
+{"id": "plug-005", "query": "aku mau bikin reels edukasi 3D, preferensi konten aku apa?", "expected": ["preference-content-creation-preferences-for-3d-educational-reels"], "intent": "preferences"}
+{"id": "plug-006", "query": "gimana status project interview assistant sekarang?", "expected": ["project-interview-assistant"], "intent": "projects"}
+{"id": "plug-007", "query": "kamu inget nggak aku suka tanda baca apa di tulisan?", "expected": ["communication-preferences", "feedback-initial-2026-12-08"], "intent": "communication"}
+{"id": "plug-008", "query": "aturan nulis komentar kode yang kamu pakai gimana?", "expected": ["communication-preferences", "feedback-initial-2026-12-08"], "intent": "communication"}
+{"id": "plug-009", "query": "gimana cara integrasi GitHub MCP?", "expected": ["integration-github"], "intent": "knowledge"}
+{"id": "plug-010", "query": "project telaah yang buat riset tesis itu gimana statusnya?", "expected": ["project-telaah"], "intent": "projects"}
+{"id": "plug-011", "query": "gimana cara nyimpen memory di Obsidian?", "expected": ["feedback-2026-12-22-memory-in-obsidian"], "intent": "memory"}
+{"id": "plug-012", "query": "kenapa retrieval PIR pakai FTS5 dulu bukan embedding?", "expected": ["project-pir", "dashboard-evaluation-lab"], "intent": "projects"}
+{"id": "plug-013", "query": "apa itu ADHD dan gimana pengaruhnya ke fokus?", "expected": ["identity-ahmad-core", "cognition-decision-and-learning-style", "feedback-initial-2026-12-08"], "intent": "cognition"}
+{"id": "plug-014", "query": "lanjutkan", "expected": [], "intent": "followup"}
+{"id": "plug-015", "query": "oke siap", "expected": [], "intent": "followup"}
+{"id": "plug-016", "query": "gimana cara bikin commit di repo ini", "expected": [], "intent": "general"}
+{"id": "plug-017", "query": "fix the typo in this README", "expected": [], "intent": "general"}
+{"id": "plug-018", "query": "bikin function sorting array di typescript", "expected": [], "intent": "general"}
+{"id": "plug-019", "query": "what's the capital of France?", "expected": [], "intent": "general"}
+{"id": "plug-020", "query": "tolong review kode python ini", "expected": [], "intent": "general"}
+{"id": "plug-021", "query": "rekomendasi nama variabel untuk loop ini", "expected": [], "intent": "general"}
+{"id": "plug-022", "query": "oke makasih ya", "expected": [], "intent": "followup"}
+{"id": "plug-023", "query": "lanjut kerjain task berikutnya", "expected": [], "intent": "followup"}
+{"id": "plug-024", "query": "gimana cara setup docker compose buat postgres lokal?", "expected": [], "intent": "general"}

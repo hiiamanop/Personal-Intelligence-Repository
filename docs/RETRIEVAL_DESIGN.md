@@ -6,17 +6,23 @@ Retrieval should give an agent the smallest useful set of personal context for t
 
 ## Implementation status
 
-Phase 6 added a deterministic reranker and an evaluation lab.
+Phase 6 added a deterministic reranker and an evaluation lab. ADR 0008 later tightened the same deterministic path after evaluation showed the main gap was precision, not recall. Neural semantic retrieval and embeddings remain disabled.
 
-The deterministic reranker considers BM25, title overlap, tag overlap, inferred task domains, and confidence. It preserves the top BM25 hit and reranks the remaining candidates. Its default domain weight is 0.4 after context evaluation showed lower weight kept ranking quality while reducing the promotion of long project records. English query tokens add conservative plural variants in reranker tokens and domain hints, while FTS query tokens remain unchanged. Possessives and Indonesian source keys are protected. The reranker is enabled by default; neural semantic retrieval and embeddings remain disabled.
+The retrieval path has five stages.
 
-Recorded evaluation metrics are historical and depend on vault state. Project work logs grow returned records, so rerun the evaluation runner on the current vault and record the date, commit, record count, dataset, limit, and rerank setting before comparing. The Phase 6 baseline was measured on sixteen records and must not be treated as current.
+1. Query shaping removes English and Indonesian function words, merges overlapping variants, expands a small Indonesian to English lexicon, recognizes a few phrases such as `tanda baca` to punctuation, and adds conservative singular and plural English forms.
+2. SQLite FTS5 matches the query. Candidate ordering uses `bm25(records_fts, 0.0, 6.0, 1.0, 3.0)` so the title counts six times, the body once, and tags three times. The unindexed `record_id` column occupies the first weight slot.
+3. Each candidate is profiled against the query term groups. The profile counts matched groups, title or tag matches, heading matches, and best-passage matches, weighted by inverse document frequency from the searchable index. The score combines those signals, normalized BM25, inferred domain hints, and confidence.
+4. A relevance gate keeps a record only when it covers enough query terms and matches a title or tag, matches an inferred domain, or is a non-project record whose full set of resolved query terms appears. Prompt injection passes `strict: true`, which rejects the single-term body-only path. Explicit searches keep the permissive default.
+5. Candidates drop below 80 percent of the top score and stop at the requested limit. Each kept record receives a `snippet` built from the heading and paragraph with the strongest query match, capped at 700 characters.
 
-Neural semantic retrieval and embeddings remain deferred. The golden set has not shown a semantic gap that justifies a model download, new runtime dependency, latency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+Possessives and Indonesian source keys are protected from English pluralization. The detailed weights and constants live in `server/relevance.py`.
 
-The evaluation runner is `evaluations/runner.py`. The reports are in `evaluations/results/`.
+Recorded evaluation metrics depend on vault state. Project work logs grow the records that can be returned, so rerun the evaluation runner on an isolated copy of the current vault and record the date, record count, dataset, limit, rerank setting, and strict setting before comparing. The Phase 6 baseline was measured on sixteen records and must not be treated as current.
 
-The vault is written in English, while Ahmad often asks in Indonesian. Common Indonesian query terms are expanded to their English equivalents before FTS5 matching. The same terms are added to the domain hints used by the reranker. This keeps Indonesian questions usable without an embedding model. The English golden set metrics are unchanged.
+Neural semantic retrieval and embeddings remain deferred. The evaluation sets have not shown a semantic gap that justifies a model download, runtime dependency, latency, and privacy surface. See `docs/ADR/0006-semantic-retrieval-deferred.md` and `docs/ADR/0008-deterministic-relevance-gating.md`.
+
+The evaluation runner is `evaluations/runner.py`. Current reports are `evaluations/results/retrieval_en_precision.json`, `evaluations/results/retrieval_id_precision.json`, and `evaluations/results/retrieval_plugin_prompts.json`.
 
 ## Task classification
 
@@ -55,34 +61,45 @@ The mapping is a starting point. It will be tuned with evaluation data.
 12. Attach provenance and uncertainty.
 13. Return the package to the agent.
 
-## Baseline retrieval
+## FTS retrieval
 
 The first version uses SQLite metadata filters and FTS5.
 
-- Filter by domain, project, record type, confidence, and sensitivity.
-- Use FTS5 MATCH with the task keywords.
-- Rank with BM25 plus explicit boosts for confirmed records, domain match, project match, recency, and exact tag match.
-- Fall back to recent confirmed records in the domain when FTS returns too few results.
+- Filter by domain, sensitivity, and optional restrict opt-in.
+- Use FTS5 MATCH with shaped query terms and their variants.
+- Rank candidates with column-weighted BM25 and the deterministic relevance profile.
+- Fall back to recent confirmed records only when no term matches and fallback is allowed. A gated-out result set returns nothing so noisy matches do not become unrelated recency.
 
-The baseline is deterministic, fast, and easy to evaluate. It is the reference against which later semantic retrieval must prove improvement.
+The path is deterministic, local, and easy to evaluate. It is the reference against which later semantic retrieval must prove improvement.
 
 ## Ranking
 
-A practical starting formula is:
+The implemented deterministic score is:
 
 ```text
 score =
-  3.0 * domain_match
-+ 2.5 * project_match
-+ 2.0 * confidence_weight
-+ 1.5 * bm25_normalized
-+ 1.0 * recency_weight
-+ 1.0 * exact_tag_match
-- 2.0 * conflict_penalty
-- 3.0 * sensitivity_penalty
+  1.0 * matched_idf
++ 3.0 * title_or_tag_idf
++ 0.3 * heading_idf
++ 0.3 * best_passage_idf
++ 1.0 * normalized_bm25
++ 2.0 * domain_match
++ 0.2 * confidence_weight
 ```
 
-The weights are initial values. They must be tuned with the evaluation set, not by intuition alone.
+The inverse document frequency for a query term group is `log((N + 1) / (df + 1))` using the searchable index. A query term group includes the original token, bilingual variants, and conservative plural or singular forms. Heading matches also boost the passage used for the snippet. These weights were selected on the golden and plugin prompt sets, not by intuition alone. Tune them with new evaluation data before changing them.
+
+## Prompt injection gating
+
+The always-on plugin sends `strict: true` with its request. Strict mode is intentionally stricter than an explicit MCP or API search because it runs on every prompt.
+
+- A candidate must match at least two resolved query terms, or one when only one exists in the index.
+- A title or tag match, or an inferred domain match, passes the gate.
+- A body-only match passes when the record is not a project record and all resolved query terms appear. Strict mode additionally requires at least two resolved terms so generic single-noun prompts do not inject work logs.
+- Surviving records below 80 percent of the top score are dropped, then the requested limit applies.
+- The plugin renders the server-provided `snippet` instead of the first 700 characters of the record.
+
+Explicit searches such as `search_personal_knowledge`, `get_knowledge_record`, and restricted-read tests keep the permissive path. They may return a single-term body match when the user deliberately asks for it.
 
 ## Context package
 
@@ -118,7 +135,7 @@ The context package is model-agnostic. It should be compact and structured.
 
 The context package has a hard record limit and an estimated token limit. The default limit should be small enough to leave room for the task and the model response. A useful starting point is eight to twelve records and roughly 1500 to 2500 tokens of personal context.
 
-The budget is a parameter, not a constant. Different intents can use different limits.
+The budget is a parameter, not a constant. Different intents can use different limits. The plugin requests at most five records, and the 80 percent score cutoff usually returns one or two. The server still returns full `content` for API and MCP callers and adds a compact `snippet` for prompt injection.
 
 ## Conflict and uncertainty
 
@@ -139,7 +156,7 @@ Retrieval must filter by sensitivity before the context leaves the service.
 
 ## Evaluation
 
-Measure recall and precision on a golden set of tasks. Measure whether the context package improves output quality against a model-only baseline. Track context size, latency, and the rate of irrelevant records.
+Measure recall and precision on a golden set of tasks. Include negative prompts that should inject nothing so false injections are measured directly. Measure rendered snippet size alongside full record size. Measure whether the context package improves output quality against a model-only baseline. Track latency and the rate of irrelevant records.
 
 A retrieval change is justified only when it improves a measured outcome or fixes a demonstrated failure.
 

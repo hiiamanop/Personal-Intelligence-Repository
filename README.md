@@ -210,12 +210,13 @@ Agents can call `capture_note`, `capture_inbox`, and `capture_status` through MC
 
 ## Always-on PIR in OpenCode
 
-The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.
+The `pir-always` plugin injects a compact PIR context package into every OpenCode model request when relevant records exist, using a prompt-specific retrieval gate. The plugin lives at `plugins/pir-always` and is loaded globally through `~/.config/opencode/opencode.json`.
 
 Behavior
 
-- It extracts the latest user message, removes common stopwords, and queries the local PIR retrieval API with `fallback: false`.
-- It injects at most five records and about 4200 characters.
+- It extracts the latest user message, strips fenced code blocks, caps the length, and queries the local PIR retrieval API with `fallback: false` and `strict: true`. The server removes stopwords and gates relevance.
+- It injects at most five records and about 4200 characters. The server usually returns one or two records after the relevance cutoff and score filtering.
+- It renders the server `snippet` of up to 700 characters per record, with the full record content as fallback for an older server.
 - It excludes restricted records by default.
 - It fails open. If PIR is unavailable or no relevant records exist, the prompt continues normally.
 - It logs injection counts to `~/Library/Logs/PIR/plugin.log` without logging prompt text.
@@ -228,7 +229,7 @@ On later turns, it injects a short `<pir_capture>` reminder until the session co
 
 The plugin checks the PIR health endpoint when it loads and logs the service version, record count, and watcher state. The bootstrap is automatic. The work log content remains explicit.
 
-The plugin does not store raw prompts in PIR. It sends the cleaned query and the session directory to the local service for retrieval and project matching only.
+The plugin does not store raw prompts in PIR. It sends a length-capped prompt with fenced code removed and `strict: true` to the local retrieval API. The server shapes the query and only injects records that pass the stricter gate. The plugin renders the matching passage snippet instead of the first characters of a record.
 
 ## Evaluation lab
 
@@ -239,11 +240,13 @@ uv run python evaluations/runner.py --output evaluations/results/retrieval_basel
 uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
 ```
 
-Retrieval metrics depend on vault state. Project work logs grow the records that can be returned, so stored numbers are historical snapshots, not a permanent baseline. The files currently in `evaluations/results/` belong to the Phase 6 baseline from a smaller vault. Re-run the runner and record the date, PIR commit, service version, record count, dataset, limit, and rerank setting before comparing results.
+Retrieval metrics depend on vault state. Project work logs grow the records that can be returned, so stored numbers are historical snapshots, not a permanent baseline. Re-run the runner against an isolated copy of the current vault and record the date, service version, record count, dataset, limit, rerank setting, and strict setting before comparing results. Current snapshots from 2026-12-24 on a 37-record vault are in `evaluations/results/` and summarized in `docs/EVALUATION.md`.
 
-The deterministic reranker is enabled with domain weight 0.4. Conservative English plural variants apply to reranker tokens and domain inference, while FTS query tokens remain unchanged. Neural semantic retrieval is deferred with the evidence recorded in `docs/ADR/0006-semantic-retrieval-deferred.md`.
+The deterministic relevance path is enabled. FTS5 column weights favor title and tags, query shaping removes stopwords and expands a small bilingual lexicon, IDF-weighted coverage gates records, an 80 percent score cutoff drops weak tails, and prompt injection receives a passage snippet. Prompt injection sets `strict: true`. Neural semantic retrieval remains deferred under `docs/ADR/0006-semantic-retrieval-deferred.md`, and the ranking decisions are recorded in `docs/ADR/0008-deterministic-relevance-gating.md`.
 
-The Indonesian retrieval set has 10 tasks. Its Phase 6 result was hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. Measure it again against the current vault and record the snapshot before drawing conclusions.
+The plugin prompt set has 24 tasks, 13 positive and 11 negative. The older Indonesian retrieval set has 10 tasks. Both improved precision substantially in the 2026-12-24 snapshot while hit rate stayed at or above the pre-change level.
+
+The plugin prompt set has 24 tasks in `evaluations/datasets/plugin_prompts.jsonl` and is the primary check for always-on injection. The runner supports negative tasks with an empty expected list, measures false injections, and reports rendered snippet size separately from full record context.
 
 The writing and reasoning rubrics are in `evaluations/`. The model comparison protocol and agent compatibility checklist are in `evaluations/`.
 

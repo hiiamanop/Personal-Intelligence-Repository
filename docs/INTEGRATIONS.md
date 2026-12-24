@@ -23,7 +23,7 @@ The PIR MCP server is added under `mcp.servers` in the OpenCode configuration. T
 
 OpenCode also loads the `pir-always` plugin from `plugins/pir-always`. The plugin hooks the model context and injects a compact PIR context package when relevant records exist. It is fail-open, excludes restricted records by default, and logs only injection counts.
 
-The plugin does not store raw prompts. It sends a cleaned query to the local retrieval API.
+The plugin does not store raw prompts. It sends a length-capped prompt with fenced code blocks removed and `strict: true` to the local retrieval API, and renders the matching passage snippet. The server shapes the query and gates relevance.
 
 ## GitHub
 

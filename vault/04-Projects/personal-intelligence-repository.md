@@ -6,8 +6,8 @@ record_type: project
 confidence: confirmed
 verification: verified-by-owner
 created: 2026-12-08
-updated: '2026-12-22'
-last_verified: '2026-12-22'
+updated: '2026-12-24'
+last_verified: '2026-12-24'
 review_after: null
 sensitivity: private
 sources:
@@ -25,7 +25,7 @@ tags:
 - project
 - pir
 - architecture
-version: 17
+version: 18
 ---
 
 # Personal Intelligence Repository
@@ -92,6 +92,25 @@ Phase 6 added the evaluation lab, a deterministic reranker, five specialist suba
 No new phase is defined. The system is in evaluation-driven maintenance. Further changes require a measured need and an approved plan.
 
 ## Work log
+
+### 2026-12-24 — Connect PIR to Claude Code and add 3D Model project record
+
+- Goal. Make PIR available to Claude Code sessions and record the 3D Model workspace that was missing from Obsidian.
+- Actions.
+  - Added the PIR stdio MCP server to Claude Code user scope with claude mcp add --scope user --transport stdio pir -- /Users/ahmad/Projects/personal-intelligence/.venv/bin/pir-mcp.
+  - Created global Claude Code instructions at ~/.claude/CLAUDE.md covering session-start project context, project record creation, relevant context lookup, append_work_log, memory proposals, and interim-memory mirroring.
+  - Allowed the 21 PIR MCP tools in ~/.claude/settings.json so Claude Code can use them without repeated approval prompts.
+  - Created project-3d-model at vault/04-Projects/3d-model/project.md for /Users/ahmad/Projects/3d-model, which is not a Git repository so pir project audit did not detect it.
+  - Added and mirrored the Claude Code integration knowledge record to 03-Knowledge and the 07-Memory index.
+- Decisions.
+  - Use the same pir-mcp stdio bridge for Claude Code and OpenCode so both agents share one PIR service.
+  - Use global CLAUDE.md plus MCP tools for Claude Code because the pir-always plugin is OpenCode-only.
+  - Give 3D Model an explicit project record because it is a non-Git workspace.
+- Evidence.
+  - claude mcp list reports pir connected; claude mcp get pir shows user scope and the pir-mcp command.
+  - PIR project list includes project-3d-model and its attention endpoint returns no issues.
+  - scripts/validate_vault.py reports 35 records with no errors; PIR health reports status ok, record_count 35, index_errors 0.
+- Next. Restart or reload existing Claude Code sessions so they load the pir MCP server and global CLAUDE.md; future sessions can call PIR directly.
 
 ### 2026-12-22 — Mirror interim memory notes into the Obsidian vault and backfill missing project records
 

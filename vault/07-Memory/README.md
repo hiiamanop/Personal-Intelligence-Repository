@@ -9,7 +9,7 @@ PIR keeps memory records in their domain folders so each record stays retrievabl
 - Communication: [[communication-preferences]]
 - Preferences: [[work-and-tooling-preferences]]
 - Feedback: [[initial-feedback-2026-12-08]], [[project-record-session-start-2026-12-22]], [[memory-in-obsidian-2026-12-22]]
-- Integrations: [[github-integration]], [[google-workspace-integration]]
+- Integrations: [[github-integration]], [[google-workspace-integration]], [[claude-code-integration]]
 - Working state: [[working-notes]]
 - Standards: [[anti-patterns]], [[decision-quality]], [[engineering-philosophy]], [[intellectual-integrity]]
 - Project context: [[personal-intelligence-repository]]

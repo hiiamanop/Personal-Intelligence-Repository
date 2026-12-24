@@ -1,0 +1,476 @@
+{
+  "label": "retrieval-plugin-prompts",
+  "config": {
+    "limit": 5,
+    "rerank": true,
+    "strict": true,
+    "dataset": "plugin_prompts.jsonl",
+    "service_version": "0.12.0",
+    "record_count": 37
+  },
+  "metrics": {
+    "tasks": 24,
+    "positive_tasks": 13,
+    "negative_tasks": 11,
+    "hit_rate": 1.0,
+    "recall_at_k": 0.7949,
+    "precision_at_k": 0.9487,
+    "mrr": 0.9487,
+    "negative_clean_rate": 1.0,
+    "false_injection_rate": 0.0,
+    "avg_context_chars": 3802.54,
+    "avg_rendered_chars": 202.71
+  },
+  "tasks": [
+    {
+      "id": "plug-001",
+      "intent": "projects",
+      "query": "gimana arsitektur PIR dan kenapa pakai SQLite FTS5?",
+      "expected": [
+        "dashboard-evaluation-lab",
+        "project-pir"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-pir"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 29803,
+      "rendered_chars": 468
+    },
+    {
+      "id": "plug-002",
+      "intent": "knowledge",
+      "query": "gimana cara connect Claude Code ke PIR?",
+      "expected": [
+        "integration-claude-code"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "integration-claude-code"
+      ],
+      "relevant": [
+        "integration-claude-code"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1541,
+      "rendered_chars": 160
+    },
+    {
+      "id": "plug-003",
+      "intent": "identity",
+      "query": "dimana lokasi Ahmad dan github nya apa?",
+      "expected": [
+        "evidence-github-profile-2026-12-08",
+        "identity-ahmad-core"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "evidence-github-profile-2026-12-08",
+        "identity-ahmad-core"
+      ],
+      "relevant": [
+        "evidence-github-profile-2026-12-08",
+        "identity-ahmad-core"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 3116,
+      "rendered_chars": 478
+    },
+    {
+      "id": "plug-004",
+      "intent": "preferences",
+      "query": "preferensi tooling aku apa aja?",
+      "expected": [
+        "preferences-work-and-tooling"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "preferences-work-and-tooling"
+      ],
+      "relevant": [
+        "preferences-work-and-tooling"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1389,
+      "rendered_chars": 330
+    },
+    {
+      "id": "plug-005",
+      "intent": "preferences",
+      "query": "aku mau bikin reels edukasi 3D, preferensi konten aku apa?",
+      "expected": [
+        "preference-content-creation-preferences-for-3d-educational-reels"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "preference-content-creation-preferences-for-3d-educational-reels"
+      ],
+      "relevant": [
+        "preference-content-creation-preferences-for-3d-educational-reels"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 587,
+      "rendered_chars": 587
+    },
+    {
+      "id": "plug-006",
+      "intent": "projects",
+      "query": "gimana status project interview assistant sekarang?",
+      "expected": [
+        "project-interview-assistant"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-interview-assistant"
+      ],
+      "relevant": [
+        "project-interview-assistant"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 11976,
+      "rendered_chars": 700
+    },
+    {
+      "id": "plug-007",
+      "intent": "communication",
+      "query": "kamu inget nggak aku suka tanda baca apa di tulisan?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "communication-preferences"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1507,
+      "rendered_chars": 168
+    },
+    {
+      "id": "plug-008",
+      "intent": "communication",
+      "query": "aturan nulis komentar kode yang kamu pakai gimana?",
+      "expected": [
+        "communication-preferences",
+        "feedback-initial-2026-12-08"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "standard-engineering-philosophy",
+        "standard-anti-patterns",
+        "communication-preferences"
+      ],
+      "relevant": [
+        "communication-preferences"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 0.3333,
+      "reciprocal_rank": 0.3333,
+      "context_chars": 4743,
+      "rendered_chars": 750
+    },
+    {
+      "id": "plug-009",
+      "intent": "knowledge",
+      "query": "gimana cara integrasi GitHub MCP?",
+      "expected": [
+        "integration-github"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "integration-github"
+      ],
+      "relevant": [
+        "integration-github"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 2335,
+      "rendered_chars": 110
+    },
+    {
+      "id": "plug-010",
+      "intent": "projects",
+      "query": "project telaah yang buat riset tesis itu gimana statusnya?",
+      "expected": [
+        "project-telaah"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-telaah"
+      ],
+      "relevant": [
+        "project-telaah"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 2496,
+      "rendered_chars": 300
+    },
+    {
+      "id": "plug-011",
+      "intent": "memory",
+      "query": "gimana cara nyimpen memory di Obsidian?",
+      "expected": [
+        "feedback-2026-12-22-memory-in-obsidian"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "feedback-2026-12-22-memory-in-obsidian"
+      ],
+      "relevant": [
+        "feedback-2026-12-22-memory-in-obsidian"
+      ],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 596,
+      "rendered_chars": 124
+    },
+    {
+      "id": "plug-012",
+      "intent": "projects",
+      "query": "kenapa retrieval PIR pakai FTS5 dulu bukan embedding?",
+      "expected": [
+        "dashboard-evaluation-lab",
+        "project-pir"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "project-pir"
+      ],
+      "relevant": [
+        "project-pir"
+      ],
+      "hit": true,
+      "recall": 0.5,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 29803,
+      "rendered_chars": 468
+    },
+    {
+      "id": "plug-013",
+      "intent": "cognition",
+      "query": "apa itu ADHD dan gimana pengaruhnya ke fokus?",
+      "expected": [
+        "cognition-decision-and-learning-style",
+        "feedback-initial-2026-12-08",
+        "identity-ahmad-core"
+      ],
+      "expect_empty": false,
+      "returned": [
+        "cognition-decision-and-learning-style"
+      ],
+      "relevant": [
+        "cognition-decision-and-learning-style"
+      ],
+      "hit": true,
+      "recall": 0.3333,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 1369,
+      "rendered_chars": 222
+    },
+    {
+      "id": "plug-014",
+      "intent": "followup",
+      "query": "lanjutkan",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-015",
+      "intent": "followup",
+      "query": "oke siap",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-016",
+      "intent": "general",
+      "query": "gimana cara bikin commit di repo ini",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-017",
+      "intent": "general",
+      "query": "fix the typo in this README",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-018",
+      "intent": "general",
+      "query": "bikin function sorting array di typescript",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-019",
+      "intent": "general",
+      "query": "what's the capital of France?",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-020",
+      "intent": "general",
+      "query": "tolong review kode python ini",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-021",
+      "intent": "general",
+      "query": "rekomendasi nama variabel untuk loop ini",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-022",
+      "intent": "followup",
+      "query": "oke makasih ya",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-023",
+      "intent": "followup",
+      "query": "lanjut kerjain task berikutnya",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    },
+    {
+      "id": "plug-024",
+      "intent": "general",
+      "query": "gimana cara setup docker compose buat postgres lokal?",
+      "expected": [],
+      "expect_empty": true,
+      "returned": [],
+      "relevant": [],
+      "hit": true,
+      "recall": 1.0,
+      "precision": 1.0,
+      "reciprocal_rank": 1.0,
+      "context_chars": 0,
+      "rendered_chars": 0
+    }
+  ],
+  "generated_at": "2026-12-24T04:03:27.575888+00:00"
+}

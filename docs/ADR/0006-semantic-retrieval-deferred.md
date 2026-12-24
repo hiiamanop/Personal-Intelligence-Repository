@@ -1,5 +1,7 @@
 # ADR 0006. Semantic Retrieval Deferred After Evaluation
 
+The ranking and gating decision was later refined by ADR 0008. The decision to defer neural semantic retrieval still stands.
+
 ## Context
 
 Phase 6 evaluated retrieval quality on a twenty-task golden set.

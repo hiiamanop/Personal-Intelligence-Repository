@@ -9,10 +9,17 @@ The lab evaluates retrieval, reasoning, writing, memory behavior, research quali
 ```text
 evaluations/
 ├── datasets/
-│   └── golden_tasks.jsonl
+│   ├── golden_tasks.jsonl
+│   ├── golden_tasks_id.jsonl
+│   └── plugin_prompts.jsonl
 ├── results/
 │   ├── retrieval_baseline.json
-│   └── retrieval_rerank.json
+│   ├── retrieval_rerank.json
+│   ├── retrieval_id.json
+│   ├── retrieval_en_precision.json
+│   ├── retrieval_id_precision.json
+│   ├── retrieval_plugin_prompts.json
+│   └── retrieval_plugin_prompts_fts.json
 ├── retrieval/
 ├── reasoning/
 │   └── rubric.md
@@ -27,26 +34,28 @@ evaluations/
 
 ## Retrieval evaluation
 
-Run the baseline and the reranked configuration.
+Run the baseline, the reranked configuration, and the plugin prompt set. Use an isolated `PIR_VAULT_PATH` and `PIR_DB_PATH` when recording results.
 
 ```sh
 uv run python evaluations/runner.py --output evaluations/results/retrieval_baseline.json
 uv run python evaluations/runner.py --rerank --label retrieval-rerank --output evaluations/results/retrieval_rerank.json
 uv run python evaluations/runner.py --dataset evaluations/datasets/golden_tasks_id.jsonl --rerank --label retrieval-id --output evaluations/results/retrieval_id.json
+uv run python evaluations/runner.py --dataset evaluations/datasets/plugin_prompts.jsonl --rerank --strict --label retrieval-plugin-prompts --output evaluations/results/retrieval_plugin_prompts.json
 ```
 
-The runner reads the local SQLite index and the golden task set. It reports hit rate, recall at k, precision at k, MRR, and average context size.
+The runner reads the local SQLite index and the golden task set. It reports hit rate, recall at k, precision at k, MRR, negative clean rate, false injection rate, average full context characters, and average rendered snippet characters. Tasks with an empty expected list are negative tasks and count as a hit only when nothing is returned.
 
-Current results on twenty tasks
+Current results on a 37-record snapshot from 2026-12-24 with service version 0.12.0.
 
-- Baseline hit rate 0.90, recall 0.875, precision 0.24, MRR 0.90.
-- Reranked hit rate 0.90, recall 0.90, precision 0.25, MRR 0.90.
-- Baseline average context 7798.5 characters.
-- Reranked average context 7589.55 characters.
+- English golden reranked, hit rate 0.95, recall 0.85, precision 0.80, MRR 0.90.
+- Indonesian golden reranked, hit rate 1.00, recall 0.85, precision 0.925, MRR 1.00.
+- Plugin prompts reranked with strict mode, hit rate 1.00, recall 0.7949, precision 0.9487, MRR 0.9487, negative clean rate 1.00.
+- Plugin prompts without reranking and with strict mode, precision 0.2769, MRR 0.7244, negative clean rate 0.4545.
+- Pre-change snapshots on the same 37-record vault measured English precision 0.24 and Indonesian precision 0.22.
 
-The stable reranker is enabled because it improved recall, precision, and context size without new infrastructure or MRR loss. Semantic retrieval is deferred. See `docs/ADR/0006-semantic-retrieval-deferred.md`.
+The deterministic relevance pass is enabled. Field-weighted BM25, query shaping, IDF-weighted coverage gating, adaptive score cutoff, and passage snippets replaced the preserve-top reranker. Prompt injection uses `strict: true`. Semantic retrieval is deferred. See `docs/ADR/0008-deterministic-relevance-gating.md` and `docs/ADR/0006-semantic-retrieval-deferred.md`.
 
-The Indonesian set has 10 tasks and currently reaches hit rate 1.00, recall 0.90, precision 0.22, and MRR 0.75. The next retrieval work is ranking precision and context size. A local embedding model is not justified yet.
+The historical Phase 6 files remain in `evaluations/results/` as snapshots from a smaller vault.
 
 ## Qualitative evaluation
 

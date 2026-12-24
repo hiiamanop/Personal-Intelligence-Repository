@@ -43,6 +43,7 @@ class RetrievalRequest(BaseModel):
     limit: int = Field(default=10, ge=1, le=50)
     include_restricted: bool = False
     fallback: bool = True
+    strict: bool = False
 
 
 class RetrievalHit(BaseModel):
@@ -59,6 +60,7 @@ class RetrievalHit(BaseModel):
     updated: date | None = None
     path: str
     content: str
+    snippet: str | None = None
     score: float | None = None
 
 

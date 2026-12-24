@@ -166,7 +166,7 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - Obsidian is a client. The backend does not import Obsidian APIs.
 - The MCP adapter calls the core service. It does not query SQLite directly.
 - Provider-specific model code sits behind an adapter interface.
-- Embedding retrieval sits behind an interface and is disabled by default. The deterministic reranker is enabled with domain weight 0.4 after evaluation showed it kept ranking quality while reducing context. Conservative plural token variants apply to reranker tokens and domain inference, not FTS query tokens.
+- Embedding retrieval sits behind an interface and is disabled by default. The deterministic relevance path is enabled. FTS5 column weights favor title and tags over body text. Deterministic query shaping, IDF-weighted concept coverage, strict prompt injection gating, an 80 percent score cutoff, and passage snippets replaced the preserve-top reranker.
 - File writes are atomic and validated before they reach the vault.
 
 ## Failure modes
