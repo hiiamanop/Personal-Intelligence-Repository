@@ -213,4 +213,6 @@ The bundled golden tasks and recent snapshots reference the included vault and s
 
 ## License
 
-No license has been declared for this repository yet. Add a license before redistributing or building on it publicly.
+MIT License. Copyright (c) 2026 Ahmad Naufal Muzakki ([hiiamanop](https://github.com/hiiamanop)).
+
+You are free to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of this software, including in forks and commercial projects. The condition is that the copyright notice and permission notice in [`LICENSE`](LICENSE) stay with all copies or substantial portions of the software. Keep the `LICENSE` file in forks and credit Ahmad Naufal Muzakki and this repository where practical.
