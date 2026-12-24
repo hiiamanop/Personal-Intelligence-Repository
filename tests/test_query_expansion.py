@@ -43,6 +43,15 @@ def test_plural_variant_is_added_for_regular_nouns() -> None:
     assert plural_variants("decisions") == ["decisions", "decision"]
 
 
+def test_tokenize_drops_stopwords() -> None:
+    tokens = tokenize("How does Ahmad prefer to make decisions?")
+
+    assert "ahmad" in tokens
+    assert "decision" in tokens
+    assert "does" not in tokens
+    assert "make" not in tokens
+
+
 def test_plural_variants_protect_non_plural_s_endings() -> None:
     protected = ("analysis", "status", "access", "does", "series", "policies", "progres")
 

@@ -3,21 +3,25 @@
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 from typing import Iterable
 
 from .db import Database
 from .models import RetrievalHit
-from .query_expansion import expand_tokens
-from .ranking import Reranker
-
-TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_]+")
+from .query_expansion import query_term_groups
+from .relevance import (
+    BODY_BM25_WEIGHT,
+    TAGS_BM25_WEIGHT,
+    TITLE_BM25_WEIGHT,
+    rank_hits,
+)
 
 
 def tokenize(query: str) -> list[str]:
-    base = [token.lower() for token in TOKEN_PATTERN.findall(query)]
-    return expand_tokens(base)
+    tokens: list[str] = []
+    for group in query_term_groups(query):
+        tokens.extend(group)
+    return list(dict.fromkeys(tokens))
 
 
 def build_fts_query(tokens: Iterable[str]) -> str:
@@ -36,20 +40,33 @@ class Retriever:
         include_restricted: bool = False,
         fallback: bool = True,
         rerank: bool = True,
+        strict: bool = False,
     ) -> list[RetrievalHit]:
-        tokens = tokenize(query)
-        if not tokens:
-            return self.recent(domains=domains, limit=limit, include_restricted=include_restricted)
-
+        groups = query_term_groups(query)
         domains = domains or []
+        if not groups:
+            if not fallback:
+                return []
+            return self.recent(
+                domains=domains,
+                limit=limit,
+                include_restricted=include_restricted,
+            )
+
+        variants = [token for group in groups for token in group]
         sql = [
-            "SELECT r.*, bm25(records_fts) AS rank",
+            "SELECT r.*, bm25(records_fts, 0.0, ?, ?, ?) AS rank",
             "FROM records_fts",
             "JOIN records r ON r.id = records_fts.record_id",
             "WHERE records_fts MATCH ?",
             "AND r.sensitivity != 'secret'",
         ]
-        params: list[object] = [build_fts_query(tokens)]
+        params: list[object] = [
+            TITLE_BM25_WEIGHT,
+            BODY_BM25_WEIGHT,
+            TAGS_BM25_WEIGHT,
+            build_fts_query(variants),
+        ]
 
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
@@ -58,7 +75,7 @@ class Retriever:
             sql.append(f"AND r.domain IN ({placeholders})")
             params.extend(domains)
 
-        candidate_limit = min(limit * 3, 50) if rerank else limit
+        candidate_limit = min(max(limit * 4, 20), 50) if rerank else limit
         sql.append("ORDER BY rank ASC, r.updated DESC")
         sql.append("LIMIT ?")
         params.append(candidate_limit)
@@ -75,9 +92,59 @@ class Retriever:
                     include_restricted=include_restricted,
                 )
             hits = [self._row_to_hit(connection, row) for row in rows]
-            if rerank:
-                return Reranker().rerank(query, hits)[:limit]
-            return hits
+            if not rerank:
+                return hits[:limit]
+            frequencies = self._term_document_frequencies(
+                connection,
+                groups,
+                include_restricted=include_restricted,
+            )
+            record_count = self._record_count(
+                connection,
+                include_restricted=include_restricted,
+            )
+            return rank_hits(
+                query,
+                groups,
+                hits,
+                frequencies,
+                record_count,
+                limit,
+                strict=strict,
+            )
+
+    def _term_document_frequencies(
+        self,
+        connection: sqlite3.Connection,
+        groups: list[tuple[str, ...]],
+        include_restricted: bool,
+    ) -> dict[tuple[str, ...], int]:
+        sql = [
+            "SELECT COUNT(*) AS count",
+            "FROM records_fts",
+            "JOIN records r ON r.id = records_fts.record_id",
+            "WHERE records_fts MATCH ?",
+            "AND r.sensitivity != 'secret'",
+        ]
+        if not include_restricted:
+            sql.append("AND r.sensitivity != 'restricted'")
+        query = " ".join(sql)
+        frequencies: dict[tuple[str, ...], int] = {}
+        for group in groups:
+            row = connection.execute(query, (build_fts_query(group),)).fetchone()
+            frequencies[group] = int(row["count"]) if row else 0
+        return frequencies
+
+    def _record_count(
+        self,
+        connection: sqlite3.Connection,
+        include_restricted: bool,
+    ) -> int:
+        sql = ["SELECT COUNT(*) AS count FROM records WHERE sensitivity != 'secret'"]
+        if not include_restricted:
+            sql.append("AND sensitivity != 'restricted'")
+        row = connection.execute(" ".join(sql)).fetchone()
+        return int(row["count"]) if row else 0
 
     def recent(
         self,

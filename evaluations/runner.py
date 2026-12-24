@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from server import __version__
 from server.config import Settings
 from server.db import Database
 from server.retrieval import Retriever
@@ -32,13 +33,16 @@ def evaluate_task(
     task: dict[str, Any],
     limit: int,
     rerank: bool,
+    strict: bool = False,
 ) -> dict[str, Any]:
     expected = set(task["expected"])
+    expect_empty = not expected
     hits = retriever.search(
         task["query"],
         limit=limit,
         fallback=False,
         rerank=rerank,
+        strict=strict,
     )
     returned = [hit.id for hit in hits]
     relevant = [record_id for record_id in returned if record_id in expected]
@@ -46,44 +50,95 @@ def evaluate_task(
         (index + 1 for index, record_id in enumerate(returned) if record_id in expected),
         None,
     )
-    recall = len(relevant) / len(expected) if expected else 0.0
-    precision = len(relevant) / len(returned) if returned else 0.0
-    reciprocal_rank = 1.0 / first_rank if first_rank else 0.0
+    if expect_empty:
+        hit = not returned
+        recall = 1.0 if hit else 0.0
+        precision = 1.0 if hit else 0.0
+        reciprocal_rank = 1.0 if hit else 0.0
+    else:
+        hit = bool(relevant)
+        recall = len(relevant) / len(expected)
+        precision = len(relevant) / len(returned) if returned else 0.0
+        reciprocal_rank = 1.0 / first_rank if first_rank else 0.0
     context_chars = sum(len(hit.content) for hit in hits)
+    rendered_chars = sum(len((hit.snippet or hit.content)[:700]) for hit in hits)
 
     return {
         "id": task["id"],
         "intent": task.get("intent"),
         "query": task["query"],
         "expected": sorted(expected),
+        "expect_empty": expect_empty,
         "returned": returned,
         "relevant": relevant,
-        "hit": bool(relevant),
+        "hit": hit,
         "recall": round(recall, 4),
         "precision": round(precision, 4),
         "reciprocal_rank": round(reciprocal_rank, 4),
         "context_chars": context_chars,
+        "rendered_chars": rendered_chars,
     }
 
 
-def summarize(results: list[dict[str, Any]]) -> dict[str, float]:
+def summarize(results: list[dict[str, Any]]) -> dict[str, float | int]:
     count = len(results)
+    positives = [item for item in results if not item.get("expect_empty")]
+    negatives = [item for item in results if item.get("expect_empty")]
     if not count:
         return {
             "tasks": 0,
+            "positive_tasks": 0,
+            "negative_tasks": 0,
             "hit_rate": 0.0,
             "recall_at_k": 0.0,
             "precision_at_k": 0.0,
             "mrr": 0.0,
+            "negative_clean_rate": 0.0,
+            "false_injection_rate": 0.0,
             "avg_context_chars": 0.0,
+            "avg_rendered_chars": 0.0,
         }
+    positive_count = len(positives)
+    negative_count = len(negatives)
+    false_injections = sum(1 for item in negatives if item["returned"])
     return {
         "tasks": count,
-        "hit_rate": round(sum(1 for item in results if item["hit"]) / count, 4),
-        "recall_at_k": round(statistics.mean(item["recall"] for item in results), 4),
-        "precision_at_k": round(statistics.mean(item["precision"] for item in results), 4),
-        "mrr": round(statistics.mean(item["reciprocal_rank"] for item in results), 4),
-        "avg_context_chars": round(statistics.mean(item["context_chars"] for item in results), 2),
+        "positive_tasks": positive_count,
+        "negative_tasks": negative_count,
+        "hit_rate": round(
+            sum(1 for item in positives if item["hit"]) / positive_count, 4
+        )
+        if positive_count
+        else 0.0,
+        "recall_at_k": round(
+            statistics.mean(item["recall"] for item in positives), 4
+        )
+        if positive_count
+        else 0.0,
+        "precision_at_k": round(
+            statistics.mean(item["precision"] for item in positives), 4
+        )
+        if positive_count
+        else 0.0,
+        "mrr": round(
+            statistics.mean(item["reciprocal_rank"] for item in positives), 4
+        )
+        if positive_count
+        else 0.0,
+        "negative_clean_rate": round(
+            (negative_count - false_injections) / negative_count, 4
+        )
+        if negative_count
+        else 0.0,
+        "false_injection_rate": round(false_injections / negative_count, 4)
+        if negative_count
+        else 0.0,
+        "avg_context_chars": round(
+            statistics.mean(item["context_chars"] for item in results), 2
+        ),
+        "avg_rendered_chars": round(
+            statistics.mean(item["rendered_chars"] for item in results), 2
+        ),
     }
 
 
@@ -94,14 +149,22 @@ def run_evaluation(
     rerank: bool,
     label: str,
     dataset: str = "golden_tasks.jsonl",
+    record_count: int | None = None,
+    strict: bool = False,
 ) -> dict[str, Any]:
-    results = [evaluate_task(retriever, task, limit, rerank) for task in tasks]
+    results = [
+        evaluate_task(retriever, task, limit, rerank, strict=strict)
+        for task in tasks
+    ]
     return {
         "label": label,
         "config": {
             "limit": limit,
             "rerank": rerank,
+            "strict": strict,
             "dataset": dataset,
+            "service_version": __version__,
+            "record_count": record_count,
         },
         "metrics": summarize(results),
         "tasks": results,
@@ -115,6 +178,7 @@ def main() -> int:
     parser.add_argument("--db", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=5)
     parser.add_argument("--rerank", action="store_true")
+    parser.add_argument("--strict", action="store_true")
     parser.add_argument("--label", default="retrieval")
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
@@ -134,6 +198,8 @@ def main() -> int:
         args.rerank,
         args.label,
         dataset=args.dataset.name,
+        record_count=database.record_count(),
+        strict=args.strict,
     )
 
     print(json.dumps(report["metrics"], indent=2))

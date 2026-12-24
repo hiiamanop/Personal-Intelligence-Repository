@@ -11,6 +11,7 @@ type PirRecord = {
   confidence: string
   sensitivity: string
   content?: string
+  snippet?: string | null
   sources?: string[]
 }
 
@@ -82,69 +83,6 @@ const sessions = new Map<string, SessionState>()
 const bootstrapped = new Set<string>()
 let tokenWarningLogged = false
 
-const STOPWORDS = new Set([
-  "a",
-  "an",
-  "and",
-  "are",
-  "as",
-  "at",
-  "be",
-  "by",
-  "for",
-  "from",
-  "had",
-  "has",
-  "have",
-  "how",
-  "i",
-  "in",
-  "is",
-  "it",
-  "its",
-  "me",
-  "my",
-  "of",
-  "on",
-  "or",
-  "our",
-  "that",
-  "the",
-  "their",
-  "them",
-  "this",
-  "to",
-  "was",
-  "we",
-  "were",
-  "what",
-  "when",
-  "where",
-  "which",
-  "who",
-  "why",
-  "with",
-  "you",
-  "your",
-  "aku",
-  "apa",
-  "apakah",
-  "bagaimana",
-  "dan",
-  "dari",
-  "di",
-  "ini",
-  "itu",
-  "jadi",
-  "kamu",
-  "ke",
-  "saya",
-  "sebagai",
-  "sedang",
-  "untuk",
-  "yang",
-])
-
 function log(message: string): void {
   try {
     mkdirSync(LOG_DIR, { recursive: true })
@@ -167,12 +105,12 @@ function hash(text: string): string {
   return createHash("sha256").update(text).digest("hex").slice(0, 16)
 }
 
-function cleanQuery(text: string): string {
-  const words = text.toLowerCase().match(/[a-z0-9_]+/g) ?? []
-  return words
-    .filter((word) => word.length > 2 && !STOPWORDS.has(word))
-    .slice(0, 30)
-    .join(" ")
+function queryText(text: string): string {
+  const value = text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return value.length > 1200 ? value.slice(0, 1200) : value
 }
 
 function oneLine(text: string, limit: number): string {
@@ -244,7 +182,7 @@ function sessionCaptured(messages: unknown[]): boolean {
 
 function render(records: PirRecord[], maxRecords: number): string {
   const lines = records.slice(0, maxRecords).map((record) => {
-    const content = String(record.content ?? "")
+    const content = String(record.snippet || record.content || "")
       .replace(/\s+/g, " ")
       .slice(0, 700)
     const source =
@@ -603,7 +541,7 @@ export default Plugin.define({
     }
 
     async function retrieve(sessionID: string, text: string): Promise<string> {
-      const query = cleanQuery(text)
+      const query = queryText(text)
       if (!query) return ""
 
       const key = `${sessionID}:${hash(query)}`
@@ -633,6 +571,7 @@ export default Plugin.define({
             limit: maxRecords,
             include_restricted: includeRestricted,
             fallback: false,
+            strict: true,
           }),
           signal: controller.signal,
         })

@@ -54,6 +54,15 @@ def test_health_and_retrieval(tmp_path: Path) -> None:
         assert data["count"] == 1
         assert data["records"][0]["id"] == "example-record"
         assert data["records"][0]["path"] == "03-Knowledge/example.md"
+        assert data["records"][0]["snippet"]
+
+        strict_single = client.post(
+            "/retrieve",
+            json={"query": "principal", "strict": True, "fallback": False},
+            headers=AUTH,
+        )
+        assert strict_single.status_code == 200
+        assert strict_single.json()["count"] == 0
 
         no_match = client.post(
             "/retrieve",

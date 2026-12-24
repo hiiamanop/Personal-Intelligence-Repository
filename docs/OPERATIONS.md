@@ -167,13 +167,14 @@ The source assessment is heuristic. The agent must read the source and judge the
 
 ## Always-on plugin
 
-The `pir-always` OpenCode plugin calls the local retrieval API before model requests and injects a compact context block when relevant records exist.
+The `pir-always` OpenCode plugin calls the local retrieval API before model requests and injects a compact context block when relevant records exist. It sends a length-capped prompt with fenced code blocks removed and sets `strict: true`. The server shapes the query, gates weak matches, drops records below 80 percent of the top score, and returns a passage snippet of at most 700 characters per record.
 
 - Plugin path is `plugins/pir-always`.
 - Global configuration is in `~/.config/opencode/opencode.json`.
 - Logs are in `~/Library/Logs/PIR/plugin.log`.
 - The plugin fails open and excludes restricted records by default.
 - The plugin logs injection counts, not prompt text.
+- Injected records are displayed from the server `snippet` field, with `content` as a fallback for an older server.
 
 On a new session, the plugin builds a bootstrap from `GET /projects/attention?directory=<session-directory>`. It injects the matching project status, latest work log, projects that need attention, and pending memory candidates into a `<pir_session>` block. It injects the block once per session.
 
