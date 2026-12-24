@@ -18,6 +18,139 @@ The current implementation covers retrieval, memory proposals and review, extern
 - Provides optional automatic context injection through the OpenCode plugin, prompt hooks for Claude Code, Codex, and Gemini CLI, and an opt-in OpenAI-compatible local model proxy.
 - Includes a retrieval evaluation lab with golden tasks and negative prompts that should inject nothing.
 
+## How it works
+
+PIR keeps three concerns separate so personal context stays inspectable and portable. Markdown is the knowledge. SQLite is a disposable search index. Agent adapters are replaceable delivery paths. None of them depends on one model vendor.
+
+### 1. Markdown is the source of truth
+
+Every record is a Markdown file under `vault/` with validated YAML frontmatter. Obsidian can edit the same files directly. The frontmatter holds identity, domain, record type, confidence, verification, sensitivity, sources, and related records. The body stays human-readable.
+
+The vault is also the recovery source. SQLite can be deleted and rebuilt with `uv run pir index`. Obsidian is optional and is not a runtime dependency of the service.
+
+### 2. The indexer derives SQLite state
+
+A watcher notices file changes and the indexer syncs them into SQLite. A full reconciliation runs every 300 seconds to catch drift. SQLite stores the searchable records, FTS5 full-text tables, tags, links, memory candidates, evidence metadata, and audit events.
+
+The index is not authoritative. If a record exists in Markdown but not in SQLite, the next sync or rebuild adds it back. Index errors are counted and exposed through `/health`.
+
+### 3. The local service owns retrieval and writes
+
+`server/api.py` runs one FastAPI process on `127.0.0.1:8765`. The API and MCP routes require a local bearer token stored outside the repository in a `0600` file. Secret sensitivity is always excluded. Restricted records require an explicit admin-scoped request and stay local by default.
+
+Retrieval is deterministic. The retriever shapes Indonesian and English queries, removes stopwords, adds conservative variants and a few bilingual mappings, then queries SQLite FTS5. Title and tags carry more BM25 weight than body text. Candidate records are scored by IDF-weighted concept coverage, title and tag matches, passage matches, inferred domain hints, and confidence. Records below 80 percent of the top score are dropped, and each surviving record yields a short passage snippet up to 700 characters. Prompt injection asks for at most five records, so most prompts receive one or two.
+
+Writes are owner-controlled. Agents can propose memory candidates, submit feedback, save evidence references, create projects, append work logs, and capture inbox notes through MCP. They cannot approve memory or consolidate knowledge. Approval stays in the local `pir` CLI. Every accepted write is validated, written as Markdown, indexed, and recorded in the audit log.
+
+### 4. Context reaches agents through four paths
+
+- **OpenCode plugin.** `plugins/pir-always` intercepts each prompt, sends a normalized query to `/retrieve` with `strict: true`, and injects the returned `<pir_context>` block into the prompt request.
+- **Prompt hooks.** `pir-hook` implements the same request flow for clients with pre-prompt hooks, currently Claude Code, Codex, and Gemini CLI. It reads hook JSON from stdin and emits the client's `additionalContext` JSON.
+- **Explicit MCP tools.** Any MCP-capable client connects through the streamable HTTP endpoint at `/mcp/` or the `pir-mcp` stdio bridge. The agent chooses when to call retrieval, memory, evidence, project, or capture tools.
+- **Opt-in local model proxy.** For clients that only allow a custom OpenAI-compatible base URL, `/proxy/openai/{path}` forwards `POST .../chat/completions`. It prepends the same strict context block to the latest user message, streams the provider response back, and passes provider credentials only in memory. It is disabled by default and works with hosted providers as well as local Ollama or vLLM servers.
+
+All automatic delivery paths fail open. If PIR is down, returns no relevant records, times out, or receives invalid input, the prompt continues without changes.
+
+### 5. Why this shape
+
+- **Local-first.** Personal context stays on the machine, bound to loopback. The only outbound calls are model requests made by the agent, optional evidence search and source fetching triggered explicitly, and the optional proxy forwarding to its configured upstream.
+- **Grounded over generative memory.** Retrieval quotes stored records with provenance instead of asking a model to remember.
+- **No central provider lock-in.** MCP, hooks, and the proxy are adapters over the same core service. A model change does not change the knowledge store.
+- **Explainable ranking.** Deterministic FTS5, weighted terms, and score cutoffs make evaluation repeatable. Embeddings stay deferred until the evaluation lab shows a gap they are needed to fix.
+
+### Architecture map
+
+```mermaid
+flowchart LR
+    subgraph clients["Agent clients"]
+        OC["OpenCode<br/>plugin host"]
+        CC["Claude Code · Codex<br/>Gemini CLI"]
+        MC["Any MCP client"]
+        PC["OpenAI-compatible client"]
+    end
+
+    subgraph delivery["Delivery paths"]
+        PL["pir-always plugin"]
+        HK["pir-hook"]
+        MCP["MCP endpoint /mcp<br/>stdio pir-mcp"]
+        PX["Local model proxy<br/>opt-in"]
+    end
+
+    subgraph core["PIR service · 127.0.0.1:8765"]
+        API["FastAPI + bearer auth"]
+        RET["Retriever<br/>strict gate · IDF cutoff"]
+        MEM["Memory<br/>proposals · review"]
+        EVD["Evidence"]
+        PRJ["Projects · work logs"]
+        CAP["Inbox capture"]
+        IDX["Watcher · indexer"]
+    end
+
+    VAULT[("Markdown vault<br/>source of truth")]
+    DB[("SQLite FTS5<br/>derived index + audit")]
+    MODEL["Model provider or<br/>local Ollama/vLLM"]
+
+    OC --> PL
+    CC --> HK
+    MC --> MCP
+    PC --> PX
+    PL --> API
+    HK --> API
+    MCP --> API
+    PX --> API
+    API --> RET
+    API --> MEM
+    API --> EVD
+    API --> PRJ
+    API --> CAP
+    API --> IDX
+    RET --> DB
+    VAULT --> IDX
+    IDX --> DB
+    MEM --> VAULT
+    EVD --> VAULT
+    PRJ --> VAULT
+    CAP --> VAULT
+    PX --> MODEL
+    OC -. "prompt + context" .-> MODEL
+    CC -. "prompt + context" .-> MODEL
+```
+
+This sequence follows one prompt from an always-on adapter to the model.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Agent client
+    participant D as Plugin, hook, or proxy
+    participant P as PIR service
+    participant I as SQLite FTS5
+    participant M as Model
+
+    A->>D: Latest user prompt
+    D->>P: POST /retrieve with strict true
+    P->>I: Weighted FTS5 and metadata query
+    I-->>P: Candidate records
+    P->>P: IDF gate, score cutoff, snippets
+    alt Relevant records found
+        P-->>D: Compact pir_context block
+        D-->>A: Inject or forward with prompt
+    else No match or PIR unavailable
+        P-->>D: Empty result or error
+        D-->>A: Leave prompt unchanged
+    end
+    A->>M: Prompt plus optional context
+    M-->>A: Model response
+```
+
+### Interactive architecture map
+
+GitHub renders the Mermaid diagrams above statically and strips JavaScript from README files. For the interactive version, open **[the hosted architecture map](https://hiiamanop.github.io/Personal-Intelligence-Repository/)** or open [`site/index.html`](site/index.html) locally in a browser. It is self-contained and has no external runtime dependencies.
+
+[![Preview of the interactive PIR architecture map](site/preview.png)](https://hiiamanop.github.io/Personal-Intelligence-Repository/)
+
+The interactive map supports pan and zoom, clickable components with source paths, connected-node links, light and dark themes, and guided walkthroughs for plugin injection, prompt hooks, the local model proxy, MCP tools, memory review, and vault indexing. Add `?flow=proxy-flow&step=3&theme=dark` to the URL to link directly to a walkthrough step.
+
 ## Requirements
 
 - macOS for the included LaunchAgent installer and service lifecycle.
@@ -31,7 +164,7 @@ The core server is Python and can be started manually with `uv run pir serve` an
 
 ```sh
 git clone https://github.com/hiiamanop/Personal-Intelligence-Repository.git
-cd personal-intelligence
+cd Personal-Intelligence-Repository
 uv sync
 uv run pir index
 uv run pir doctor
@@ -175,6 +308,7 @@ personal-intelligence/
 ├── reports/            phase reports and maintenance notes
 ├── scripts/            LaunchAgent installer and vault validator
 ├── server/             FastAPI service, indexer, retrieval, MCP, hooks, proxy
+├── site/               self-contained interactive architecture map
 ├── tests/              pytest suite
 ├── vault/              Markdown knowledge vault and templates
 ├── AGENTS.md           working contract used by coding agents
