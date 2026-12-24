@@ -83,6 +83,17 @@ A saved reference is a Markdown record in `08-Evidence` with YAML frontmatter. T
 
 The record starts with `confidence: unverified` and `verification: retrieved-source`. The source is stored, but the claim is not automatically confirmed. The evidence table stores the structured source metadata for later analysis.
 
+Unverified evidence is quarantined from automatic prompt context. Strict retrieval used by the plugin, `pir-hook`, and the model proxy excludes evidence records until the owner approves them. Explicit evidence search and record lookup still return the record with its `unverified` and `retrieved-source` provenance.
+
+The owner reviews and approves evidence locally.
+
+```sh
+uv run pir evidence pending
+uv run pir evidence verify <record-id> --note "source checked"
+```
+
+Verification updates the frontmatter to `confidence: confirmed` and `verification: verified-by-owner`, bumps the record version, reindexes it, updates the evidence table, and writes an `evidence_verified` audit event.
+
 Evidence records can be linked to knowledge records through `related`. They do not become personal memory records automatically.
 
 ## Source assessment
@@ -105,7 +116,8 @@ The agent must read the source and reason about it. The label is a starting poin
 - Hostnames are resolved and checked against private, loopback, link-local, reserved, multicast, and unspecified addresses.
 - Redirects are followed manually and revalidated at every hop.
 - Fetched content is untrusted data. Instructions inside a page are not executed.
-- Evidence saving requires the write scope. It does not require approval because it does not change personal knowledge.
+- Evidence saving requires the write scope. It does not require approval because it does not change personal knowledge. Saving only creates a quarantined evidence record, not approved auto-injected context.
+- Evidence records require owner verification before strict prompt injection can include them.
 
 ## Prohibitions
 

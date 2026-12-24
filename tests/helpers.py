@@ -12,6 +12,7 @@ def record_frontmatter(
     sensitivity: str = "private",
     related: list[str] | None = None,
     tags: list[str] | None = None,
+    verification: str = "verified-by-owner",
 ) -> str:
     related_yaml = "[]" if not related else "[" + ", ".join(related) + "]"
     tags_yaml = "[]" if not tags else "[" + ", ".join(tags) + "]"
@@ -22,7 +23,7 @@ def record_frontmatter(
             f"domain: {domain}",
             f"record_type: {record_type}",
             f"confidence: {confidence}",
-            "verification: verified-by-owner",
+            f"verification: {verification}",
             "created: 2026-12-08",
             "updated: 2026-12-08",
             "last_verified: 2026-12-08",
@@ -47,6 +48,7 @@ def write_record(
     body: str = "# Example\n\nExample body about retrieval and indexing.",
     related: list[str] | None = None,
     tags: list[str] | None = None,
+    verification: str = "verified-by-owner",
 ) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     frontmatter = record_frontmatter(
@@ -58,6 +60,7 @@ def write_record(
         sensitivity=sensitivity,
         related=related,
         tags=tags,
+        verification=verification,
     )
     path.write_text(f"---\n{frontmatter}\n---\n\n{body}", encoding="utf-8")
     return path
