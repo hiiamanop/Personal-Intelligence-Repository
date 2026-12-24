@@ -38,6 +38,8 @@ def render_context(
         domain = _compact(record.get("domain", ""))
         confidence = _compact(record.get("confidence", ""))
         sensitivity = _compact(record.get("sensitivity", ""))
+        writer = _compact(record.get("created_by", ""))
+        writer_note = f", by {writer}" if writer else ""
         sources = record.get("sources")
         source = ""
         if isinstance(sources, list) and sources and isinstance(sources[0], str):
@@ -46,7 +48,7 @@ def render_context(
             :MAX_RECORD_CHARS
         ]
         lines.append(
-            f"- [{record_id}] {title} ({domain}, {confidence}, {sensitivity}){source}\n  {content}"
+            f"- [{record_id}] {title} ({domain}, {confidence}, {sensitivity}{writer_note}){source}\n  {content}"
         )
     if not lines:
         return ""

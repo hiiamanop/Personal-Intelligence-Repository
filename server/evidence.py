@@ -21,6 +21,14 @@ import httpx
 import yaml
 from bs4 import BeautifulSoup
 
+from .attribution import (
+    OWNER_WRITER,
+    SERVICE_WRITER,
+    UNKNOWN_WRITER,
+    normalize_writer,
+    utc_now,
+    writer_role,
+)
 from .db import Database
 from .indexer import Indexer
 from .models import (
@@ -449,7 +457,11 @@ class EvidenceService:
             truncated=document.truncated,
         )
 
-    def save_reference(self, request: EvidenceReferenceRequest) -> EvidenceReferenceResponse:
+    def save_reference(
+        self,
+        request: EvidenceReferenceRequest,
+        writer: str = UNKNOWN_WRITER,
+    ) -> EvidenceReferenceResponse:
         validate_public_url(request.url)
         assessment = assess_source(request.url)
         source_type = request.source_type or assessment.source_type
@@ -466,6 +478,8 @@ class EvidenceService:
             raise EvidenceValidationError(f"Evidence file already exists: {path}")
 
         today = date.today().isoformat()
+        now = utc_now()
+        writer = normalize_writer(writer)
         tags = list(dict.fromkeys(["evidence", source_type, *request.tags]))
         auto_verified = self.auto_verify
         confidence = "confirmed" if auto_verified else "unverified"
@@ -478,7 +492,11 @@ class EvidenceService:
             "confidence": confidence,
             "verification": verification,
             "created": today,
+            "created_by": writer,
+            "created_at": now,
             "updated": today,
+            "updated_by": writer,
+            "updated_at": now,
             "last_verified": today,
             "review_after": None,
             "sensitivity": "general",
@@ -564,13 +582,14 @@ class EvidenceService:
         self.db.log_event(
             "evidence_saved",
             record_id,
-            "agent",
+            writer_role(writer),
             json.dumps(
                 {
                     "title": request.title,
                     "url": request.url,
                     "source_type": source_type,
                     "reliability": reliability,
+                    "writer": writer,
                 },
                 ensure_ascii=False,
             ),
@@ -586,6 +605,7 @@ class EvidenceService:
                         "version": 1,
                         "note": "Auto-approved by local configuration",
                         "auto_approved": True,
+                        "writer": writer,
                     },
                     ensure_ascii=False,
                 ),
@@ -626,8 +646,12 @@ class EvidenceService:
         self,
         record_id: str,
         note: str = "",
-        actor: str = "owner",
+        actor: str | None = None,
+        writer: str = OWNER_WRITER,
     ) -> RetrievalHit:
+        writer = normalize_writer(writer, default=OWNER_WRITER)
+        if actor is None:
+            actor = writer_role(writer)
         with self.db.connect() as connection:
             row = connection.execute(
                 "SELECT path FROM records WHERE id = ?",
@@ -668,6 +692,7 @@ class EvidenceService:
         if data is None:
             raise EvidenceValidationError("Evidence record has no frontmatter.")
         today = date.today().isoformat()
+        now = utc_now()
         previous_confidence = str(data.get("confidence") or "")
         previous_verification = str(data.get("verification") or "")
         version = int(data.get("version", 1) or 1) + 1
@@ -676,6 +701,8 @@ class EvidenceService:
                 "confidence": "confirmed",
                 "verification": "verified-by-owner",
                 "updated": today,
+                "updated_by": writer,
+                "updated_at": now,
                 "last_verified": today,
                 "version": version,
             }
@@ -720,6 +747,7 @@ class EvidenceService:
                     "note": note,
                     "previous_confidence": previous_confidence,
                     "previous_verification": previous_verification,
+                    "writer": writer,
                 },
                 ensure_ascii=False,
             ),
@@ -735,7 +763,12 @@ class EvidenceService:
         verified: list[RetrievalHit] = []
         for hit in self.list_pending_verification(limit=200):
             verified.append(
-                self.verify_reference(hit.id, note=note, actor="configuration")
+                self.verify_reference(
+                    hit.id,
+                    note=note,
+                    actor="configuration",
+                    writer=SERVICE_WRITER,
+                )
             )
         return verified
 

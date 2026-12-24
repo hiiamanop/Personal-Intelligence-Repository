@@ -8,12 +8,19 @@ import os
 import re
 import secrets
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from .attribution import (
+    OWNER_WRITER,
+    UNKNOWN_WRITER,
+    normalize_timestamp,
+    normalize_writer,
+    utc_now,
+)
 from .constants import CONFIDENCE_LEVELS, DOMAINS, RECORD_TYPES
 from .db import Database
 from .indexer import Indexer
@@ -78,8 +85,14 @@ class MemoryService:
         self.db = db
         self.indexer = indexer
 
-    def propose(self, proposal: MemoryProposal, actor: str = "agent") -> MemoryCandidate:
+    def propose(
+        self,
+        proposal: MemoryProposal,
+        actor: str = "agent",
+        writer: str = UNKNOWN_WRITER,
+    ) -> MemoryCandidate:
         self._validate_proposal(proposal)
+        writer = normalize_writer(writer)
 
         normalized_title = self._normalize(proposal.title)
         normalized_content = self._normalize(proposal.content)
@@ -136,16 +149,16 @@ class MemoryService:
             status = "pending"
 
         candidate_id = f"cand-{self._slug(proposal.title)}-{secrets.token_hex(3)}"
-        proposed_at = datetime.now(timezone.utc).isoformat()
+        proposed_at = utc_now()
 
         with self.db.connect() as connection:
             connection.execute(
                 """
                 INSERT INTO memory_candidates (
                     id, title, domain, record_type, content, confidence,
-                    sensitivity, source, status, conflict_with, proposed_at,
-                    reviewed_at, reviewer_note, related_json, tags_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
+                    sensitivity, source, proposed_by, status, conflict_with,
+                    proposed_at, reviewed_at, reviewer_note, related_json, tags_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
                 """,
                 (
                     candidate_id,
@@ -156,6 +169,7 @@ class MemoryService:
                     confidence,
                     proposal.sensitivity,
                     proposal.source,
+                    writer,
                     status,
                     conflict_with,
                     proposed_at,
@@ -178,6 +192,7 @@ class MemoryService:
                 "sensitivity": proposal.sensitivity,
                 "duplicate_of": duplicate_of,
                 "conflict_with": conflict_with,
+                "writer": writer,
             },
         )
         return self.get_candidate(candidate_id)
@@ -186,6 +201,7 @@ class MemoryService:
         self,
         request: FeedbackRequest,
         actor: str = "agent",
+        writer: str = UNKNOWN_WRITER,
     ) -> MemoryCandidate:
         content = request.text.strip()
         if not content:
@@ -203,7 +219,7 @@ class MemoryService:
             sensitivity=request.sensitivity,
             source=request.source,
         )
-        return self.propose(proposal, actor=actor)
+        return self.propose(proposal, actor=actor, writer=writer)
 
     def list_candidates(
         self,
@@ -271,8 +287,10 @@ class MemoryService:
         confidence: str = "confirmed",
         record_id: str | None = None,
         reviewer_note: str = "",
+        writer: str = OWNER_WRITER,
     ) -> ApprovalResult:
         candidate = self.get_candidate(candidate_id)
+        writer = normalize_writer(writer, default=OWNER_WRITER)
         if candidate.status != "pending":
             raise MemoryValidationError(
                 f"Candidate {candidate_id} is not pending. Status is {candidate.status}."
@@ -315,6 +333,9 @@ class MemoryService:
             path.parent.chmod(0o700)
 
         today = date.today().isoformat()
+        now = utc_now()
+        created_by = normalize_writer(candidate.proposed_by, default=UNKNOWN_WRITER)
+        created_at = normalize_timestamp(candidate.proposed_at) or now
         frontmatter = {
             "id": final_id,
             "title": candidate.title,
@@ -323,7 +344,11 @@ class MemoryService:
             "confidence": confidence,
             "verification": "verified-by-owner",
             "created": today,
+            "created_by": created_by,
+            "created_at": created_at,
             "updated": today,
+            "updated_by": writer,
+            "updated_at": now,
             "last_verified": today,
             "review_after": None,
             "sensitivity": candidate.sensitivity,
@@ -355,7 +380,7 @@ class MemoryService:
             path.unlink(missing_ok=True)
             raise MemoryError("The approved record failed validation and was not indexed.")
 
-        reviewed_at = datetime.now(timezone.utc).isoformat()
+        reviewed_at = utc_now()
         with self.db.connect() as connection:
             connection.execute(
                 """
@@ -376,6 +401,7 @@ class MemoryService:
                 "path": path.relative_to(self.vault_path).as_posix(),
                 "confidence": confidence,
                 "reviewer_note": reviewer_note,
+                "writer": writer,
             },
         )
         return ApprovalResult(
@@ -390,7 +416,7 @@ class MemoryService:
             raise MemoryValidationError(
                 f"Candidate {candidate_id} is not pending. Status is {candidate.status}."
             )
-        reviewed_at = datetime.now(timezone.utc).isoformat()
+        reviewed_at = utc_now()
         with self.db.connect() as connection:
             connection.execute(
                 """
@@ -431,6 +457,7 @@ class MemoryService:
             confidence=row["confidence"],
             sensitivity=row["sensitivity"],
             source=row["source"],
+            proposed_by=row["proposed_by"],
             status=row["status"],
             conflict_with=row["conflict_with"],
             proposed_at=row["proposed_at"],

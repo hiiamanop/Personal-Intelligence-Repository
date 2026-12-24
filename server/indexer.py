@@ -179,11 +179,11 @@ class Indexer:
             """
             INSERT INTO records (
                 id, path, title, domain, record_type, confidence, verification,
-                sensitivity, created, updated, last_verified, review_after,
-                version, content_hash, mtime_ns, size, body, sources_json,
-                related_json, indexed_at
+                sensitivity, created, created_by, created_at, updated, updated_by,
+                updated_at, last_verified, review_after, version, content_hash,
+                mtime_ns, size, body, sources_json, related_json, indexed_at
             ) VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                 datetime('now')
             )
             ON CONFLICT(id) DO UPDATE SET
@@ -195,7 +195,11 @@ class Indexer:
                 verification = excluded.verification,
                 sensitivity = excluded.sensitivity,
                 created = excluded.created,
+                created_by = excluded.created_by,
+                created_at = excluded.created_at,
                 updated = excluded.updated,
+                updated_by = excluded.updated_by,
+                updated_at = excluded.updated_at,
                 last_verified = excluded.last_verified,
                 review_after = excluded.review_after,
                 version = excluded.version,
@@ -217,7 +221,11 @@ class Indexer:
                 record.verification,
                 record.sensitivity,
                 record.created.isoformat() if record.created else None,
+                record.created_by,
+                record.created_at.isoformat() if record.created_at else None,
                 record.updated.isoformat() if record.updated else None,
+                record.updated_by,
+                record.updated_at.isoformat() if record.updated_at else None,
                 record.last_verified.isoformat() if record.last_verified else None,
                 record.review_after.isoformat() if record.review_after else None,
                 record.version,

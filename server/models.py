@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Confidence = Literal["confirmed", "observed", "hypothesis", "unverified"]
 Sensitivity = Literal["general", "private", "restricted", "secret"]
@@ -21,7 +21,11 @@ class VaultRecord(BaseModel):
     confidence: Confidence
     verification: str
     created: date | None = None
+    created_by: str | None = Field(default=None, max_length=120)
+    created_at: datetime | None = None
     updated: date | None = None
+    updated_by: str | None = Field(default=None, max_length=120)
+    updated_at: datetime | None = None
     last_verified: date | None = None
     review_after: date | None = None
     sensitivity: Sensitivity
@@ -35,6 +39,13 @@ class VaultRecord(BaseModel):
     content_hash: str = ""
     mtime_ns: int = 0
     size: int = 0
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def _timestamp_has_timezone(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("timestamp must include a timezone")
+        return value
 
 
 class RetrievalRequest(BaseModel):
@@ -58,6 +69,10 @@ class RetrievalHit(BaseModel):
     related: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     updated: date | None = None
+    created_by: str | None = None
+    created_at: datetime | None = None
+    updated_by: str | None = None
+    updated_at: datetime | None = None
     path: str
     content: str
     snippet: str | None = None
@@ -130,6 +145,7 @@ class MemoryCandidate(BaseModel):
     confidence: Confidence
     sensitivity: Sensitivity
     source: str | None = None
+    proposed_by: str | None = None
     status: str
     conflict_with: str | None = None
     proposed_at: str

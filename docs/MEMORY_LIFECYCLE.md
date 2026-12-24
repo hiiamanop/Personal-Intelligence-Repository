@@ -14,6 +14,7 @@ Phase 4 implements the candidate lifecycle.
 - Approval writes a Markdown record, indexes it, and records an audit event.
 - Rejection keeps the candidate history and does not write to the vault.
 - Duplicate and conflict detection runs before a candidate is stored.
+- Vault records carry the writer label and UTC timestamp in Markdown frontmatter. Memory candidates store `proposed_by` and approval carries that identity into `created_by`.
 - Confirmed records are never overwritten automatically.
 - Restricted candidates are written under `07-Memory/restricted/` with owner-only permissions.
 
@@ -97,7 +98,7 @@ uv run pir memory history --limit 20
 
 `pir memory review` is the fast path. It walks pending candidates and asks for approve, reject, skip, or quit.
 
-Approval writes the Markdown record, indexes it, and marks the candidate consolidated. Rejection marks the candidate rejected and keeps the decision history.
+Approval writes the Markdown record, indexes it, and marks the candidate consolidated. The record keeps the proposing agent in `created_by` and the proposal time in `created_at`. Owner approval sets `updated_by: owner` and a new `updated_at`. Rejection marks the candidate rejected and keeps the decision history.
 
 The always-on plugin checks pending candidates once per new session and injects a short summary. The model mentions the candidates and suggests the review command. It does not approve or reject them.
 

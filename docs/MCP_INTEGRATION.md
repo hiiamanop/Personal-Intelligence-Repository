@@ -31,7 +31,7 @@ Memory tools
 
 - `review_pending_memories` lists candidates waiting for owner validation.
 - `get_memory_history` returns recent memory lifecycle events.
-- `propose_memory` creates a pending candidate. It does not write knowledge.
+- `propose_memory` creates a pending candidate with `proposed_by` set to the writer label. It does not write knowledge.
 - `submit_feedback` creates a pending feedback candidate. It does not write knowledge.
 
 Evidence tools
@@ -44,7 +44,7 @@ Evidence tools
 Project tools
 
 - `create_project` creates a project record under `04-Projects` after the owner explicitly asks to start a project and confirms the name and scope.
-- `append_work_log` appends a structured work log entry to a project record at the end of a session. It updates the project status when provided, bumps the record version, reindexes it, and refreshes the project register dashboard.
+- `append_work_log` appends a structured work log entry to a project record at the end of a session. The entry includes `Written by <writer> at <timestamp>.` It updates the project status when provided, records the writer in `updated_by` and `updated_at`, bumps the record version, reindexes it, and refreshes the project register dashboard.
 
 Capture tools
 
@@ -56,7 +56,11 @@ There are no direct file, shell, approval, or consolidation tools in MCP. Memory
 
 ## Tool contracts
 
-Read tools return JSON strings with the record id, title, domain, record type, confidence, sensitivity, verification, sources, related records, tags, updated date, path, content, and score where relevant.
+Read tools return JSON strings with the record id, title, domain, record type, confidence, sensitivity, verification, sources, related records, tags, updated date, created and updated writer fields, path, content, and score where relevant.
+
+Write tools record the connected MCP client identity as the writer. The identity comes from the MCP `clientInfo` name and version, formatted as `agent:<name>/<version>`. If client metadata is missing, the label is `agent:unknown`. The stdio bridge supports the `PIR_AGENT_NAME` environment variable as an explicit per-client label override and sends the resolved writer to the core service through `X-PIR-Agent`.
+
+The client label is self-reported provenance, not verification of who owns the session. Direct HTTP writes without `X-PIR-Tool` are recorded as `owner`. Background service writes use `service`.
 
 `get_relevant_context` returns a context package with the task, record count, records, and uncertainties.
 
@@ -106,7 +110,9 @@ The default token scopes are `read` and `write`. The write scope allows memory p
 
 The `admin` scope is required for `include_restricted` on `search_personal_knowledge`, `get_knowledge_record`, and `get_relevant_context`. Without admin, those tools return an anticipated MCP tool error for restricted opt-in and omit restricted memory candidates from pending lists and history. The token file can hold JSON with `token` and `scopes`; plain token files receive the default read and write scopes.
 
-Approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for remote administration remain deferred. The admin scope currently gates restricted local reads only.
+Memory approval and consolidation are local owner operations. They are available through the `pir memory` CLI and are not exposed through MCP or the HTTP API. Admin scopes for remote administration remain deferred. The admin scope currently gates restricted local reads only.
+
+Write tools record the writer label in the Markdown frontmatter as `created_by` and `updated_by` with UTC timestamps. MCP calls use the connected client's self-reported `clientInfo`. The stdio bridge accepts `PIR_AGENT_NAME` as an explicit per-client label override. Owner CLI writes use `owner`, and generated dashboards or background maintenance use `service`. Writer labels are provenance, not an authentication boundary. Existing records without writer fields remain valid.
 
 Remote clients send the header `Authorization: Bearer <token>`.
 
@@ -131,7 +137,10 @@ OpenCode uses the stdio bridge.
         "command": [
           "/Users/ahmad/Projects/personal-intelligence/.venv/bin/pir-mcp"
         ],
-        "cwd": "/Users/ahmad/Projects/personal-intelligence"
+        "cwd": "/Users/ahmad/Projects/personal-intelligence",
+        "environment": {
+          "PIR_AGENT_NAME": "opencode"
+        }
       }
     }
   }
@@ -160,7 +169,9 @@ Do not put the token in a project configuration file. Use the client's local sec
 
 ## Audit
 
-Every MCP tool call writes an audit event to the `audit_log` table. The event records the tool name, arguments, result count or status, actor, and timestamp.
+Every MCP tool call writes an audit event to the `audit_log` table. The event records the tool name, arguments, result count or status, actor, and timestamp. Write events also include the normalized `writer` label in their details.
+
+The core service stores writer labels on the record itself, so the Markdown vault remains readable without querying the audit table.
 
 Memory proposals also write lifecycle events such as `memory_candidate_proposed`, `memory_duplicate_detected`, `memory_candidate_approved`, and `memory_candidate_rejected`.
 

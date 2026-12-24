@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 import time
 from typing import Any
@@ -10,6 +11,7 @@ from urllib.parse import quote
 
 import httpx
 
+from .attribution import UNKNOWN_WRITER, normalize_writer
 from .auth import TokenInfo, read_token_info
 from .config import get_settings
 from .mcp_tools import build_mcp_server
@@ -69,13 +71,17 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()["records"]
 
-    def propose_memory(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/memory/candidates", payload, tool)
+    def propose_memory(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/memory/candidates", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
-    def submit_feedback(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/memory/feedback", payload, tool)
+    def submit_feedback(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/memory/feedback", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
@@ -138,34 +144,45 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()["record"]
 
-    def save_evidence(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/evidence/references", payload, tool)
+    def save_evidence(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/evidence/references", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
-    def create_project(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/projects", payload, tool)
+    def create_project(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/projects", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
-    def append_work_log(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
+    def append_work_log(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
         request = dict(payload)
         project = str(request.pop("project"))
         response = self._post(
             f"/projects/{quote(project, safe='')}/log",
             request,
             tool,
+            writer=writer,
         )
         response.raise_for_status()
         return response.json()
 
-    def capture_note(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/capture/note", payload, tool)
+    def capture_note(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/capture/note", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
-    def capture_inbox(self, payload: dict[str, Any], tool: str) -> dict[str, Any]:
-        response = self._post("/capture/inbox", payload, tool)
+    def capture_inbox(
+        self, payload: dict[str, Any], tool: str, writer: str = UNKNOWN_WRITER
+    ) -> dict[str, Any]:
+        response = self._post("/capture/inbox", payload, tool, writer=writer)
         response.raise_for_status()
         return response.json()
 
@@ -174,14 +191,23 @@ class HttpBackend:
         response.raise_for_status()
         return response.json()
 
-    def _headers(self, tool: str) -> dict[str, str]:
-        return {
+    def _headers(self, tool: str, writer: str | None = None) -> dict[str, str]:
+        headers = {
             "Authorization": f"Bearer {self.token}",
             "X-PIR-Tool": tool,
         }
+        if writer:
+            headers["X-PIR-Agent"] = normalize_writer(writer)
+        return headers
 
-    def _post(self, path: str, payload: dict[str, Any], tool: str) -> httpx.Response:
-        return self._request("POST", path, tool, json=payload)
+    def _post(
+        self,
+        path: str,
+        payload: dict[str, Any],
+        tool: str,
+        writer: str | None = None,
+    ) -> httpx.Response:
+        return self._request("POST", path, tool, writer=writer, json=payload)
 
     def _get(
         self,
@@ -196,6 +222,7 @@ class HttpBackend:
         method: str,
         path: str,
         tool: str,
+        writer: str | None = None,
         **kwargs: Any,
     ) -> httpx.Response:
         last_error: Exception | None = None
@@ -204,7 +231,7 @@ class HttpBackend:
                 return self.client.request(
                     method,
                     path,
-                    headers=self._headers(tool),
+                    headers=self._headers(tool, writer),
                     **kwargs,
                 )
             except httpx.TransportError as exc:
@@ -242,7 +269,12 @@ def main() -> int:
         base_url=f"http://{settings.host}:{settings.port}",
         token=token_info.token,
     )
-    mcp = build_mcp_server(backend, scopes=set(token_info.scopes), name="PIR Stdio Bridge")
+    mcp = build_mcp_server(
+        backend,
+        scopes=set(token_info.scopes),
+        name="PIR Stdio Bridge",
+        agent_override=os.environ.get("PIR_AGENT_NAME"),
+    )
     mcp.run()
     return 0
 

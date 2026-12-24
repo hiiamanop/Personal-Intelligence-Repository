@@ -14,6 +14,7 @@ The current implementation covers retrieval, memory proposals and review, extern
 - Separates knowledge from agent memory proposals. Agents can propose candidates and feedback, while only the owner can approve them through the local CLI.
 - Supports external evidence search, safe public-page fetching, source assessment, and saved evidence records.
 - Quarantines unverified external evidence out of automatic prompt context until the owner verifies it.
+- Records writer identity and UTC write timestamps in Markdown frontmatter, including per-entry attribution in work logs.
 - Tracks projects and append-only work logs in project records.
 - Captures free-form notes from an Obsidian inbox into valid records without dropping the original body.
 - Provides optional automatic context injection through the OpenCode plugin, prompt hooks for Claude Code, Codex, and Gemini CLI, and an opt-in OpenAI-compatible local model proxy.
@@ -275,7 +276,7 @@ To review quarantined evidence without the CLI, open `http://127.0.0.1:8765/revi
 ## Data model and security
 
 - Records live under `vault/` in numbered domains: identity, cognition, communication, knowledge, projects, preferences, feedback, memory, evidence, dashboards, and intellectual standards.
-- Frontmatter carries an id, title, domain, record type, confidence, verification, sensitivity, sources, related records, tags, and version. Invalid records are skipped and reported.
+- Frontmatter carries an id, title, domain, record type, confidence, verification, sensitivity, sources, related records, tags, version, and writer fields `created_by`, `created_at`, `updated_by`, and `updated_at`. Agent labels come from self-reported MCP client metadata or the local `PIR_AGENT_NAME` override. They are provenance, not authentication. Invalid records are skipped and reported.
 - Sensitivity is one of `general`, `private`, `restricted`, or `secret`. Retrieval excludes `secret` always and excludes `restricted` unless an admin-scoped request opts in with `include_restricted`.
 - `restricted` memory stays in `vault/07-Memory/restricted/` with owner-only permissions. Secrets belong in the operating system or tool environment, never in the vault or SQLite.
 - The service binds to `127.0.0.1` only. The HTTP API and MCP endpoint require a local bearer token. The token file is generated with `0600` permissions and is not stored in the repository or database.
@@ -387,7 +388,7 @@ Typical text prompts add little memory. Large inline multimodal payloads are cop
 
 ### Test and deployment checks
 
-- `uv run pytest -q` reports 124 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, provenance quarantine, evaluation, and site checks.
+- `uv run pytest -q` reports 137 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, provenance quarantine, writer attribution, migration, evaluation, and site checks.
 - `uv run python scripts/validate_vault.py` passes with 37 records checked and zero errors in the measured workspace.
 - `uv run pir doctor` reports OK for vault, database directory, FTS5, indexed records, index timestamp, and restricted-directory permissions.
 - Live `/health` returned `status: ok`, watcher running, MCP ready, zero index errors, and the proxy disabled.
@@ -405,7 +406,7 @@ Typical text prompts add little memory. Large inline multimodal payloads are cop
 - `docs/MODEL_PROXY.md` for the opt-in OpenAI-compatible proxy and its limits.
 - `docs/SECURITY.md` and `docs/OPERATIONS.md` for threat boundaries, service lifecycle, logs, backup, and restore.
 - `docs/EVALUATION.md` for metrics, datasets, and reporting rules.
-- `docs/ADR/` for the decisions behind local-first storage, FTS5, MCP, memory, retrieval gating, hooks, and the proxy.
+- `docs/ADR/` for the decisions behind local-first storage, FTS5, MCP, memory, retrieval gating, hooks, proxy, evidence quarantine, evidence review, and writer attribution.
 
 ## License
 

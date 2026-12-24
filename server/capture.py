@@ -15,6 +15,13 @@ from pathlib import Path
 
 import yaml
 
+from .attribution import (
+    OWNER_WRITER,
+    SERVICE_WRITER,
+    normalize_timestamp,
+    normalize_writer,
+    utc_now,
+)
 from .constants import (
     CONFIDENCE_LEVELS,
     DOMAINS,
@@ -114,7 +121,9 @@ def capture_note(
     related: list[str] | None = None,
     dry_run: bool = False,
     actor: str = "owner",
+    writer: str = OWNER_WRITER,
 ) -> CaptureResult:
+    writer = normalize_writer(writer, default=OWNER_WRITER)
     try:
         source = resolve_inbox_path(vault_path, path)
     except CaptureError as exc:
@@ -142,6 +151,7 @@ def capture_note(
         record_id=record_id,
         tags=tags or [],
         related=related or [],
+        writer=writer,
     )
 
     if dry_run:
@@ -182,6 +192,7 @@ def capture_note(
                 "domain": plan.domain,
                 "record_type": plan.record_type,
                 "sensitivity": plan.sensitivity,
+                "writer": writer,
             },
             ensure_ascii=False,
         ),
@@ -208,6 +219,7 @@ def capture_inbox(
     min_age_seconds: int = 0,
     dry_run: bool = False,
     actor: str = "owner",
+    writer: str = OWNER_WRITER,
 ) -> CaptureBatchResult:
     with CAPTURE_LOCK:
         return _capture_inbox_locked(
@@ -223,6 +235,7 @@ def capture_inbox(
             min_age_seconds=min_age_seconds,
             dry_run=dry_run,
             actor=actor,
+            writer=writer,
         )
 
 
@@ -239,6 +252,7 @@ def _capture_inbox_locked(
     min_age_seconds: int,
     dry_run: bool,
     actor: str,
+    writer: str,
 ) -> CaptureBatchResult:
     captured: list[CaptureResult] = []
     failed: list[CaptureResult] = []
@@ -281,6 +295,7 @@ def _capture_inbox_locked(
                 related=related,
                 dry_run=dry_run,
                 actor=actor,
+                writer=writer,
             )
             captured.append(result)
         except CaptureError as exc:
@@ -501,6 +516,7 @@ def refresh_inbox_dashboard(
         return None
 
     today = date.today().isoformat()
+    now = utc_now()
     version = int(existing.get("version", 0)) + 1
     frontmatter = {
         "id": "dashboard-inbox",
@@ -510,7 +526,11 @@ def refresh_inbox_dashboard(
         "confidence": "confirmed",
         "verification": "verified-by-owner",
         "created": existing.get("created") or today,
+        "created_by": existing.get("created_by") or SERVICE_WRITER,
+        "created_at": existing.get("created_at") or now,
         "updated": today,
+        "updated_by": SERVICE_WRITER,
+        "updated_at": now,
         "last_verified": today,
         "review_after": None,
         "sensitivity": "private",
@@ -539,6 +559,7 @@ def _build_plan(
     record_id: str | None,
     tags: list[str],
     related: list[str],
+    writer: str,
 ) -> CapturePlan:
     text = source.read_text(encoding="utf-8")
     data, body, warnings = _parse_optional_frontmatter(text)
@@ -592,7 +613,11 @@ def _build_plan(
         raise CaptureError(f"Destination already exists: {destination}")
 
     today = date.today().isoformat()
+    now = utc_now()
+    writer = normalize_writer(writer, default=OWNER_WRITER)
     created = _iso_date(data.get("created")) or today
+    created_by = normalize_writer(data.get("created_by"), default=OWNER_WRITER)
+    created_at = normalize_timestamp(data.get("created_at")) or now
     updated = today
     last_verified = today
     review_after = _iso_date(data.get("review_after"))
@@ -620,7 +645,11 @@ def _build_plan(
             "confidence": final_confidence,
             "verification": str(data.get("verification") or DEFAULT_VERIFICATION),
             "created": created,
+            "created_by": created_by,
+            "created_at": created_at,
             "updated": updated,
+            "updated_by": writer,
+            "updated_at": now,
             "last_verified": last_verified,
             "review_after": review_after,
             "sensitivity": final_sensitivity,
