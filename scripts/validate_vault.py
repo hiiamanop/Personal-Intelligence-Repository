@@ -41,6 +41,7 @@ DATE_FIELDS = ("created", "updated", "last_verified", "review_after")
 WRITER_FIELDS = ("created_by", "updated_by")
 TIMESTAMP_FIELDS = ("created_at", "updated_at")
 WRITER_PAIRS = (("created_by", "created_at"), ("updated_by", "updated_at"))
+RECORD_STATUSES = {"active", "deprecated"}
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -147,6 +148,20 @@ def validate_record(path: Path, data: dict[str, Any], vault: Path) -> list[str]:
         if (data.get(writer_field) is None) != (data.get(timestamp_field) is None):
             errors.append(f"{writer_field} and {timestamp_field} must be provided together")
 
+    status = data.get("status", "active")
+    if status not in RECORD_STATUSES:
+        errors.append(f"unknown status: {status}")
+
+    for field in ("supersedes", "superseded_by"):
+        target = data.get(field)
+        if target is not None:
+            if not isinstance(target, str) or not ID_PATTERN.fullmatch(target):
+                errors.append(f"{field} must be a lowercase kebab record id")
+            elif target == record_id:
+                errors.append(f"{field} cannot reference the record itself")
+    if status == "active" and data.get("superseded_by") is not None:
+        errors.append("active record cannot have superseded_by")
+
     for field in LIST_FIELDS:
         value = data.get(field)
         if not isinstance(value, list):
@@ -233,6 +248,35 @@ def validate_vault(vault: Path) -> tuple[list[str], int]:
                     errors.append(
                         f"{path.relative_to(vault)}: related id not found: {related_id}"
                     )
+
+        for field in ("supersedes", "superseded_by"):
+            target = data.get(field)
+            if not isinstance(target, str):
+                continue
+            if target not in records:
+                errors.append(
+                    f"{path.relative_to(vault)}: {field} id not found: {target}"
+                )
+                continue
+            try:
+                target_data = parse_frontmatter(records[target]) or {}
+            except (OSError, UnicodeError, ValueError, yaml.YAMLError):
+                target_data = {}
+            record_id = str(data.get("id") or "")
+            if field == "supersedes":
+                if (
+                    target_data.get("status") != "deprecated"
+                    or target_data.get("superseded_by") != record_id
+                ):
+                    errors.append(
+                        f"{path.relative_to(vault)}: supersedes target {target} "
+                        "must be deprecated and point back with superseded_by"
+                    )
+            elif target_data.get("supersedes") != record_id:
+                errors.append(
+                    f"{path.relative_to(vault)}: superseded_by target {target} "
+                    "must point back with supersedes"
+                )
 
     return errors, len(records)
 

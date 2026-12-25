@@ -95,6 +95,46 @@ def test_empty_writer_fails(tmp_path: Path) -> None:
     assert any("updated_by must be a non-empty string" in error for error in errors)
 
 
+def test_supersede_pair_validates(tmp_path: Path) -> None:
+    old = "\n".join(
+        [
+            base_frontmatter("knowledge-old"),
+            "status: deprecated",
+            "superseded_by: knowledge-new",
+        ]
+    )
+    new = "\n".join(
+        [
+            base_frontmatter("knowledge-new"),
+            "supersedes: knowledge-old",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "old.md", old)
+    write_record(tmp_path / "03-Knowledge" / "new.md", new)
+    errors, count = validate_vault(tmp_path)
+    assert errors == []
+    assert count == 2
+
+
+def test_dangling_supersedes_reference_fails(tmp_path: Path) -> None:
+    new = "\n".join(
+        [
+            base_frontmatter("knowledge-new"),
+            "supersedes: knowledge-missing",
+        ]
+    )
+    write_record(tmp_path / "03-Knowledge" / "new.md", new)
+    errors, _ = validate_vault(tmp_path)
+    assert any("supersedes id not found: knowledge-missing" in error for error in errors)
+
+
+def test_invalid_record_status_fails(tmp_path: Path) -> None:
+    frontmatter = "\n".join([base_frontmatter(), "status: archived"])
+    write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)
+    errors, _ = validate_vault(tmp_path)
+    assert any("unknown status: archived" in error for error in errors)
+
+
 def test_missing_field_fails(tmp_path: Path) -> None:
     frontmatter = base_frontmatter().replace("confidence: confirmed\n", "")
     write_record(tmp_path / "03-Knowledge" / "example.md", frontmatter)

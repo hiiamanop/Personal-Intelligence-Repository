@@ -11,7 +11,7 @@ The current implementation covers retrieval, memory proposals and review, extern
 - Stores personal knowledge as readable Markdown records with validated YAML frontmatter.
 - Indexes the vault into SQLite FTS5 with deterministic query shaping, field-weighted BM25, relevance gating, and passage snippets.
 - Exposes the same tools to every agent over MCP, using either the local HTTP endpoint or the `pir-mcp` stdio bridge.
-- Separates knowledge from agent memory proposals. Agents can propose candidates and feedback, while only the owner can approve them through the local CLI.
+- Separates knowledge from agent memory proposals. Agents can propose candidates and feedback, while only the owner can approve them through the local CLI. Conflict review shows the candidate next to the approved note it contradicts, and the owner can supersede or retire the old fact.
 - Supports external evidence search, safe public-page fetching, source assessment, and saved evidence records.
 - Quarantines unverified external evidence out of automatic prompt context until the owner verifies it.
 - Records writer identity and UTC write timestamps in Markdown frontmatter, including per-entry attribution in work logs.
@@ -265,11 +265,12 @@ uv run pir log add alpha --title "Session title" --goal "What changed" --action 
 uv run pir capture note "Inbox/note.md"
 uv run pir capture status
 uv run pir memory review
+uv run pir memory retire <record-id> --note "no longer true"
 uv run pir evidence pending
 uv run pir evidence verify <evidence-record-id> --note "source checked"
 ```
 
-The example `alpha` in `pir log add` stands for the project id or resolved project record. Inbox capture moves a note from `vault/Inbox/` into its domain folder, validates frontmatter, indexes it, and removes the inbox source. Memory candidates and feedback proposed by agents start as pending. Approval stays local through `pir memory approve` and is deliberately not exposed over MCP.
+The example `alpha` in `pir log add` stands for the project id or resolved project record. Inbox capture moves a note from `vault/Inbox/` into its domain folder, validates frontmatter, indexes it, and removes the inbox source. Memory candidates and feedback proposed by agents start as pending. Approval stays local through `pir memory approve` and is deliberately not exposed over MCP. Use `pir memory approve <candidate-id> --supersede` to approve a conflicting candidate and retire the old record, or `pir memory retire` to retire a stale fact without a replacement.
 
 To review quarantined evidence without the CLI, open `http://127.0.0.1:8765/review/evidence` in a local browser and paste the token from `~/Library/Application Support/PIR/api_token`. The page lists pending evidence with its sources and lets the owner approve each record. Approval writes the same audit event as `pir evidence verify`.
 
@@ -277,6 +278,7 @@ To review quarantined evidence without the CLI, open `http://127.0.0.1:8765/revi
 
 - Records live under `vault/` in numbered domains: identity, cognition, communication, knowledge, projects, preferences, feedback, memory, evidence, dashboards, and intellectual standards.
 - Frontmatter carries an id, title, domain, record type, confidence, verification, sensitivity, sources, related records, tags, version, and writer fields `created_by`, `created_at`, `updated_by`, and `updated_at`. Agent labels come from self-reported MCP client metadata or the local `PIR_AGENT_NAME` override. They are provenance, not authentication. Invalid records are skipped and reported.
+- Deprecated records carry `status: deprecated` and `superseded_by`, while replacement records carry `supersedes`. Deprecated records stay readable by id but are excluded from search and automatic prompt context.
 - Sensitivity is one of `general`, `private`, `restricted`, or `secret`. Retrieval excludes `secret` always and excludes `restricted` unless an admin-scoped request opts in with `include_restricted`.
 - `restricted` memory stays in `vault/07-Memory/restricted/` with owner-only permissions. Secrets belong in the operating system or tool environment, never in the vault or SQLite.
 - The service binds to `127.0.0.1` only. The HTTP API and MCP endpoint require a local bearer token. The token file is generated with `0600` permissions and is not stored in the repository or database.
@@ -388,7 +390,7 @@ Typical text prompts add little memory. Large inline multimodal payloads are cop
 
 ### Test and deployment checks
 
-- `uv run pytest -q` reports 137 passed, covering retrieval, API, MCP, hooks, proxy, memory, capture, security, provenance quarantine, writer attribution, migration, evaluation, and site checks.
+- `uv run pytest -q` reports 147 passed, covering retrieval, API, MCP, hooks, proxy, memory, conflict retirement, capture, security, provenance quarantine, writer attribution, migration, evaluation, and site checks.
 - `uv run python scripts/validate_vault.py` passes with 37 records checked and zero errors in the measured workspace.
 - `uv run pir doctor` reports OK for vault, database directory, FTS5, indexed records, index timestamp, and restricted-directory permissions.
 - Live `/health` returned `status: ok`, watcher running, MCP ready, zero index errors, and the proxy disabled.
@@ -406,7 +408,7 @@ Typical text prompts add little memory. Large inline multimodal payloads are cop
 - `docs/MODEL_PROXY.md` for the opt-in OpenAI-compatible proxy and its limits.
 - `docs/SECURITY.md` and `docs/OPERATIONS.md` for threat boundaries, service lifecycle, logs, backup, and restore.
 - `docs/EVALUATION.md` for metrics, datasets, and reporting rules.
-- `docs/ADR/` for the decisions behind local-first storage, FTS5, MCP, memory, retrieval gating, hooks, proxy, evidence quarantine, evidence review, and writer attribution.
+- `docs/ADR/` for the decisions behind local-first storage, FTS5, MCP, memory, retrieval gating, hooks, proxy, evidence quarantine, evidence review, writer attribution, and memory retirement.
 
 ## License
 

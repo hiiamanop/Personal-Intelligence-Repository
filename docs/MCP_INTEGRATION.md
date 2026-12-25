@@ -56,7 +56,9 @@ There are no direct file, shell, approval, or consolidation tools in MCP. Memory
 
 ## Tool contracts
 
-Read tools return JSON strings with the record id, title, domain, record type, confidence, sensitivity, verification, sources, related records, tags, updated date, created and updated writer fields, path, content, and score where relevant.
+Read tools return JSON strings with the record id, title, domain, record type, confidence, sensitivity, verification, lifecycle status, replacement links, sources, related records, tags, updated date, created and updated writer fields, path, content, and score where relevant.
+
+Search and recent tools exclude records with `status: deprecated`. `get_knowledge_record` can still fetch a deprecated record by id with `status` and `superseded_by` for historical inspection.
 
 Write tools record the connected MCP client identity as the writer. The identity comes from the MCP `clientInfo` name and version, formatted as `agent:<name>/<version>`. If client metadata is missing, the label is `agent:unknown`. The stdio bridge supports the `PIR_AGENT_NAME` environment variable as an explicit per-client label override and sends the resolved writer to the core service through `X-PIR-Agent`.
 

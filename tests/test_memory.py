@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -8,11 +9,13 @@ from server.db import Database
 from server.indexer import Indexer
 from server.memory import (
     MemoryConflictError,
+    MemoryNotFoundError,
     MemoryService,
     MemoryValidationError,
 )
 from server.models import FeedbackRequest, MemoryProposal
 from server.retrieval import Retriever
+from server.vault import parse_frontmatter_text
 
 from .helpers import write_record
 
@@ -135,6 +138,159 @@ def test_conflict_with_confirmed_record_blocks_approval(tmp_path: Path) -> None:
     with pytest.raises(MemoryConflictError):
         memory.approve(candidate.id)
     assert not (vault / "03-Knowledge" / "knowledge-existing-fact.md").exists()
+
+
+def test_supersede_retires_conflicting_record(tmp_path: Path) -> None:
+    memory, db, indexer, vault = make_memory(tmp_path)
+    write_record(
+        vault / "03-Knowledge" / "existing.md",
+        "knowledge-existing",
+        title="Existing Fact",
+        body="# Existing\n\nThe system uses SQLite for storage.",
+    )
+    indexer.rebuild()
+    candidate = memory.propose(
+        proposal(
+            "Existing Fact",
+            "# Existing\n\nThe system uses PostgreSQL for storage.",
+        )
+    )
+    assert candidate.conflict_with == "knowledge-existing"
+
+    result = memory.approve(
+        candidate.id,
+        reviewer_note="PostgreSQL is current.",
+        supersede=True,
+    )
+
+    assert result.superseded == "knowledge-existing"
+    assert result.confidence == "confirmed"
+    retriever = Retriever(db)
+    new_record = retriever.get_record(result.record_id)
+    old_record = retriever.get_record("knowledge-existing")
+    assert new_record is not None
+    assert old_record is not None
+    assert new_record.status == "active"
+    assert new_record.supersedes == "knowledge-existing"
+    assert old_record.status == "deprecated"
+    assert old_record.superseded_by == result.record_id
+    assert old_record.updated_by == "owner"
+    assert old_record.updated_at is not None
+    assert old_record.content.strip().endswith("The system uses SQLite for storage.")
+
+    old_query = retriever.search("SQLite storage", fallback=False)
+    assert "knowledge-existing" not in [hit.id for hit in old_query]
+    hits = retriever.search("PostgreSQL storage", fallback=False)
+    assert result.record_id in [hit.id for hit in hits]
+    assert "knowledge-existing" not in [hit.id for hit in hits]
+
+    old_data, _ = parse_frontmatter_text(
+        (vault / "03-Knowledge" / "existing.md").read_text(encoding="utf-8")
+    )
+    new_data, _ = parse_frontmatter_text(
+        (
+            vault
+            / "03-Knowledge"
+            / f"{result.record_id}.md"
+        ).read_text(encoding="utf-8")
+    )
+    assert old_data is not None and new_data is not None
+    assert old_data["status"] == "deprecated"
+    assert old_data["superseded_by"] == result.record_id
+    assert old_data["version"] == 2
+    assert new_data["supersedes"] == "knowledge-existing"
+
+    with db.connect() as connection:
+        link = connection.execute(
+            "SELECT relation FROM record_links WHERE from_id = ? AND to_id = ?",
+            (result.record_id, "knowledge-existing"),
+        ).fetchone()
+        old_events = connection.execute(
+            "SELECT actor, details FROM audit_log WHERE event_type = 'memory_record_superseded'"
+        ).fetchall()
+        approved = connection.execute(
+            "SELECT details FROM audit_log WHERE event_type = 'memory_candidate_approved'"
+        ).fetchone()
+    assert link is not None
+    assert link["relation"] == "supersedes"
+    assert len(old_events) == 1
+    assert old_events[0]["actor"] == "owner"
+    assert json.loads(old_events[0]["details"])["superseded_by"] == result.record_id
+    assert json.loads(approved["details"])["supersedes"] == "knowledge-existing"
+
+
+def test_supersede_requires_active_conflict(tmp_path: Path) -> None:
+    memory, _, _, _ = make_memory(tmp_path)
+    candidate = memory.propose(
+        proposal("Unconflicted Note", "No existing record overlaps this.")
+    )
+    with pytest.raises(MemoryValidationError):
+        memory.approve(candidate.id, supersede=True)
+
+
+def test_retire_deprecates_record_and_hides_from_search(tmp_path: Path) -> None:
+    memory, db, indexer, vault = make_memory(tmp_path)
+    write_record(
+        vault / "03-Knowledge" / "role.md",
+        "knowledge-old-role",
+        title="Old Role",
+        body="# Old Role\n\nAhmad works as a junior engineer at Acme.",
+    )
+    indexer.rebuild()
+
+    hit = memory.retire("knowledge-old-role", note="No longer true.")
+
+    assert hit.status == "deprecated"
+    assert hit.superseded_by is None
+    retriever = Retriever(db)
+    assert retriever.search("junior engineer Acme", fallback=False) == []
+    stored = retriever.get_record("knowledge-old-role")
+    assert stored is not None
+    assert stored.status == "deprecated"
+    data, _ = parse_frontmatter_text(
+        (vault / "03-Knowledge" / "role.md").read_text(encoding="utf-8")
+    )
+    assert data is not None
+    assert data["status"] == "deprecated"
+    assert data["updated_by"] == "owner"
+    assert data["updated_at"]
+    assert data["version"] == 2
+
+    with db.connect() as connection:
+        event = connection.execute(
+            "SELECT actor, details FROM audit_log WHERE event_type = 'memory_record_deprecated'"
+        ).fetchone()
+    assert event["actor"] == "owner"
+    assert json.loads(event["details"])["note"] == "No longer true."
+
+    with pytest.raises(MemoryValidationError):
+        memory.retire("knowledge-old-role")
+    with pytest.raises(MemoryNotFoundError):
+        memory.retire("knowledge-does-not-exist")
+
+
+def test_deprecated_record_does_not_conflict_with_new_candidate(tmp_path: Path) -> None:
+    memory, db, indexer, vault = make_memory(tmp_path)
+    write_record(
+        vault / "03-Knowledge" / "retired.md",
+        "knowledge-retired-storage",
+        title="Storage Choice",
+        body="# Storage\n\nThe system uses SQLite for storage.",
+    )
+    indexer.rebuild()
+    memory.retire("knowledge-retired-storage", note="Replaced by PostgreSQL.")
+
+    candidate = memory.propose(
+        proposal(
+            "Storage Choice",
+            "# Storage\n\nThe system uses PostgreSQL for storage.",
+        )
+    )
+    assert candidate.conflict_with is None
+    result = memory.approve(candidate.id)
+    assert result.superseded is None
+    assert Retriever(db).get_record(result.record_id).status == "active"
+    assert Retriever(db).get_record("knowledge-retired-storage").status == "deprecated"
 
 
 def test_agent_cannot_self_confirm(tmp_path: Path) -> None:

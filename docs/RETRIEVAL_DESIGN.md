@@ -102,6 +102,8 @@ The always-on plugin sends `strict: true` with its request. Strict mode is inten
 
 Explicit searches such as `search_personal_knowledge`, `get_knowledge_record`, and restricted-read tests keep the permissive path. They may return a single-term body match when the user deliberately asks for it. They also return quarantined evidence with provenance so explicit research can inspect unverified sources. They never bypass the sensitivity filter.
 
+Records with `status: deprecated` are excluded from search, recent lists, and automatic prompt context in both strict and explicit modes. They remain readable by id through `get_record` with their `superseded_by` field so stale history can still be inspected.
+
 ## Context package
 
 The context package is model-agnostic. It should be compact and structured.

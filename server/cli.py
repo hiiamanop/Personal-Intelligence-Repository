@@ -106,6 +106,7 @@ def command_memory_review(settings: Settings, limit: int) -> int:
     db.initialize()
     indexer = Indexer(settings.vault_path, db)
     memory = MemoryService(settings.vault_path, db, indexer)
+    retriever = Retriever(db)
     candidates = memory.list_candidates("pending", limit=limit)
 
     if not candidates:
@@ -113,14 +114,41 @@ def command_memory_review(settings: Settings, limit: int) -> int:
         return 0
 
     for candidate in candidates:
-        print()
-        print(f"{candidate.id} | {candidate.title}")
-        print(f"domain {candidate.domain} | type {candidate.record_type} | confidence {candidate.confidence} | sensitivity {candidate.sensitivity}")
+        conflict_hit = None
         if candidate.conflict_with:
-            print(f"conflict with {candidate.conflict_with}")
+            hit = retriever.get_record(
+                candidate.conflict_with,
+                include_restricted=True,
+            )
+            if hit is not None and hit.status == "active":
+                conflict_hit = hit
+
+        print()
+        if conflict_hit is not None:
+            print(f"Current approved record in conflict | {conflict_hit.id}")
+            print(f"title {conflict_hit.title}")
+            print(
+                f"domain {conflict_hit.domain} | type {conflict_hit.record_type} | "
+                f"confidence {conflict_hit.confidence} | updated {conflict_hit.updated}"
+            )
+            print(conflict_hit.content[:800])
+            print()
+            print("-" * 72)
+            print()
+        print(f"Candidate | {candidate.id}")
+        print(candidate.title)
+        print(
+            f"domain {candidate.domain} | type {candidate.record_type} | "
+            f"confidence {candidate.confidence} | sensitivity {candidate.sensitivity}"
+        )
+        if candidate.conflict_with:
+            if conflict_hit is not None:
+                print(f"conflict with {candidate.conflict_with}")
+            else:
+                print(f"conflict reference {candidate.conflict_with} is no longer active")
         if candidate.source:
             print(f"source {candidate.source}")
-        print(candidate.content[:500])
+        print(candidate.content[:800])
         try:
             choice = input("Action [a]pprove [r]eject [s]kip [q]uit: ").strip().lower()
         except (EOFError, KeyboardInterrupt):
@@ -143,14 +171,23 @@ def command_memory_review(settings: Settings, limit: int) -> int:
             confidence = input("Confidence [confirmed/observed] (confirmed): ").strip() or "confirmed"
             record_id = input("Record id (blank for auto): ").strip() or None
             note = input("Review note (optional): ").strip()
+            supersede = False
+            if conflict_hit is not None:
+                answer = input(
+                    f"Retire {conflict_hit.id} and supersede it with the new record? [y/N]: "
+                ).strip().lower()
+                supersede = answer in {"y", "yes"}
             try:
                 result = memory.approve(
                     candidate.id,
                     confidence=confidence,
                     record_id=record_id,
                     reviewer_note=note,
+                    supersede=supersede,
                 )
                 print(f"approved {result.record_id} -> {result.path}")
+                if result.superseded:
+                    print(f"superseded {result.superseded}")
             except MemoryError as exc:
                 print(f"ERROR {exc}", file=sys.stderr)
             continue
@@ -183,12 +220,17 @@ def command_memory(args: argparse.Namespace, settings: Settings) -> int:
                 confidence=args.confidence,
                 record_id=args.record_id,
                 reviewer_note=args.note,
+                supersede=args.supersede,
             )
             print(json.dumps(asdict(result), indent=2))
             return 0
         if args.memory_command == "reject":
             candidate = memory.reject(args.candidate_id, reviewer_note=args.note)
             print(json.dumps(candidate.model_dump(mode="json"), indent=2))
+            return 0
+        if args.memory_command == "retire":
+            hit = memory.retire(args.record_id, note=args.note)
+            print(json.dumps(hit.model_dump(mode="json"), indent=2))
             return 0
         if args.memory_command == "history":
             events = memory.history(limit=args.limit)
@@ -424,10 +466,19 @@ def build_parser() -> argparse.ArgumentParser:
     memory_approve.add_argument("--confidence", default="confirmed")
     memory_approve.add_argument("--id", dest="record_id", default=None)
     memory_approve.add_argument("--note", default="")
+    memory_approve.add_argument(
+        "--supersede",
+        action="store_true",
+        help="Approve and retire the conflicting active record",
+    )
 
     memory_reject = memory_sub.add_parser("reject")
     memory_reject.add_argument("candidate_id")
     memory_reject.add_argument("--note", default="")
+
+    memory_retire = memory_sub.add_parser("retire")
+    memory_retire.add_argument("record_id")
+    memory_retire.add_argument("--note", default="")
 
     memory_history = memory_sub.add_parser("history")
     memory_history.add_argument("--limit", type=int, default=50)

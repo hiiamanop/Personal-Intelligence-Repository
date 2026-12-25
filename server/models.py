@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Confidence = Literal["confirmed", "observed", "hypothesis", "unverified"]
 Sensitivity = Literal["general", "private", "restricted", "secret"]
+RecordStatus = Literal["active", "deprecated"]
 
 
 class VaultRecord(BaseModel):
@@ -20,6 +21,9 @@ class VaultRecord(BaseModel):
     record_type: str
     confidence: Confidence
     verification: str
+    status: RecordStatus = "active"
+    supersedes: str | None = None
+    superseded_by: str | None = None
     created: date | None = None
     created_by: str | None = Field(default=None, max_length=120)
     created_at: datetime | None = None
@@ -65,6 +69,9 @@ class RetrievalHit(BaseModel):
     confidence: Confidence
     sensitivity: Sensitivity
     verification: str
+    status: RecordStatus = "active"
+    supersedes: str | None = None
+    superseded_by: str | None = None
     sources: list[str] = Field(default_factory=list)
     related: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)

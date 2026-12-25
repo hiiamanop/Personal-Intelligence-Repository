@@ -62,6 +62,7 @@ class Retriever:
             "JOIN records r ON r.id = records_fts.record_id",
             "WHERE records_fts MATCH ?",
             "AND r.sensitivity != 'secret'",
+            "AND r.status = 'active'",
         ]
         params: list[object] = [
             TITLE_BM25_WEIGHT,
@@ -133,6 +134,7 @@ class Retriever:
             "JOIN records r ON r.id = records_fts.record_id",
             "WHERE records_fts MATCH ?",
             "AND r.sensitivity != 'secret'",
+            "AND r.status = 'active'",
         ]
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
@@ -151,7 +153,10 @@ class Retriever:
         include_restricted: bool,
         strict: bool,
     ) -> int:
-        sql = ["SELECT COUNT(*) AS count FROM records r WHERE r.sensitivity != 'secret'"]
+        sql = [
+            "SELECT COUNT(*) AS count FROM records r "
+            "WHERE r.sensitivity != 'secret' AND r.status = 'active'"
+        ]
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
         if strict:
@@ -198,7 +203,10 @@ class Retriever:
         include_restricted: bool,
         strict: bool = False,
     ) -> list[RetrievalHit]:
-        sql = ["SELECT r.* FROM records r WHERE r.sensitivity != 'secret'"]
+        sql = [
+            "SELECT r.* FROM records r "
+            "WHERE r.sensitivity != 'secret' AND r.status = 'active'"
+        ]
         params: list[object] = []
         if not include_restricted:
             sql.append("AND r.sensitivity != 'restricted'")
@@ -233,6 +241,9 @@ class Retriever:
             confidence=row["confidence"],
             sensitivity=row["sensitivity"],
             verification=row["verification"],
+            status=row["status"],
+            supersedes=row["supersedes"],
+            superseded_by=row["superseded_by"],
             sources=sources,
             related=related,
             tags=tags,

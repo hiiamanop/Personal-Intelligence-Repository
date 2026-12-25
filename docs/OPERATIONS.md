@@ -147,13 +147,15 @@ uv run pir memory review
 uv run pir memory list --status pending
 uv run pir memory show <candidate-id>
 uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
+uv run pir memory approve <candidate-id> --supersede --note "..."
+uv run pir memory retire <record-id> --note "..."
 uv run pir memory reject <candidate-id> --note "..."
 uv run pir memory history --limit 20
 ```
 
-`pir memory review` is the fast path. It walks pending candidates one by one and lets the owner approve, reject, skip, or quit.
+`pir memory review` is the fast path. It walks pending candidates one by one and lets the owner approve, reject, skip, or quit. When a candidate conflicts with an active record, the review shows that record and its content next to the candidate. Approving a conflict asks whether to retire the old record.
 
-Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval until the owner resolves it manually.
+Approval writes a Markdown record, indexes it, and marks the candidate consolidated. Rejection writes no knowledge. A conflict with a confirmed record blocks approval unless the owner approves with `--supersede` or confirms retirement in the review. Supersede sets `supersedes` on the new record and `status: deprecated` plus `superseded_by` on the old record. `pir memory retire` marks a stale record deprecated without a replacement. Deprecated records stay readable by id but are excluded from search and automatic prompt context.
 
 The always-on plugin includes pending candidates in the session bootstrap and suggests `pir memory review`.
 

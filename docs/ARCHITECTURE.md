@@ -205,6 +205,7 @@ The current implementation runs on Python 3.15.2 through uv, with FastAPI 0.165.
 - ADR 0011 records quarantine of unapproved external evidence from automatic prompt context.
 - ADR 0012 records the local browser page for owner review of quarantined evidence.
 - ADR 0013 records writer attribution and UTC timestamps on record writes.
+- ADR 0014 records memory conflict review, supersede links, and record retirement.
 
 ## Risks and mitigations
 

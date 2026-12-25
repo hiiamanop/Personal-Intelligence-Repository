@@ -46,6 +46,10 @@ Content goes here.
 - `record_type` describes the kind of record.
 - `confidence` is one of `confirmed`, `observed`, `hypothesis`, or `unverified`.
 - `verification` describes how the record was verified.
+- `status` is `active` or `deprecated`. Missing status means `active`.
+- `supersedes` names the older record retired by this replacement record.
+- `superseded_by` names the replacement record on a deprecated record.
+- Deprecated records stay in the vault and remain readable by id, but are excluded from search, recent lists, and automatic prompt context.
 - `created` and `updated` are ISO dates.
 - `created_by` and `created_at` are the writer label and UTC ISO 8601 timestamp for the initial write. Records created before attribution existed may omit them.
 - `updated_by` and `updated_at` are the writer label and UTC ISO 8601 timestamp for the most recent PIR write.
@@ -153,6 +157,9 @@ Only Ahmad can promote a hypothesis about identity, values, or important prefere
 | record_type | TEXT NOT NULL | |
 | confidence | TEXT NOT NULL | |
 | verification | TEXT | |
+| status | TEXT NOT NULL | active or deprecated, defaults to active |
+| supersedes | TEXT | Older record id retired by this record |
+| superseded_by | TEXT | Replacement record id on a deprecated record |
 | sensitivity | TEXT NOT NULL | |
 | created | TEXT | ISO date |
 | created_by | TEXT | Writer label, nullable for legacy records |
