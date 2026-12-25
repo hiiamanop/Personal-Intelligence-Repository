@@ -74,7 +74,7 @@ Semantic similarity and merge suggestions are deferred until the retrieval basel
 
 A conflict exists when a new candidate overlaps with an existing confirmed or observed record and the content differs.
 
-The candidate stores the conflicting record id and stays pending. Approval is blocked while the conflict points to a confirmed record. The owner must resolve the conflict manually before approving. The system never overwrites the confirmed record.
+The candidate stores the conflicting record id and stays pending. `pir memory review` prints the conflicting active record and its content next to the candidate. Approval is blocked while the conflict points to a confirmed record and the owner does not choose replacement. The owner can approve with `--supersede` or answer yes in the interactive review, which marks the old record `deprecated` and links the two records. The system never overwrites the confirmed record body.
 
 ## Confidence transitions
 
@@ -92,13 +92,15 @@ uv run pir memory review
 uv run pir memory list --status pending
 uv run pir memory show <candidate-id>
 uv run pir memory approve <candidate-id> --confidence confirmed --note "..."
+uv run pir memory approve <candidate-id> --supersede --note "..."
+uv run pir memory retire <record-id> --note "..."
 uv run pir memory reject <candidate-id> --note "..."
 uv run pir memory history --limit 20
 ```
 
-`pir memory review` is the fast path. It walks pending candidates and asks for approve, reject, skip, or quit.
+`pir memory review` is the fast path. It walks pending candidates one by one and asks for approve, reject, skip, or quit. For a conflict it shows the current approved record next to the candidate, then asks whether to retire the old record when approving.
 
-Approval writes the Markdown record, indexes it, and marks the candidate consolidated. The record keeps the proposing agent in `created_by` and the proposal time in `created_at`. Owner approval sets `updated_by: owner` and a new `updated_at`. Rejection marks the candidate rejected and keeps the decision history.
+Approval writes the Markdown record, indexes it, and marks the candidate consolidated. The record keeps the proposing agent in `created_by` and the proposal time in `created_at`. Owner approval sets `updated_by: owner` and a new `updated_at`. Approval with supersede sets `supersedes` on the new record, sets `status: deprecated` and `superseded_by` on the old record, and writes both audit events. Rejection marks the candidate rejected and keeps the decision history.
 
 The always-on plugin checks pending candidates once per new session and injects a short summary. The model mentions the candidates and suggests the review command. It does not approve or reject them.
 
@@ -106,15 +108,15 @@ The owner can override the record id with `--id` and choose the confidence with 
 
 ## Consolidation
 
-Consolidation writes the approved record to the correct vault path, updates related records, and indexes the change. If the record replaces an older one, the new record references the old id with a `supersedes` relation. The old record is marked `deprecated`, not deleted.
+Consolidation writes the approved record to the correct vault path, indexes the change, and links it to related records. When the record replaces an older fact, the new record stores `supersedes: <old-id>`, the old record stores `status: deprecated` and `superseded_by: <new-id>`, and the old body is preserved. Deprecated records are excluded from search and automatic context but remain readable by id. `pir memory retire <record-id>` performs the same retirement without a replacement record.
 
 ## Expiration and review
 
-Temporary facts receive a `review_after` date. When the date passes, the record appears in a review queue. Time-sensitive records include prices, tool versions, role titles, and project status.
+Temporary facts may store a `review_after` date. PIR does not yet scan or enqueue expired records automatically. Conflict review, supersede approval, and `pir memory retire` are the current retirement paths for stale facts.
 
 ## Audit
 
-Every state change records the event type, record id, actor, timestamp, and details. The audit log answers who changed what, when, and why.
+Every state change records the event type, record id, actor, timestamp, and details. The audit log answers who changed what, when, and why. Superseding an old fact writes `memory_record_superseded`, manual retirement writes `memory_record_deprecated`, and approval writes `memory_candidate_approved` with the superseded id when applicable.
 
 ## Rules
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -20,11 +21,14 @@ from .attribution import (
     normalize_timestamp,
     normalize_writer,
     utc_now,
+    writer_role,
 )
 from .constants import CONFIDENCE_LEVELS, DOMAINS, RECORD_TYPES
 from .db import Database
 from .indexer import Indexer
 from .models import FeedbackRequest, MemoryCandidate, MemoryHistoryEvent, MemoryProposal
+from .retrieval import RetrievalHit, Retriever
+from .vault import VaultRecordError, parse_frontmatter_text
 
 ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SLUG_PATTERN = re.compile(r"[^a-z0-9]+")
@@ -77,6 +81,7 @@ class ApprovalResult:
     record_id: str
     path: str
     confidence: str
+    superseded: str | None = None
 
 
 class MemoryService:
@@ -112,7 +117,8 @@ class MemoryService:
                     return self._from_row(row, duplicate=True)
 
             records = connection.execute(
-                "SELECT id, title, domain, confidence, body FROM records"
+                "SELECT id, title, domain, confidence, body "
+                "FROM records WHERE status = 'active'"
             ).fetchall()
             conflict_with: str | None = None
             duplicate_of: str | None = None
@@ -288,6 +294,7 @@ class MemoryService:
         record_id: str | None = None,
         reviewer_note: str = "",
         writer: str = OWNER_WRITER,
+        supersede: bool = False,
     ) -> ApprovalResult:
         candidate = self.get_candidate(candidate_id)
         writer = normalize_writer(writer, default=OWNER_WRITER)
@@ -298,17 +305,34 @@ class MemoryService:
         if confidence not in CONFIDENCE_LEVELS:
             raise MemoryValidationError(f"Unknown confidence: {confidence}")
 
+        existing = None
         if candidate.conflict_with:
             with self.db.connect() as connection:
                 existing = connection.execute(
-                    "SELECT id, confidence FROM records WHERE id = ?",
+                    "SELECT id, confidence, status FROM records WHERE id = ?",
                     (candidate.conflict_with,),
                 ).fetchone()
-            if existing and existing["confidence"] == "confirmed":
-                raise MemoryConflictError(
-                    "Candidate conflicts with confirmed record "
-                    f"{existing['id']}. Resolve the conflict manually before approving."
+        target_id: str | None = None
+        if supersede:
+            if not candidate.conflict_with:
+                raise MemoryValidationError(
+                    "Candidate has no conflicting record to supersede."
                 )
+            if existing is None or existing["status"] != "active":
+                raise MemoryValidationError(
+                    "The conflicting record is no longer active: "
+                    f"{candidate.conflict_with}"
+                )
+            target_id = candidate.conflict_with
+        elif (
+            existing is not None
+            and existing["status"] == "active"
+            and existing["confidence"] == "confirmed"
+        ):
+            raise MemoryConflictError(
+                "Candidate conflicts with confirmed record "
+                f"{existing['id']}. Resolve the conflict manually before approving."
+            )
 
         final_id = record_id or self._record_id(candidate)
         if not ID_PATTERN.fullmatch(final_id):
@@ -357,6 +381,8 @@ class MemoryService:
             "tags": candidate.tags,
             "version": 1,
         }
+        if target_id:
+            frontmatter["supersedes"] = target_id
         text = (
             "---\n"
             + yaml.safe_dump(frontmatter, sort_keys=False, allow_unicode=True)
@@ -380,6 +406,21 @@ class MemoryService:
             path.unlink(missing_ok=True)
             raise MemoryError("The approved record failed validation and was not indexed.")
 
+        if target_id:
+            try:
+                self._mark_deprecated(
+                    target_id,
+                    superseded_by=final_id,
+                    note=reviewer_note,
+                    writer=writer,
+                    event_type="memory_record_superseded",
+                )
+            except Exception:
+                path.unlink(missing_ok=True)
+                with contextlib.suppress(Exception):
+                    self.indexer.delete_path(path)
+                raise
+
         reviewed_at = utc_now()
         with self.db.connect() as connection:
             connection.execute(
@@ -402,13 +443,115 @@ class MemoryService:
                 "confidence": confidence,
                 "reviewer_note": reviewer_note,
                 "writer": writer,
+                "supersedes": target_id,
             },
         )
         return ApprovalResult(
             record_id=final_id,
             path=path.relative_to(self.vault_path).as_posix(),
             confidence=confidence,
+            superseded=target_id,
         )
+
+    def retire(
+        self,
+        record_id: str,
+        note: str = "",
+        writer: str = OWNER_WRITER,
+    ) -> RetrievalHit:
+        return self._mark_deprecated(
+            record_id,
+            superseded_by=None,
+            note=note,
+            writer=writer,
+            event_type="memory_record_deprecated",
+        )
+
+    def _mark_deprecated(
+        self,
+        record_id: str,
+        superseded_by: str | None,
+        note: str,
+        writer: str,
+        event_type: str,
+    ) -> RetrievalHit:
+        writer = normalize_writer(writer, default=OWNER_WRITER)
+        with self.db.connect() as connection:
+            row = connection.execute(
+                "SELECT path, status FROM records WHERE id = ?", (record_id,)
+            ).fetchone()
+        if not row:
+            raise MemoryNotFoundError(f"Record not found: {record_id}")
+        if row["status"] == "deprecated":
+            raise MemoryValidationError(f"Record is already deprecated: {record_id}")
+        path = (self.vault_path / row["path"]).resolve()
+        if not path.is_relative_to(self.vault_path.resolve()):
+            raise MemoryValidationError(f"Record path escapes the vault: {record_id}")
+        if not path.is_file():
+            raise MemoryValidationError(f"Record file not found: {record_id}")
+        original = path.read_text(encoding="utf-8")
+        try:
+            data, body = parse_frontmatter_text(original)
+        except VaultRecordError as exc:
+            raise MemoryValidationError(str(exc)) from exc
+        if not isinstance(data, dict):
+            raise MemoryValidationError("Record has no valid frontmatter.")
+        today = date.today().isoformat()
+        now = utc_now()
+        version = int(data.get("version", 1) or 1) + 1
+        data.update(
+            {
+                "status": "deprecated",
+                "updated": today,
+                "updated_by": writer,
+                "updated_at": now,
+                "version": version,
+            }
+        )
+        if superseded_by:
+            data["superseded_by"] = superseded_by
+        text = (
+            "---\n"
+            + yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+            + "---\n\n"
+            + body.rstrip()
+            + "\n"
+        )
+        temporary = path.with_name(path.name + ".tmp")
+        mode = path.stat().st_mode & 0o777
+        temporary.write_text(text, encoding="utf-8")
+        temporary.chmod(mode)
+        os.replace(temporary, path)
+        try:
+            indexed = self.indexer.index_path(path)
+        except Exception:
+            path.write_text(original, encoding="utf-8")
+            with contextlib.suppress(Exception):
+                self.indexer.index_path(path)
+            raise
+        if not indexed:
+            path.write_text(original, encoding="utf-8")
+            with contextlib.suppress(Exception):
+                self.indexer.index_path(path)
+            raise MemoryError(
+                "The deprecated record failed validation and was not indexed."
+            )
+        self._audit(
+            event_type,
+            record_id,
+            writer_role(writer),
+            {
+                "path": row["path"],
+                "version": version,
+                "note": note,
+                "superseded_by": superseded_by,
+                "writer": writer,
+            },
+        )
+        hit = Retriever(self.db).get_record(record_id, include_restricted=True)
+        if hit is None:
+            raise MemoryError("The deprecated record could not be read back.")
+        return hit
 
     def reject(self, candidate_id: str, reviewer_note: str = "") -> MemoryCandidate:
         candidate = self.get_candidate(candidate_id)

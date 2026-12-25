@@ -425,7 +425,7 @@ def test_context_block_shows_writer() -> None:
     assert "by agent:opencode/1.2.3" in block
 
 
-def test_migration_adds_attribution_columns(tmp_path: Path) -> None:
+def test_migration_adds_attribution_and_lifecycle_columns(tmp_path: Path) -> None:
     db = Database(tmp_path / "old.sqlite3")
     with db.connect() as connection:
         connection.execute(
@@ -459,5 +459,6 @@ def test_migration_adds_attribution_columns(tmp_path: Path) -> None:
             for row in connection.execute("SELECT version FROM schema_migrations")
         }
     assert {"created_by", "created_at", "updated_by", "updated_at"} <= record_columns
+    assert {"status", "supersedes", "superseded_by"} <= record_columns
     assert "proposed_by" in candidate_columns
-    assert versions == {1, 2, 3}
+    assert versions == {1, 2, 3, 4}

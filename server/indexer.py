@@ -179,12 +179,13 @@ class Indexer:
             """
             INSERT INTO records (
                 id, path, title, domain, record_type, confidence, verification,
-                sensitivity, created, created_by, created_at, updated, updated_by,
-                updated_at, last_verified, review_after, version, content_hash,
-                mtime_ns, size, body, sources_json, related_json, indexed_at
+                status, supersedes, superseded_by, sensitivity, created,
+                created_by, created_at, updated, updated_by, updated_at,
+                last_verified, review_after, version, content_hash, mtime_ns,
+                size, body, sources_json, related_json, indexed_at
             ) VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                datetime('now')
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')
             )
             ON CONFLICT(id) DO UPDATE SET
                 path = excluded.path,
@@ -193,6 +194,9 @@ class Indexer:
                 record_type = excluded.record_type,
                 confidence = excluded.confidence,
                 verification = excluded.verification,
+                status = excluded.status,
+                supersedes = excluded.supersedes,
+                superseded_by = excluded.superseded_by,
                 sensitivity = excluded.sensitivity,
                 created = excluded.created,
                 created_by = excluded.created_by,
@@ -219,6 +223,9 @@ class Indexer:
                 record.record_type,
                 record.confidence,
                 record.verification,
+                record.status,
+                record.supersedes,
+                record.superseded_by,
                 record.sensitivity,
                 record.created.isoformat() if record.created else None,
                 record.created_by,
@@ -245,9 +252,12 @@ class Indexer:
         )
 
         connection.execute("DELETE FROM record_links WHERE from_id = ?", (record.id,))
+        links = [(related_id, "related") for related_id in record.related]
+        if record.supersedes:
+            links.append((record.supersedes, "supersedes"))
         connection.executemany(
-            "INSERT OR IGNORE INTO record_links(from_id, to_id, relation) VALUES (?, ?, 'related')",
-            [(record.id, related_id) for related_id in record.related],
+            "INSERT OR IGNORE INTO record_links(from_id, to_id, relation) VALUES (?, ?, ?)",
+            [(record.id, to_id, relation) for to_id, relation in links],
         )
 
         connection.execute("DELETE FROM records_fts WHERE record_id = ?", (record.id,))
