@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Interactive architecture map for Personal Intelligence Repository (PIR). Explore components, edges, and request flows.">
+  <title>PIR architecture map</title>
+  <script>
+    (function () {
+      var theme;
+      try {
+        var query = new URLSearchParams(window.location.search).get("theme");
+        var saved = localStorage.getItem("pir-diagram-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        theme = query === "dark" || query === "light" ? query : saved || (prefersDark ? "dark" : "light");
+      } catch (error) {
+        theme = "light";
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">PIR</span>
+      <div>
+        <h1>Architecture map</h1>
+        <p>How Personal Intelligence Repository routes context between agents, local memory, and models.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="button ghost" href="https://github.com/hiiamanop/Personal-Intelligence-Repository" target="_blank" rel="noreferrer">Repository</a>
+      <a class="button ghost" href="https://github.com/hiiamanop/Personal-Intelligence-Repository#how-it-works" target="_blank" rel="noreferrer">README</a>
+      <button class="button ghost" id="themeToggle" type="button" aria-label="Switch color theme">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="flow-bar" aria-label="Guided walkthroughs">
+      <div class="flow-tabs" id="flowTabs" role="tablist" aria-label="Choose a flow"></div>
+      <div class="flow-summary" id="flowSummary">Select a node to inspect it, or follow a guided flow above.</div>
+    </section>
+
+    <section class="workspace">
+      <div class="map-card">
+        <div class="map-head">
+          <div>
+            <h2>System map</h2>
+            <span class="hint">Click a component. Drag the canvas to pan. Use the mouse wheel or buttons to zoom.</span>
+          </div>
+          <div class="zoom-controls" aria-label="Zoom controls">
+            <button class="icon-button" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+            <button class="icon-button" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+            <button class="button small" id="resetView" type="button">Reset view</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <svg id="diagram" role="img" aria-labelledby="diagramTitle diagramDesc">
+            <title id="diagramTitle">Interactive architecture map for PIR</title>
+            <desc id="diagramDesc">Agent clients connect through plugin, hook, MCP, or local proxy adapters to the local FastAPI service, which reads a Markdown vault and SQLite FTS5 index.</desc>
+            <defs>
+              <pattern id="gridPattern" width="32" height="32" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="1" class="grid-dot"></circle>
+              </pattern>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="arrow-head"></path>
+              </marker>
+            </defs>
+            <rect id="gridBackground" x="0" y="0" width="1300" height="850" fill="url(#gridPattern)"></rect>
+            <g id="zonesLayer"></g>
+            <g id="edgesLayer"></g>
+            <g id="labelsLayer"></g>
+            <g id="nodesLayer"></g>
+          </svg>
+        </div>
+        <div class="legend" aria-label="Component groups">
+          <span><i class="dot client"></i>Agent clients</span>
+          <span><i class="dot adapter"></i>Delivery adapters</span>
+          <span><i class="dot core"></i>PIR core service</span>
+          <span><i class="dot storage"></i>Vault, index</span>
+          <span><i class="dot external"></i>Model endpoint</span>
+        </div>
+      </div>
+
+      <aside class="sidebar" aria-label="Details and walkthrough">
+        <section class="panel" id="componentPanel" aria-live="polite">
+          <div class="eyebrow" id="componentGroup">Component</div>
+          <h2 id="componentTitle">Select a component</h2>
+          <p class="subtitle" id="componentSubtitle"></p>
+          <p id="componentSummary" class="summary"></p>
+          <ul id="componentPoints" class="points"></ul>
+          <div class="chips" id="componentLinks" aria-label="Connected components"></div>
+          <code class="files" id="componentFiles"></code>
+        </section>
+
+        <section class="panel flow-panel" id="flowPanel" aria-live="polite">
+          <div class="eyebrow">Guided flow</div>
+          <h2 id="flowTitle">Explore at your own pace</h2>
+          <p class="subtitle" id="flowSubtitle">Pick a flow above to walk through one request.</p>
+          <div class="step-card" id="stepCard">
+            <div class="step-count" id="stepCount"></div>
+            <h3 id="stepTitle"></h3>
+            <p id="stepText"></p>
+          </div>
+          <ol class="step-list" id="stepList"></ol>
+          <div class="flow-actions">
+            <button class="button" id="prevStep" type="button">Previous</button>
+            <button class="button primary" id="nextStep" type="button">Next step</button>
+            <button class="button ghost" id="clearFlow" type="button">Clear flow</button>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <noscript>
+    <p class="noscript">This interactive diagram needs JavaScript. The static Mermaid version is in the repository README.</p>
+  </noscript>
+  <script src="app.js"></script>
+</body>
+</html>
